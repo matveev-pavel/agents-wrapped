@@ -137,12 +137,13 @@ function textHead(display) {
 }
 // The history line and a transcript prompt (key = promptKey of its text) say the same: the whole normalized text is
 // equal. Only a line the history evidently shortened is compared by its beginning: up to a [Pasted text …] / [Image …]
-// placeholder or a trailing ellipsis. A line that starts with a paste has nothing to compare: any text matches.
+// placeholder. A line that starts with a paste has nothing to compare: any text matches.
 function sameText(display, key) {
   const d = String(display || '').trim();
   if (/^\[(?:Pasted text|Image)/.test(d)) return true;
   const parts = d.split(PLACEHOLDER);
-  const cut = parts.length > 1 ? parts[0] : (d.match(/^([\s\S]*?)\s*(?:…|\.\.\.)$/) || [])[1];
+  // only a [Pasted text …] / [Image …] placeholder shows that the history kept part of the prompt; "..." may be typed
+  const cut = parts.length > 1 ? parts[0] : null;
   if (cut != null) { const head = normText(cut).slice(0, 200); return !head || key.startsWith(head); }
   return promptKey(d) === key;
 }

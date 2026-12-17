@@ -51,7 +51,7 @@ function zstdSingleWhole(file) {
     const size = fs.fstatSync(fd).size;
     const bytes = (pos, n) => { const b = Buffer.alloc(n); const got = fs.readSync(fd, b, 0, n, pos); return b.subarray(0, got); };
     const { frames, whole } = zstdFrames({ size, bytes });
-    return whole && frames.length === 1;
+    return whole && frames.length === 1 && frames[0][0] === 0 && frames[0][1] === size;
   } catch { return false; }
   finally { if (fd != null) try { fs.closeSync(fd); } catch {} }
 }
@@ -73,25 +73,33 @@ export async function* readLines(file, stats = null) {
     // the usual case: one complete frame — stream it
     pipeline(fs.createReadStream(file), zlib.createZstdDecompress(), out, done);
   } else if (zst) {
-    // Node's zstd decoder stops after the first frame; a .zst may hold several. Split the file into frames and
-    // decode each one; a cut-off last frame is streamed for whatever whole lines it still has and marked as an error.
-    let buf; try { buf = fs.readFileSync(file); } catch (e) { done(e); out.end(); buf = null; }
-    if (buf) {
-      const { frames, whole } = zstdFrames(buf);
-      if (!whole) done(Object.assign(new Error('truncated zstd archive'), { code: 'ZSTD_TRUNCATED' }));
-      const parts = frames.map(([a, b, complete]) => ({ data: buf.subarray(a, b), complete }));
+    // Node's zstd decoder stops after the first frame, and a .zst may hold several (or start with a skippable frame).
+    // Find the frames from their headers and stream each byte range through its own decoder; a damaged or cut-off
+    // frame still yields the whole lines before the damage and is reported as a read error.
+    let info = null;
+    try {
+      const fd = fs.openSync(file, 'r');
+      try {
+        const size = fs.fstatSync(fd).size;
+        const bytes = (pos, n) => { const b = Buffer.alloc(n); const got = fs.readSync(fd, b, 0, n, pos); return b.subarray(0, got); };
+        info = zstdFrames({ size, bytes });
+      } finally { fs.closeSync(fd); }
+    } catch (e) { done(e); out.end(); }
+    if (info) {
+      if (!info.whole) done(Object.assign(new Error('truncated or damaged zstd archive'), { code: 'ZSTD_TRUNCATED' }));
       (async () => {
-        try {
-          // stream-decode a frame, keeping whatever comes out before a damaged spot
-          const salvage = data => new Promise(res => { const d = zlib.createZstdDecompress(); d.on('error', e => { done(e); res(); }); d.on('end', res); d.on('data', c => out.write(c)); d.end(data); });
-          for (const p of parts) {
-            if (!p.complete) { await salvage(p.data); continue; }
-            let plain = null;
-            try { plain = zlib.zstdDecompressSync(p.data); } catch (e) { done(e); await salvage(p.data); continue; }
-            if (!out.write(plain)) await new Promise(r => out.once('drain', r));
-          }
-          out.end();
-        } catch (e) { done(e); out.end(); }
+        for (const [start, end] of info.frames) {
+          if (end <= start) continue;
+          await new Promise(res => {
+            const d = zlib.createZstdDecompress();
+            const src = fs.createReadStream(file, { start, end: end - 1 });
+            const fail = e => { done(e); res(); };
+            src.on('error', fail); d.on('error', fail); d.on('end', res);
+            d.on('data', c => { if (!out.write(c)) { d.pause(); out.once('drain', () => d.resume()); } });
+            src.pipe(d);
+          });
+        }
+        out.end();
       })();
     }
   } else {
