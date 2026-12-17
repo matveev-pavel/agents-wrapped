@@ -25,6 +25,14 @@ test('zstd: all frames, skippable frames and cut-off archives', { skip: !hasZstd
     assert.equal(r.out[0], '{"a":1}');
     assert.equal(r.st.readError, 'ZSTD_TRUNCATED');
     assert.equal(zstdFrames(both).frames.length, 2);
+    // a damaged frame does not glue its half-written line to the next frame's first record
+    const half = zlib.zstdCompressSync(Buffer.from('{"a":1}\n{"partial":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'), { params: { [zlib.constants.ZSTD_c_checksumFlag]: 1 } });
+    const bad = Buffer.from(half); bad[bad.length - 2] ^= 0xff;
+    const glued = path.join(dir, 'glued.jsonl.zst'); fs.writeFileSync(glued, Buffer.concat([bad, f2]));
+    assert.ok((await lines(glued)).out.includes('{"b":2}'));
+    // lines still join across good frames
+    const join = path.join(dir, 'join.jsonl.zst'); fs.writeFileSync(join, Buffer.concat([zlib.zstdCompressSync(Buffer.from('{"c":')), zlib.zstdCompressSync(Buffer.from('3}\n'))]));
+    assert.deepEqual((await lines(join)).out, ['{"c":3}']);
     const gone = await lines(path.join(dir, 'missing.jsonl.zst'));
     assert.deepEqual(gone.out, []); assert.ok(gone.st.readError);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }

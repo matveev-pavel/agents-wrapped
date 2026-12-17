@@ -108,7 +108,9 @@ export async function* readLines(file, stats = null) {
             const d = zlib.createZstdDecompress();
             const src = fs.createReadStream(file, { start, end: end - 1 });
             stop.cur = () => { src.destroy(); d.destroy(); res(); };
-            const fail = e => { done(e); src.destroy(); d.destroy(); res(); }; // close this frame's file and decoder
+            // close this frame's file and decoder; end the half-written line so the next frame's first record
+            // is not glued to it (between good frames lines still join as usual)
+            const fail = e => { done(e); src.destroy(); d.destroy(); if (!out.destroyed) out.write('\n'); res(); };
             src.on('error', fail); d.on('error', fail); d.on('end', res); d.on('close', res);
             d.on('data', c => { if (!out.write(c)) { d.pause(); out.once('drain', () => d.resume()); } });
             src.pipe(d);
