@@ -1,0 +1,24 @@
+[
+ {
+  "id": "1767348000000",
+  "ts": 1767348062000,
+  "task": "Add a health endpoint",
+  "tokensIn": 4900,
+  "tokensOut": 320,
+  "cacheWrites": 800,
+  "cacheReads": 18100,
+  "totalCost": 0.04,
+  "cwdOnTaskInitialization": "/Users/alice/proj-a"
+ },
+ {
+  "id": "1748772000000",
+  "ts": 1748772001000,
+  "task": "Old task",
+  "tokensIn": 100,
+  "tokensOut": 10,
+  "cacheWrites": 0,
+  "cacheReads": 0,
+  "totalCost": 0.001,
+  "cwdOnTaskInitialization": "/Users/alice/proj-a"
+ }
+]

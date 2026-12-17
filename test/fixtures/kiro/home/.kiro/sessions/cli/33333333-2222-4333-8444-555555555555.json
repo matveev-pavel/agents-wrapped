@@ -1,0 +1,41 @@
+{
+  "session_id": "33333333-2222-4333-8444-555555555555",
+  "cwd": "/home/alice/proj-a",
+  "title": "Fix the parser",
+  "created_at": "2026-11-10T08:00:00Z",
+  "updated_at": "2026-11-10T08:07:30Z",
+  "session_state": {
+    "rts_model_state": {
+      "model_info": {
+        "model_id": "claude-sonnet-4.5",
+        "context_window_tokens": 200000
+      }
+    },
+    "conversation_metadata": {
+      "user_turn_metadatas": [
+        {
+          "input_token_count": 1200,
+          "output_token_count": 300,
+          "cache_read_input_token_count": 5000,
+          "cache_write_input_token_count": 800,
+          "end_timestamp": "2026-11-10T08:07:25Z",
+          "total_request_count": 2,
+          "message_ids": [
+            "m-asst-1",
+            "m-asst-2"
+          ],
+          "context_usage_percentage": 9.5,
+          "user_prompt_length": 24,
+          "assistant_response_length": 300,
+          "request_attempts": 2,
+          "metering_usage": [
+            {
+              "value": 0.0313,
+              "unit": "credit"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

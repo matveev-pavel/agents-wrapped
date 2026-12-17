@@ -1,0 +1,96 @@
+{
+ "year": 2026,
+ "kind": "launcher",
+ "load": {
+  "sessions": 7,
+  "cwdPrefixes": 3,
+  "stats": {
+   "firstDay": "2026-11-03",
+   "lastDay": "2026-11-03",
+   "threads": 3,
+   "ptySessions": 1,
+   "projects": 1,
+   "worktrees": 1,
+   "byAgent": {
+    "codex": {
+     "threads": 2
+    },
+    "claude": {
+     "threads": 1
+    },
+    "devin": {
+     "threads": 1
+    }
+   },
+   "agentsSpawned": 12,
+   "prsCreated": 2,
+   "agentSessions": 1
+  }
+ },
+ "childSessions": [],
+ "agentHomes": {
+  "claude": [
+   "~/Library/Application Support/orca/claude-profiles/acct_c/home"
+  ],
+  "codex": [
+   "~/Library/Application Support/orca/codex-accounts/acct1/home"
+  ],
+  "opencode": [
+   "~/Library/Application Support/orca/managed-data-accounts/opencode/a1/data/opencode"
+  ]
+ },
+ "collectors": {
+  "claude": {
+   "onlyParts": true,
+   "parts": {
+    "orca": {
+     "sessions": 2,
+     "prompts": 2,
+     "tokens": {
+      "input": 20,
+      "output": 40,
+      "cacheRead": 200,
+      "cacheWrite": 0
+     }
+    },
+    "direct": {
+     "sessions": 1,
+     "prompts": 1
+    }
+   }
+  },
+  "codex": {
+   "onlyParts": true,
+   "parts": {
+    "orca": {
+     "sessions": 4,
+     "prompts": 4,
+     "tokens": {
+      "input": 1600,
+      "output": 200,
+      "cacheRead": 2400,
+      "cacheWrite": 0
+     }
+    },
+    "direct": {
+     "sessions": 1,
+     "prompts": 1
+    }
+   }
+  }
+ },
+ "launcherCollect": {
+  "devin": {
+   "parts": {
+    "orca": {
+     "sessions": 1,
+     "prompts": 1,
+     "assistantTurns": 1,
+     "tools": {
+      "shell": 1
+     }
+    }
+   }
+  }
+ }
+}

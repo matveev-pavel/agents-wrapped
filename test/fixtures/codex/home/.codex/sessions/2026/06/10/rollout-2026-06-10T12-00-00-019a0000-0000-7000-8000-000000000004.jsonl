@@ -1,0 +1,10 @@
+{"timestamp":"2026-06-10T12:00:00.000Z","type":"session_meta","payload":{"id":"019a0000-0000-7000-8000-000000000004","cwd":"/Users/alice/proj","originator":"Codex Desktop","cli_version":"0.200.0","source":"automation"}}
+{"timestamp":"2026-06-10T12:00:00.500Z","type":"turn_context","payload":{"model":"gpt-6.2-sol"}}
+{"timestamp":"2026-06-10T12:00:01.000Z","type":"event_msg","payload":{"type":"task_started"}}
+{"timestamp":"2026-06-10T12:00:01.000Z","type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"Check the nightly build and list failures"}]}}
+{"timestamp":"2026-06-10T12:00:01.001Z","type":"event_msg","payload":{"type":"user_message","message":"Check the nightly build and list failures"}}
+{"timestamp":"2026-06-10T12:00:20.000Z","type":"event_msg","payload":{"type":"agent_message","message":"Two failures."}}
+{"timestamp":"2026-06-10T12:00:21.000Z","type":"event_msg","payload":{"type":"task_complete"}}
+{"timestamp":"2026-06-10T12:30:00.000Z","type":"event_msg","payload":{"type":"task_started"}}
+{"timestamp":"2026-06-10T12:30:00.001Z","type":"event_msg","payload":{"type":"user_message","message":"Fix the first failure"}}
+{"timestamp":"2026-06-10T12:30:30.000Z","type":"event_msg","payload":{"type":"agent_message","message":"Fixed."}}

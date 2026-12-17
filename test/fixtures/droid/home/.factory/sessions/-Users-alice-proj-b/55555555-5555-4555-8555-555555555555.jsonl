@@ -1,0 +1,6 @@
+{"type":"session_start","id":"55555555-5555-4555-8555-555555555555","title":"new year","owner":"alice","version":2,"cwd":"/Users/alice/proj-b"}
+{"type":"message","id":"n1","timestamp":"2025-12-31T23:50:00.000","message":{"role":"user","content":[{"type":"text","text":"start before midnight"}]}}
+{"type":"message","id":"n2","timestamp":"2025-12-31T23:55:00.000","message":{"role":"assistant","content":[{"type":"text","text":"working"}],"modelId":"glm-5.3"}}
+{"type":"message","id":"n3","timestamp":"2026-01-01T00:05:00.000","message":{"role":"assistant","content":[{"type":"text","text":"still working"}],"modelId":"glm-5.3"}}
+{"type":"message","id":"n4","timestamp":"2026-01-01T00:10:00.000","message":{"role":"user","content":[{"type":"text","text":"continue after midnight"}]}}
+{"type":"message","id":"n5","timestamp":"2026-01-01T00:15:00.000","message":{"role":"assistant","content":[{"type":"text","text":"done"}],"modelId":"glm-5.3"}}

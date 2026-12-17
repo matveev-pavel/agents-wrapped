@@ -1,0 +1,89 @@
+{
+  "v": 120,
+  "id": "T-aaaaaaaa-0000-4000-8000-000000000002",
+  "created": 1768464000000,
+  "title": "Old schema thread",
+  "env": {
+    "initial": {
+      "trees": [
+        {
+          "displayName": "proj-a",
+          "uri": "file:///home/alice/proj-a",
+          "repository": {
+            "type": "git",
+            "url": "https://github.com/alice/proj-a",
+            "ref": "refs/heads/main"
+          }
+        }
+      ],
+      "platform": {
+        "os": "darwin"
+      }
+    }
+  },
+  "messages": [
+    {
+      "role": "user",
+      "messageId": 0,
+      "content": [
+        {
+          "type": "text",
+          "text": "hello"
+        }
+      ],
+      "meta": {
+        "sentAt": 1768464000000
+      }
+    },
+    {
+      "role": "assistant",
+      "messageId": 1,
+      "content": [
+        {
+          "type": "text",
+          "text": "hi"
+        }
+      ],
+      "state": {
+        "type": "complete",
+        "stopReason": "end_turn"
+      },
+      "usage": {
+        "model": "claude-sonnet-4-20250514",
+        "inputTokens": 10,
+        "outputTokens": 20,
+        "cacheCreationInputTokens": 100,
+        "cacheReadInputTokens": 200,
+        "totalInputTokens": 310
+      }
+    },
+    {
+      "role": "info",
+      "messageId": 2,
+      "content": [
+        {
+          "type": "summary",
+          "summary": "context summary"
+        }
+      ]
+    }
+  ],
+  "usageLedger": {
+    "events": [
+      {
+        "id": "ev1",
+        "timestamp": "2026-01-15T08:00:04.000Z",
+        "model": "claude-sonnet-4-20250514",
+        "credits": 1.25,
+        "tokens": {
+          "input": 310,
+          "output": 20
+        },
+        "operationType": "inference",
+        "fromMessageId": 0,
+        "toMessageId": 1
+      }
+    ]
+  },
+  "relationships": []
+}

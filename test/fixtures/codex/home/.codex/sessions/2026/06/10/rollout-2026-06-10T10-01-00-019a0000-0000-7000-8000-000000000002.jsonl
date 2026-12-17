@@ -1,0 +1,6 @@
+{"timestamp":"2026-06-10T10:01:00.000Z","type":"session_meta","payload":{"id":"019a0000-0000-7000-8000-000000000002","cwd":"/Users/alice/proj","originator":"codex_cli_rs","cli_version":"0.200.0","source":{"subagent":{"thread_spawn":{"parent_thread_id":"019a0000-0000-7000-8000-000000000001","depth":1}}}}}
+{"timestamp":"2026-06-10T10:01:00.500Z","type":"turn_context","payload":{"model":"gpt-6.2-sol"}}
+{"timestamp":"2026-06-10T10:01:01.000Z","type":"event_msg","payload":{"type":"user_message","message":"Find all parser entry points"}}
+{"timestamp":"2026-06-10T10:01:02.000Z","type":"response_item","payload":{"type":"function_call","name":"read_file","arguments":"{\"path\":\"parser.py\"}","call_id":"s1"}}
+{"timestamp":"2026-06-10T10:01:03.000Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":200,"cached_input_tokens":0,"output_tokens":20},"last_token_usage":{"input_tokens":200,"cached_input_tokens":0,"output_tokens":20}}}}
+{"timestamp":"2026-06-10T10:01:04.000Z","type":"event_msg","payload":{"type":"agent_message","message":"Two entry points."}}

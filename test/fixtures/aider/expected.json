@@ -1,0 +1,6 @@
+{ "year": 2026, "kind": "collector",
+  "parts": { "direct": { "sessions": 3, "prompts": 7, "assistantTurns": 4,
+    "tokens": { "input": 26444, "output": 1464, "cacheRead": 3400, "cacheWrite": 1100 },
+    "tools": { "Edit": 2, "Bash": 2 },
+    "models": ["claude-sonnet-5-5", "gpt-4o", "gpt-6.2-sol"] } },
+  "onlyParts": true }

@@ -1,0 +1,5 @@
+{ "year": 2026, "kind": "collector", "onlyParts": true,
+  "parts": { "direct": { "sessions": 4, "prompts": 8, "assistantTurns": 9,
+    "tokens": { "input": 123, "output": 140, "cacheRead": 1650, "cacheWrite": 140 },
+    "tools": { "Bash": 1, "Edit": 1, "Read": 1, "MCP": 1 },
+    "models": ["claude-haiku-5-5", "claude-sonnet-5", "claude-sonnet-5-5"] } } }

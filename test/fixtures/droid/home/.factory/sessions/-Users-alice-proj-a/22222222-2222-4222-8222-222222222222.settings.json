@@ -1,0 +1,9 @@
+{
+ "model": "claude-sonnet-4-5-20250929",
+ "tokenUsage": {
+  "inputTokens": 300,
+  "outputTokens": 150,
+  "cacheCreationTokens": 500,
+  "cacheReadTokens": 6000
+ }
+}

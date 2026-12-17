@@ -1,0 +1,5 @@
+{"timestamp":"2026-11-12T10:00:00.010Z","type":"session_meta","payload":{"id":"019a7f3c-0000-7000-8000-00000000000a","timestamp":"2026-11-12T10:00:00.010Z","cwd":"/Users/me/.t3/worktrees/acme/t3-3f9a1c2e-1a2b3c4d5e6f7a8b","originator":"codex_app_server","cli_version":"0.200.0","source":"vscode"}}
+{"timestamp":"2026-11-12T10:00:00.011Z","type":"turn_context","payload":{"cwd":"/Users/me/.t3/worktrees/acme/t3-3f9a1c2e-1a2b3c4d5e6f7a8b","model":"gpt-6.2-sol"}}
+{"timestamp":"2026-11-12T10:00:00.020Z","type":"event_msg","payload":{"type":"user_message","message":"Fix the cart total"}}
+{"timestamp":"2026-11-12T10:00:01.010Z","type":"event_msg","payload":{"type":"agent_message","message":"ok"}}
+{"timestamp":"2026-11-12T10:00:02.010Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":1000,"cached_input_tokens":600,"output_tokens":50}}}}

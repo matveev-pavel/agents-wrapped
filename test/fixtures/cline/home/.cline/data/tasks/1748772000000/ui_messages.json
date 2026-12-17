@@ -1,0 +1,15 @@
+[
+ {
+  "ts": 1748772000000,
+  "type": "say",
+  "say": "text",
+  "text": "Old task"
+ },
+ {
+  "ts": 1748772001000,
+  "type": "say",
+  "say": "api_req_started",
+  "text": "{\"request\":\"<task>…</task>\",\"tokensIn\":100,\"tokensOut\":10,\"cacheWrites\":0,\"cacheReads\":0,\"cost\":0.001}",
+  "conversationHistoryIndex": 0
+ }
+]

@@ -1,0 +1,10 @@
+{
+ "model": "auto",
+ "effectiveFactoryRouterModel": {
+  "modelId": "glm-5.3"
+ },
+ "tokenUsage": {
+  "inputTokens": 900,
+  "outputTokens": 100
+ }
+}

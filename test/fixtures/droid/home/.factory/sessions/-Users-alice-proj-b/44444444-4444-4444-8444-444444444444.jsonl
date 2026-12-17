@@ -1,0 +1,3 @@
+{"type":"session_start","id":"44444444-4444-4444-8444-444444444444","title":"old","owner":"alice","version":2,"cwd":"/Users/alice/proj-b"}
+{"type":"message","id":"o1","timestamp":"2025-05-01T12:00:00.000Z","message":{"role":"user","content":[{"type":"text","text":"old prompt"}]}}
+{"type":"message","id":"o2","timestamp":"2025-05-01T12:00:09.000Z","message":{"role":"assistant","content":[{"type":"text","text":"old reply"}],"modelId":"glm-5.3"}}

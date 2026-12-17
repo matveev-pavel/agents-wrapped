@@ -1,0 +1,10 @@
+{"id":"e-2026-11-12T09:00:00.000Z","timestamp":"2026-11-12T09:00:00.000Z","payload":{"type":"user","content":"write unit tests for utils"}}
+{"id":"e-2026-11-12T09:00:01.000Z","timestamp":"2026-11-12T09:00:01.000Z","payload":{"type":"turn_start","executionId":"exec-1"}}
+{"id":"e-2026-11-12T09:00:02.000Z","timestamp":"2026-11-12T09:00:02.000Z","payload":{"type":"assistant","operationType":"Reasoning","content":"thinking..."}}
+{"id":"e-2026-11-12T09:00:03.000Z","timestamp":"2026-11-12T09:00:03.000Z","payload":{"type":"assistant","content":"I will read utils first."}}
+{"id":"e-2026-11-12T09:00:04.000Z","timestamp":"2026-11-12T09:00:04.000Z","payload":{"type":"tool_call","toolName":"readFile","toolCallId":"c1","args":{"path":"utils.js"}}}
+{"id":"e-2026-11-12T09:00:05.000Z","timestamp":"2026-11-12T09:00:05.000Z","payload":{"type":"tool_result","toolCallId":"c1","content":"export const a = 1"}}
+{"id":"e-2026-11-12T09:00:20.000Z","timestamp":"2026-11-12T09:00:20.000Z","payload":{"type":"assistant","content":"Tests added."}}
+{"id":"e-2026-11-12T09:00:21.000Z","timestamp":"2026-11-12T09:00:21.000Z","payload":{"type":"usage_summary","elapsedTime":21000,"requestIds":["r1"],"promptTurnSummaries":[{"unit":"credit","usage":0.2,"usedTools":["readFile"]}]}}
+{"id":"e-2026-11-12T09:00:22.000Z","timestamp":"2026-11-12T09:00:22.000Z","payload":{"type":"usage_summary","elapsedTime":22000,"requestIds":["r1","r2"],"promptTurnSummaries":[{"unit":"credit","usage":0.42,"usedTools":["readFile"]}]}}
+{"id":"e-2026-11-12T09:00:22.500Z","timestamp":"2026-11-12T09:00:22.500Z","payload":{"type":"turn_end"}}

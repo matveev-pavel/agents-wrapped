@@ -1,0 +1,5 @@
+{ "year": 2026, "kind": "collector", "onlyParts": true,
+  "parts": { "direct": { "sessions": 2, "prompts": 1, "assistantTurns": 1,
+    "tokens": { "input": 600, "output": 120, "cacheRead": 2300, "cacheWrite": 0 },
+    "tools": { "Bash": 1, "Edit": 1, "MCP": 1, "Read": 1 },
+    "models": ["gemini-3.8-flash", "gemini-4-neon"] } } }

@@ -1,0 +1,5 @@
+{ "year": 2026, "kind": "collector", "onlyParts": true,
+  "parts": { "direct": { "sessions": 6, "prompts": 6, "assistantTurns": 9,
+    "tokens": { "input": 23022, "output": 2801, "cacheRead": 0, "cacheWrite": 0 },
+    "tools": { "Read": 1, "Bash": 1, "Edit": 1, "Grep": 1, "Glob": 1 },
+    "models": ["claude-4.5-opus-high", "claude-4.5-sonnet-thinking", "composer-1", "gpt-5.2-codex-xhigh", "gpt-5.4-high", "unknown"] } } }

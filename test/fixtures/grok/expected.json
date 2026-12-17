@@ -1,0 +1,6 @@
+{ "year": 2026, "kind": "collector",
+  "parts": { "direct": { "sessions": 2, "prompts": 2, "assistantTurns": 2,
+    "tokens": { "input": 450, "output": 130, "cacheRead": 800, "cacheWrite": 50 },
+    "tools": { "Bash": 1, "Edit": 1, "Read": 1, "MCP": 1 },
+    "models": ["grok-4.7", "grok-4.7-build", "grok-4.7-build-fast"] } },
+  "onlyParts": true }

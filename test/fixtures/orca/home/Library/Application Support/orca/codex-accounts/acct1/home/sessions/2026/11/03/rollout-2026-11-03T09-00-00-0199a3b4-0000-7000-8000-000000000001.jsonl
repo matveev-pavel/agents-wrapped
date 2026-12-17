@@ -1,0 +1,5 @@
+{"timestamp":"2026-11-03T09:10:00.000Z","type":"session_meta","payload":{"id":"0199a3b4-0000-7000-8000-000000000001","timestamp":"2026-11-03T09:10:00.000Z","cwd":"/Users/me/wt/add-search","originator":"codex_cli_rs","cli_version":"0.200.0","source":"cli"}}
+{"timestamp":"2026-11-03T09:10:00.001Z","type":"turn_context","payload":{"cwd":"/Users/me/wt/add-search","model":"gpt-6.2-sol"}}
+{"timestamp":"2026-11-03T09:10:00.010Z","type":"event_msg","payload":{"type":"user_message","message":"Add a search box"}}
+{"timestamp":"2026-11-03T09:10:01.000Z","type":"event_msg","payload":{"type":"agent_message","message":"ok"}}
+{"timestamp":"2026-11-03T09:10:02.000Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":1000,"cached_input_tokens":600,"output_tokens":50}}}}

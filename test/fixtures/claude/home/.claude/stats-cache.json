@@ -1,0 +1,35 @@
+{
+  "version": 5,
+  "lastComputedDate": "2026-06-09",
+  "firstSessionDate": "2026-02-03T12:00:00.000Z",
+  "dailyActivity": [
+    {
+      "date": "2026-02-03",
+      "messageCount": 10,
+      "sessionCount": 1,
+      "toolCallCount": 2
+    },
+    {
+      "date": "2026-06-10",
+      "messageCount": 8,
+      "sessionCount": 1,
+      "toolCallCount": 3
+    }
+  ],
+  "dailyModelTokens": [
+    {
+      "date": "2026-02-03",
+      "tokensByModel": {
+        "claude-sonnet-5": 1000
+      }
+    }
+  ],
+  "modelUsage": {
+    "claude-sonnet-5": {
+      "inputTokens": 100,
+      "outputTokens": 100,
+      "cacheReadInputTokens": 700,
+      "cacheCreationInputTokens": 100
+    }
+  }
+}

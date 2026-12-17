@@ -1,0 +1,4 @@
+{"type":"session.start","data":{"sessionId":"44444444-4444-4444-8444-444444444444","version":1,"startTime":"2025-11-01T08:00:00.000Z","context":{"cwd":"/Users/alice/proj-a"}},"id":"44444444-1","timestamp":"2025-11-01T08:00:01.000Z","parentId":null}
+{"type":"user.message","data":{"content":"Old prompt"},"id":"44444444-2","timestamp":"2025-11-01T08:00:02.000Z","parentId":"44444444-1"}
+{"type":"assistant.message","data":{"messageId":"am-1","content":"Old reply","model":"gpt-5.4","outputTokens":99},"id":"44444444-3","timestamp":"2025-11-01T08:00:03.000Z","parentId":"44444444-2"}
+{"type":"session.shutdown","data":{"shutdownType":"routine","totalApiDurationMs":1,"sessionStartTime":0,"codeChanges":{},"modelMetrics":{"gpt-5.4":{"requests":{"count":1,"cost":1},"usage":{"inputTokens":9999,"outputTokens":99,"cacheReadTokens":0,"cacheWriteTokens":0}}}},"id":"44444444-4","timestamp":"2025-11-01T08:00:04.000Z","parentId":"44444444-3"}

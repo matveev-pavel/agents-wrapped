@@ -1,0 +1,19 @@
+{
+  "projects": [
+    {
+      "path": "proj-b",
+      "data_dir": "proj-b/.crush",
+      "last_accessed": "2026-03-02T11:00:00Z"
+    },
+    {
+      "path": "proj-a",
+      "data_dir": "proj-a/.crush",
+      "last_accessed": "2026-03-02T10:05:00Z"
+    },
+    {
+      "path": "gone",
+      "data_dir": "gone/.crush",
+      "last_accessed": "2026-01-02T10:05:00Z"
+    }
+  ]
+}

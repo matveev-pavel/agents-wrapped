@@ -1,0 +1,7 @@
+{"timestamp":1772355600.0,"message":{"type":"TurnBegin","payload":{"user_input":"Explain this repo"}}}
+{"timestamp":1772355601.0,"message":{"type":"StepBegin","payload":{"n":1}}}
+{"timestamp":1772355602.0,"message":{"type":"ContentPart","payload":{"type":"text","text":"It is a CLI."}}}
+{"timestamp":1772355603.0,"message":{"type":"ToolCall","payload":{"type":"function","id":"c1","function":{"name":"ReadFile","arguments":"{\"path\":"}}}}
+{"timestamp":1772355603.1,"message":{"type":"ToolCallPart","payload":{"arguments_part":"\"/Users/me/legacy/README.md\"}"}}}
+{"timestamp":1772355604.0,"message":{"type":"StatusUpdate","payload":{"message_id":"r1","token_usage":{"input_other":50,"output":25,"input_cache_read":100,"input_cache_creation":0}}}}
+{"timestamp":1772355604.5,"message":{"type":"StatusUpdate","payload":{"message_id":"r1","token_usage":{"input_other":50,"output":25,"input_cache_read":100,"input_cache_creation":0}}}}

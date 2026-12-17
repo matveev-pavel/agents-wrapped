@@ -1,0 +1,5 @@
+{"type":"session.start","data":{"sessionId":"33333333-3333-4333-8333-333333333333","version":1,"producer":"copilot-agent","startTime":"2026-03-13T08:00:00.000Z","context":{"cwd":"/Users/alice/proj-a"}},"id":"33333333-1","timestamp":"2026-03-13T08:00:01.000Z","parentId":null}
+{"type":"user.message","data":{"content":"Replayed from a rotated log"},"id":"33333333-2","timestamp":"2026-03-13T08:00:02.000Z","parentId":"33333333-1","checkpoint":true}
+{"type":"session.model_change","data":{"newModel":"claude-haiku-5-5"},"id":"33333333-3","timestamp":"2026-03-13T08:00:03.000Z","parentId":"33333333-2"}
+{"type":"user.message","data":{"content":"Explain main.js"},"id":"33333333-4","timestamp":"2026-03-13T08:00:04.000Z","parentId":"33333333-3"}
+{"type":"assistant.message","data":{"messageId":"am-1","content":"It starts the server.","model":"claude-haiku-5-5","outputTokens":9},"id":"33333333-5","timestamp":"2026-03-13T08:00:05.000Z","parentId":"33333333-4"}

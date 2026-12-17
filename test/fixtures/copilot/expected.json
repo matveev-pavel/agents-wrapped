@@ -1,0 +1,6 @@
+{ "year": 2026, "kind": "collector",
+  "parts": { "direct": { "sessions": 7, "prompts": 11, "assistantTurns": 14,
+    "tokens": { "input": 66500, "output": 1037, "cacheRead": 73000, "cacheWrite": 9000 },
+    "tools": { "Bash": 2, "Edit": 1, "Agent": 2, "Grep": 1, "Glob": 1, "Read": 1 },
+    "models": ["claude-haiku-5-5", "claude-sonnet-5-5", "copilot/auto", "copilot/claude-sonnet-5-5", "copilot/gpt-4.1", "copilot/gpt-5.4", "gpt-5.4", "gpt-5.4-mini"] } },
+  "onlyParts": true }

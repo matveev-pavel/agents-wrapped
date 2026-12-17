@@ -1,0 +1,14 @@
+[
+ {
+  "ts": 1740823200000,
+  "type": "say",
+  "say": "text",
+  "text": "Old"
+ },
+ {
+  "ts": 1740823201000,
+  "type": "say",
+  "say": "api_req_started",
+  "text": "{\"tokensIn\":900,\"tokensOut\":9,\"cacheWrites\":0,\"cacheReads\":0,\"cost\":0.01,\"apiProtocol\":\"anthropic\"}"
+ }
+]

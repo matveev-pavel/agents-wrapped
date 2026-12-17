@@ -1,0 +1,3 @@
+{"type":"turn.prompt","promptId":"o1","origin":{"kind":"user"},"input":[{"type":"text","text":"Last year"}],"time":1767088801000}
+{"type":"agent.message.appended","message":{"message":{"role":"assistant","content":[{"type":"text","text":"Old"}]},"meta":{"messageId":"om1"}},"time":1767088802000}
+{"type":"usage.record","model":"kimi-code/k3","usage":{"inputOther":9000,"output":9000},"usageScope":"turn","time":1767088803000}

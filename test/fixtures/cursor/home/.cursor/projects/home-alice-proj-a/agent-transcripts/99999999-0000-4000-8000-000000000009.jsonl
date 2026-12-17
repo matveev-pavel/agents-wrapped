@@ -1,0 +1,2 @@
+{"role":"user","message":{"content":[{"type":"text","text":"<timestamp>2026-11-20T10:00:00Z</timestamp>\n<user_query>\nwhat does this do?\n</user_query>"}]}}
+{"role":"assistant","message":{"content":[{"type":"text","text":"It parses args."}]}}

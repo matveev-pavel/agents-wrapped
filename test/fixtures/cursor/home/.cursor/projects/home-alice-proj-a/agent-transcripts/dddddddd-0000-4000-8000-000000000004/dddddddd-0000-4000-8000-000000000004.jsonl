@@ -1,0 +1,5 @@
+{"role":"user","message":{"content":[{"type":"text","text":"<user_query>\nadd a --verbose flag\n</user_query>"}]}}
+{"role":"assistant","message":{"content":[{"type":"text","text":"Searching."},{"type":"tool_use","name":"Grep","input":{"pattern":"argv"}}]}}
+{"role":"assistant","message":{"content":[{"type":"text","text":"Added --verbose."},{"type":"tool_use","name":"StrReplace","input":{"path":"/home/alice/proj-a/cli.js"}}]}}
+{"role":"assistant","message":{"content":[{"type":"tool_use","name":"Subagent","input":{"description":"explore","prompt":"find flags"}}]}}
+{"type":"error","error":"Provider Error (example)"}

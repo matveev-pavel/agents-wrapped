@@ -1,0 +1,32 @@
+{
+ "version": 1,
+ "updated_at": "2026-01-05T10:05:00.000Z",
+ "agent": "lead",
+ "sessionId": "1767800000000_cc001",
+ "origin": {
+  "source": "cli",
+  "mode": "act",
+  "sessionId": "1767800000000_cc001"
+ },
+ "messages": [
+  {
+   "role": "user",
+   "content": "<user_input mode=\"act\">Create hello.txt</user_input>",
+   "ts": 1767780000000
+  },
+  {
+   "role": "assistant",
+   "content": "Created hello.txt.",
+   "modelInfo": {
+    "id": "sonnet",
+    "provider": "claude-code"
+   },
+   "metrics": {
+    "inputTokens": 460594,
+    "outputTokens": 900,
+    "cost": 0.74
+   },
+   "ts": 1767780005000
+  }
+ ]
+}

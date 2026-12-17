@@ -1,0 +1,742 @@
+{
+  "updated": "2026-12-17",
+  "note": "USD per 1M tokens: [input, output, cacheRead, cacheWrite]. Public API list prices. Claude models are computed in scripts/lib/prices.mjs. Fragments in data/prices.d/*.json are merged on load.",
+  "models": [
+    {
+      "id": "gemini-2.5-flash",
+      "name": "Gemini 2.5 Flash",
+      "family": "gemini",
+      "price": [
+        0.3,
+        2.5,
+        0.03,
+        0
+      ],
+      "source": "https://ai.google.dev/gemini-api/docs/pricing",
+      "checked": "2026-12-17"
+    },
+    {
+      "id": "gemini-2.5-flash-lite",
+      "name": "Gemini 2.5 Flash-Lite",
+      "family": "gemini",
+      "price": [
+        0.1,
+        0.4,
+        0.01,
+        0
+      ],
+      "source": "https://ai.google.dev/gemini-api/docs/pricing",
+      "checked": "2026-12-17"
+    },
+    {
+      "id": "gemini-2.5-pro",
+      "name": "Gemini 2.5 Pro",
+      "family": "gemini",
+      "price": [
+        1.25,
+        10,
+        0.125,
+        0
+      ],
+      "source": "https://ai.google.dev/gemini-api/docs/pricing",
+      "checked": "2026-12-17"
+    },
+    {
+      "id": "gemini-3-flash",
+      "aliases": [
+        "gemini-3-flash-preview"
+      ],
+      "name": "Gemini 3 Flash",
+      "family": "gemini",
+      "price": [
+        0.5,
+        3,
+        0.05,
+        0
+      ],
+      "source": "https://ai.google.dev/gemini-api/docs/pricing",
+      "checked": "2026-12-17"
+    },
+    {
+      "id": "gemini-3.1-pro",
+      "aliases": [
+        "gemini-3.1-pro-preview"
+      ],
+      "name": "Gemini 3.1 Pro",
+      "family": "gemini",
+      "price": [
+        2,
+        12,
+        0.2,
+        0
+      ],
+      "source": "https://ai.google.dev/gemini-api/docs/pricing",
+      "checked": "2026-12-17"
+    },
+    {
+      "id": "gemini-3.8-flash",
+      "name": "Gemini 3.8 Flash",
+      "family": "gemini",
+      "price": [
+        0.75,
+        3.75,
+        0.075,
+        0
+      ],
+      "source": "https://ai.google.dev/gemini-api/docs/pricing",
+      "checked": "2026-12-17"
+    },
+    {
+      "id": "gemini-4-argon",
+      "name": "Gemini 4 Argon",
+      "family": "gemini",
+      "price": [
+        4,
+        20,
+        0.2,
+        0
+      ],
+      "source": "https://ai.google.dev/gemini-api/docs/pricing",
+      "checked": "2026-12-17"
+    },
+    {
+      "id": "gemini-4-carbon",
+      "name": "Gemini 4 Carbon",
+      "family": "gemini",
+      "price": [
+        4,
+        20,
+        0.2,
+        0
+      ],
+      "source": "https://ai.google.dev/gemini-api/docs/pricing",
+      "checked": "2026-12-17"
+    },
+    {
+      "id": "gemini-4-hydrogen",
+      "name": "Gemini 4 Hydrogen",
+      "family": "gemini",
+      "price": [
+        1.5,
+        7.5,
+        0.075,
+        0
+      ],
+      "source": "https://ai.google.dev/gemini-api/docs/pricing",
+      "checked": "2026-12-17"
+    },
+    {
+      "id": "gemini-4-neon",
+      "name": "Gemini 4 Neon",
+      "family": "gemini",
+      "price": [
+        3,
+        15,
+        0.15,
+        0
+      ],
+      "source": "https://ai.google.dev/gemini-api/docs/pricing",
+      "checked": "2026-12-17"
+    },
+    {
+      "id": "glm-4.6",
+      "name": "GLM-4.6",
+      "family": "glm",
+      "price": [
+        0.6,
+        2.2,
+        0.11,
+        0
+      ],
+      "source": "https://docs.z.ai/guides/overview/pricing",
+      "checked": "2026-12-17"
+    },
+    {
+      "id": "glm-4.7",
+      "name": "GLM-4.7",
+      "family": "glm",
+      "price": [
+        0.6,
+        2.2,
+        0.11,
+        0
+      ],
+      "source": "https://docs.z.ai/guides/overview/pricing",
+      "checked": "2026-12-17"
+    },
+    {
+      "id": "glm-4.7-free",
+      "name": "GLM-4.7 Free",
+      "family": "glm",
+      "price": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "source": "https://opencode.ai/docs/zen/",
+      "checked": "2026-12-17"
+    },
+    {
+      "id": "glm-5",
+      "name": "GLM-5",
+      "family": "glm",
+      "price": [
+        1,
+        3.2,
+        0.2,
+        0
+      ],
+      "source": "https://docs.z.ai/guides/overview/pricing",
+      "checked": "2026-12-17"
+    },
+    {
+      "id": "glm-5.1",
+      "name": "GLM-5.1",
+      "family": "glm",
+      "price": [
+        1.4,
+        4.4,
+        0.26,
+        0
+      ],
+      "source": "https://docs.z.ai/guides/overview/pricing",
+      "checked": "2026-12-17"
+    },
+    {
+      "id": "glm-5.2",
+      "name": "GLM-5.2",
+      "family": "glm",
+      "price": [
+        1.4,
+        4.4,
+        0.26,
+        0
+      ],
+      "source": "https://docs.z.ai/guides/overview/pricing",
+      "checked": "2026-12-17"
+    },
+    {
+      "id": "glm-5.3",
+      "name": "GLM-5.3",
+      "family": "glm",
+      "price": [
+        1.4,
+        4.4,
+        0.26,
+        0
+      ],
+      "source": "https://docs.z.ai/guides/overview/pricing",
+      "checked": "2026-12-17"
+    },
+    {
+      "id": "glm-5.3-flash",
+      "name": "GLM-5.3 Flash",
+      "family": "glm",
+      "price": [
+        0.15,
+        0.5,
+        0.03,
+        0
+      ],
+      "source": "https://docs.z.ai/guides/overview/pricing",
+      "checked": "2026-12-17"
+    },
+    {
+      "id": "glm-5.4",
+      "name": "GLM-5.4",
+      "family": "glm",
+      "price": [
+        1.4,
+        4.4,
+        0.26,
+        0
+      ],
+      "source": "https://docs.z.ai/guides/overview/pricing",
+      "checked": "2026-12-17"
+    },
+    {
+      "id": "gpt-4.1",
+      "name": "GPT-4.1",
+      "family": "gpt",
+      "price": [
+        2,
+        8,
+        0.5,
+        0
+      ],
+      "source": "https://developers.openai.com/api/docs/pricing",
+      "checked": "2026-12-17"
+    },
+    {
+      "id": "gpt-4.1-mini",
+      "name": "GPT-4.1 mini",
+      "family": "gpt",
+      "price": [
+        0.4,
+        1.6,
+        0.1,
+        0
+      ],
+      "source": "https://developers.openai.com/api/docs/pricing",
+      "checked": "2026-12-17"
+    },
+    {
+      "id": "gpt-4o",
+      "name": "GPT-4o",
+      "family": "gpt",
+      "price": [
+        2.5,
+        10,
+        1.25,
+        0
+      ],
+      "source": "https://developers.openai.com/api/docs/pricing",
+      "checked": "2026-12-17"
+    },
+    {
+      "id": "gpt-4o-mini",
+      "name": "GPT-4o mini",
+      "family": "gpt",
+      "price": [
+        0.15,
+        0.6,
+        0.075,
+        0
+      ],
+      "source": "https://developers.openai.com/api/docs/pricing",
+      "checked": "2026-12-17"
+    },
+    {
+      "id": "gpt-5",
+      "name": "GPT-5",
+      "family": "gpt",
+      "price": [
+        1.25,
+        10,
+        0.125,
+        0
+      ],
+      "source": "https://developers.openai.com/api/docs/pricing",
+      "checked": "2026-12-17"
+    },
+    {
+      "id": "gpt-5-codex",
+      "name": "GPT-5-Codex",
+      "family": "gpt",
+      "price": [
+        1.25,
+        10,
+        0.125,
+        0
+      ],
+      "source": "https://developers.openai.com/api/docs/pricing",
+      "checked": "2026-12-17"
+    },
+    {
+      "id": "gpt-5.1",
+      "name": "GPT-5.1",
+      "family": "gpt",
+      "price": [
+        1.25,
+        10,
+        0.125,
+        0
+      ],
+      "source": "https://developers.openai.com/api/docs/pricing",
+      "checked": "2026-12-17"
+    },
+    {
+      "id": "gpt-5.1-codex",
+      "name": "GPT-5.1-Codex",
+      "family": "gpt",
+      "price": [
+        1.25,
+        10,
+        0.125,
+        0
+      ],
+      "source": "https://developers.openai.com/api/docs/pricing",
+      "checked": "2026-12-17"
+    },
+    {
+      "id": "gpt-5.1-codex-max",
+      "name": "GPT-5.1-Codex-Max",
+      "family": "gpt",
+      "price": [
+        1.25,
+        10,
+        0.125,
+        0
+      ],
+      "source": "https://developers.openai.com/api/docs/pricing",
+      "checked": "2026-12-17"
+    },
+    {
+      "id": "gpt-5.1-codex-mini",
+      "name": "GPT-5.1-Codex-Mini",
+      "family": "gpt",
+      "price": [
+        0.25,
+        2,
+        0.025,
+        0
+      ],
+      "source": "https://developers.openai.com/api/docs/pricing",
+      "checked": "2026-12-17"
+    },
+    {
+      "id": "gpt-5.2",
+      "name": "GPT-5.2",
+      "family": "gpt",
+      "price": [
+        1.75,
+        14,
+        0.175,
+        0
+      ],
+      "source": "https://developers.openai.com/api/docs/pricing",
+      "checked": "2026-12-17"
+    },
+    {
+      "id": "gpt-5.2-codex",
+      "name": "GPT-5.2-Codex",
+      "family": "gpt",
+      "price": [
+        1.75,
+        14,
+        0.175,
+        0
+      ],
+      "source": "https://developers.openai.com/api/docs/pricing",
+      "checked": "2026-12-17",
+      "aliases": []
+    },
+    {
+      "id": "gpt-5.3-codex",
+      "name": "GPT-5.3-Codex",
+      "family": "gpt",
+      "price": [
+        1.75,
+        14,
+        0.175,
+        0
+      ],
+      "source": "https://developers.openai.com/api/docs/pricing",
+      "checked": "2026-12-17"
+    },
+    {
+      "id": "gpt-5.4",
+      "name": "GPT-5.4",
+      "family": "gpt",
+      "price": [
+        2.5,
+        15,
+        0.25,
+        0
+      ],
+      "source": "https://developers.openai.com/api/docs/pricing",
+      "checked": "2026-12-17",
+      "aliases": []
+    },
+    {
+      "id": "gpt-5.4-mini",
+      "name": "GPT-5.4 mini",
+      "family": "gpt",
+      "price": [
+        0.75,
+        4.5,
+        0.075,
+        0
+      ],
+      "source": "https://developers.openai.com/api/docs/pricing",
+      "checked": "2026-12-17",
+      "aliases": []
+    },
+    {
+      "id": "gpt-5.5",
+      "name": "GPT-5.5",
+      "family": "gpt",
+      "price": [
+        5,
+        30,
+        0.5,
+        0
+      ],
+      "source": "https://developers.openai.com/api/docs/pricing",
+      "checked": "2026-12-17"
+    },
+    {
+      "id": "gpt-5.6-luna",
+      "name": "GPT-5.6 Luna",
+      "family": "gpt",
+      "price": [
+        0.2,
+        1.2,
+        0.02,
+        0.25
+      ],
+      "source": "https://developers.openai.com/api/docs/pricing",
+      "checked": "2026-12-17"
+    },
+    {
+      "id": "gpt-5.6-sol",
+      "name": "GPT-5.6 Sol",
+      "family": "gpt",
+      "price": [
+        5,
+        30,
+        0.5,
+        6.25
+      ],
+      "source": "https://developers.openai.com/api/docs/pricing",
+      "checked": "2026-12-17",
+      "aliases": []
+    },
+    {
+      "id": "gpt-5.6-terra",
+      "name": "GPT-5.6 Terra",
+      "family": "gpt",
+      "price": [
+        2,
+        12,
+        0.2,
+        2.5
+      ],
+      "source": "https://developers.openai.com/api/docs/pricing",
+      "checked": "2026-12-17"
+    },
+    {
+      "id": "gpt-6-astra",
+      "name": "GPT-6 Astra",
+      "family": "gpt",
+      "price": [
+        10,
+        50,
+        1,
+        12.5
+      ],
+      "source": "https://developers.openai.com/api/docs/pricing",
+      "checked": "2026-12-17"
+    },
+    {
+      "id": "gpt-6-luna",
+      "name": "GPT-6 Luna",
+      "family": "gpt",
+      "price": [
+        0.1,
+        0.5,
+        0.01,
+        0.125
+      ],
+      "source": "https://developers.openai.com/api/docs/pricing",
+      "checked": "2026-12-17"
+    },
+    {
+      "id": "gpt-6-sol",
+      "name": "GPT-6 Sol",
+      "family": "gpt",
+      "price": [
+        2,
+        10,
+        0.2,
+        2.5
+      ],
+      "source": "https://developers.openai.com/api/docs/pricing",
+      "checked": "2026-12-17"
+    },
+    {
+      "id": "gpt-6.1-sol",
+      "name": "GPT-6.1 Sol",
+      "family": "gpt",
+      "price": [
+        2,
+        10,
+        0.1,
+        2.5
+      ],
+      "source": "https://developers.openai.com/api/docs/pricing",
+      "checked": "2026-12-17"
+    },
+    {
+      "id": "gpt-6.1-terra",
+      "name": "GPT-6.1 Terra",
+      "family": "gpt",
+      "price": [
+        1,
+        5,
+        0.05,
+        1.25
+      ],
+      "source": "https://developers.openai.com/api/docs/pricing",
+      "checked": "2026-12-17"
+    },
+    {
+      "id": "gpt-6.2-astra",
+      "name": "GPT-6.2 Astra",
+      "family": "gpt",
+      "price": [
+        8,
+        40,
+        0.4,
+        10
+      ],
+      "source": "https://developers.openai.com/api/docs/pricing",
+      "checked": "2026-12-17"
+    },
+    {
+      "id": "gpt-6.2-sol",
+      "name": "GPT-6.2 Sol",
+      "family": "gpt",
+      "price": [
+        2,
+        10,
+        0.1,
+        0
+      ],
+      "source": "https://developers.openai.com/api/docs/pricing",
+      "checked": "2026-12-17",
+      "aliases": []
+    },
+    {
+      "id": "gpt-6.3-astra",
+      "name": "GPT-6.3 Astra",
+      "family": "gpt",
+      "price": [
+        8,
+        40,
+        0.4,
+        10
+      ],
+      "source": "https://developers.openai.com/api/docs/pricing",
+      "checked": "2026-12-17"
+    },
+    {
+      "id": "grok-4.5",
+      "aliases": [
+        "grok-4.5-build"
+      ],
+      "name": "Grok 4.5",
+      "family": "grok",
+      "price": [
+        2,
+        6,
+        0.3,
+        0
+      ],
+      "source": "https://docs.grok.com/developers/pricing",
+      "checked": "2026-12-17"
+    },
+    {
+      "id": "grok-4.6",
+      "aliases": [
+        "grok-4.6-build"
+      ],
+      "name": "Grok 4.6",
+      "family": "grok",
+      "price": [
+        2,
+        6,
+        0.5,
+        0
+      ],
+      "source": "https://docs.grok.com/developers/pricing",
+      "checked": "2026-12-17"
+    },
+    {
+      "id": "grok-4.7",
+      "aliases": [
+        "grok-4.7-build"
+      ],
+      "name": "Grok 4.7",
+      "family": "grok",
+      "price": [
+        2,
+        6,
+        0.5,
+        0
+      ],
+      "source": "https://docs.grok.com/developers/pricing",
+      "checked": "2026-12-17"
+    },
+    {
+      "id": "grok-4.7-build-fast",
+      "aliases": [
+        "grok-4.7-fast"
+      ],
+      "name": "Grok 4.7 Fast",
+      "family": "grok",
+      "price": [
+        4,
+        12,
+        1,
+        0
+      ],
+      "source": "https://docs.grok.com/developers/pricing",
+      "checked": "2026-12-17"
+    },
+    {
+      "id": "k3",
+      "aliases": [
+        "kimi-k3",
+        "k3-256k",
+        "kimi-k3-256k"
+      ],
+      "name": "Kimi K3",
+      "family": "kimi",
+      "price": [
+        3,
+        15,
+        0.3,
+        3
+      ],
+      "source": "https://platform.moonshot.ai/docs/pricing/chat",
+      "checked": "2026-12-17"
+    },
+    {
+      "id": "k3.1-pro",
+      "aliases": [
+        "kimi-k3.1-pro"
+      ],
+      "name": "Kimi K3.1 Pro",
+      "family": "kimi",
+      "price": [
+        2,
+        10,
+        0.2,
+        2
+      ],
+      "source": "https://platform.moonshot.ai/docs/pricing/chat",
+      "checked": "2026-12-17"
+    },
+    {
+      "id": "k3.1-pro-highspeed",
+      "aliases": [
+        "kimi-k3.1-pro-highspeed"
+      ],
+      "name": "Kimi K3.1 Pro Highspeed",
+      "family": "kimi",
+      "price": [
+        4,
+        20,
+        0.2,
+        4
+      ],
+      "source": "https://platform.moonshot.ai/docs/pricing/chat",
+      "checked": "2026-12-17"
+    },
+    {
+      "id": "kimi-k2.7-code",
+      "name": "Kimi K2.7 Code",
+      "family": "kimi",
+      "price": [
+        0.95,
+        4,
+        0.19,
+        0.95
+      ],
+      "source": "https://platform.moonshot.ai/docs/pricing/chat",
+      "checked": "2026-12-17"
+    }
+  ]
+}

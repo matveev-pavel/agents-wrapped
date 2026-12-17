@@ -1,0 +1,1 @@
+{"id":"prt_2","messageID":"msg_j2","sessionID":"ses_json","type":"tool","tool":"write","callID":"call_6","state":{"status":"completed","input":{"filePath":"/Users/me/legacy/CHANGELOG.md","content":"# Changelog\n- first\n"},"time":{"start":1776074402000,"end":1776074403000}}}

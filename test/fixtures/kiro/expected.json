@@ -1,0 +1,6 @@
+{ "year": 2026, "kind": "collector",
+  "parts": { "direct": { "sessions": 4, "prompts": 4, "assistantTurns": 8,
+    "tokens": { "input": 1200, "output": 300, "cacheRead": 5000, "cacheWrite": 800 },
+    "tools": { "Bash": 2, "Read": 2, "Write": 1 },
+    "models": ["auto", "claude-sonnet-4-5"] } },
+  "onlyParts": true }

@@ -1,0 +1,1 @@
+{"id":"msg_j2","sessionID":"ses_json","role":"assistant","modelID":"glm-5.3","providerID":"zai-coding-plan","cost":0,"tokens":{"input":5,"output":5,"reasoning":0,"cache":{"read":5,"write":0}},"time":{"created":1776074401000,"completed":1776074405000}}

@@ -1,0 +1,16 @@
+[
+ {
+  "role": "user",
+  "content": [
+   {
+    "type": "text",
+    "text": "<task>find TODOs</task>"
+   },
+   {
+    "type": "text",
+    "text": "<environment_details>\n# Current Mode\n<slug>code</slug>\n<name>💻 Code</name>\n<model>gpt-5.4</model>\n</environment_details>"
+   }
+  ],
+  "ts": 1769940010000
+ }
+]

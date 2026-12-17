@@ -1,0 +1,75 @@
+{
+ "year": 2026,
+ "kind": "launcher",
+ "load": {
+  "sessions": 4,
+  "cwdPrefixes": 6,
+  "stats": {
+   "firstDay": "2026-02-10",
+   "lastDay": "2026-02-12",
+   "threads": 3,
+   "worktrees": 3,
+   "projects": 1,
+   "messages": 5,
+   "byAgent": {
+    "claude": {
+     "threads": 1
+    },
+    "codex": {
+     "threads": 1
+    },
+    "hermes-agent": {
+     "threads": 1
+    }
+   }
+  }
+ },
+ "childSessions": [],
+ "collectors": {
+  "claude": {
+   "onlyParts": true,
+   "parts": {
+    "vibe-kanban": {
+     "sessions": 2,
+     "prompts": 3,
+     "tokens": {
+      "input": 30,
+      "output": 60,
+      "cacheRead": 300,
+      "cacheWrite": 0
+     }
+    }
+   }
+  },
+  "codex": {
+   "onlyParts": true,
+   "parts": {
+    "vibe-kanban": {
+     "sessions": 2,
+     "prompts": 2,
+     "tokens": {
+      "input": 800,
+      "output": 100,
+      "cacheRead": 1200,
+      "cacheWrite": 0
+     }
+    },
+    "direct": {
+     "sessions": 1,
+     "prompts": 1
+    }
+   }
+  }
+ },
+ "launcherCollect": {
+  "hermes-agent": {
+   "parts": {
+    "vibe-kanban": {
+     "sessions": 1,
+     "prompts": 1,
+     "assistantTurns": 1
+    }
+   }
+  }
+ }
+}

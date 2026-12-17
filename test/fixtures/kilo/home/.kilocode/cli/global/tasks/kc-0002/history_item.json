@@ -1,0 +1,10 @@
+{
+ "id": "kc-0002",
+ "number": 1,
+ "ts": 1768899603000,
+ "task": "Write a README",
+ "tokensIn": 500,
+ "tokensOut": 20,
+ "totalCost": 0.004,
+ "workspace": "/Users/alice/proj-a"
+}

@@ -1,0 +1,5 @@
+{"type":"turn.prompt","promptId":"sp1","origin":{"kind":"user"},"input":[{"type":"text","text":"find usages"}],"time":1781085610000}
+{"type":"llm.request","agentId":"explore-1","model":"kimi-code/k3.1-pro","time":1781085610100}
+{"type":"agent.message.appended","message":{"message":{"role":"assistant","content":[{"type":"text","text":"Found 3."}]},"meta":{"messageId":"sm1"}},"time":1781085612000}
+{"type":"context.append_loop_event","event":{"type":"tool.call","toolCallId":"st1","name":"Grep","args":{"pattern":"login"}},"time":1781085612500}
+{"type":"usage.record","agentId":"explore-1","model":"kimi-code/k3.1-pro","usage":{"inputOther":30,"output":10,"inputCacheRead":0,"inputCacheCreation":0},"usageScope":"turn","time":1781085613000}

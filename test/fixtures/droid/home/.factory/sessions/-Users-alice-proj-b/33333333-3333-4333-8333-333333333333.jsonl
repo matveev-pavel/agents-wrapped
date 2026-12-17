@@ -1,0 +1,3 @@
+{"type":"session_start","id":"33333333-3333-4333-8333-333333333333","title":"explain repo","owner":"alice","version":2,"cwd":"/Users/alice/proj-b"}
+{"type":"message","id":"b1","timestamp":"2026-03-05T12:00:00.000Z","message":{"role":"user","content":"explain this repo"}}
+{"type":"message","id":"b2","timestamp":"2026-03-05T12:00:09.000Z","message":{"role":"assistant","content":[{"type":"text","text":"It is a CLI."}],"modelId":"glm-5.3"}}

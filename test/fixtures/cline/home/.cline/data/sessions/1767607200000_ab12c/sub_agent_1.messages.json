@@ -1,0 +1,43 @@
+{
+ "version": 1,
+ "updated_at": "2026-01-05T10:05:00.000Z",
+ "agent": "subagent",
+ "sessionId": "1767607200000_ab12c__sub_agent_1",
+ "origin": {
+  "source": "subagent",
+  "mode": "act",
+  "sessionId": "1767607200000_ab12c__sub_agent_1"
+ },
+ "messages": [
+  {
+   "role": "user",
+   "content": "search code",
+   "ts": 1767607211000
+  },
+  {
+   "role": "assistant",
+   "content": [
+    {
+     "type": "tool_use",
+     "id": "su1",
+     "name": "search_codebase",
+     "input": {
+      "query": "TODO"
+     }
+    }
+   ],
+   "modelInfo": {
+    "id": "claude-haiku-5-5",
+    "provider": "anthropic"
+   },
+   "metrics": {
+    "inputTokens": 2000,
+    "outputTokens": 30,
+    "cacheReadTokens": 0,
+    "cacheWriteTokens": 0,
+    "cost": 0.001
+   },
+   "ts": 1767607215000
+  }
+ ]
+}

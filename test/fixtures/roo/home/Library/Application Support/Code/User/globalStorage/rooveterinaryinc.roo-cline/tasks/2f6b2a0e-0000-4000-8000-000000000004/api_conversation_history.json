@@ -1,0 +1,12 @@
+[
+ {
+  "role": "user",
+  "content": [
+   {
+    "type": "text",
+    "text": "<environment_details>\n# Current Mode\n<slug>code</slug>\n<name>💻 Code</name>\n<model>claude-sonnet-5-5</model>\n</environment_details>"
+   }
+  ],
+  "ts": 1740823200000
+ }
+]

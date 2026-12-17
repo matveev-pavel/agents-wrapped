@@ -1,0 +1,26 @@
+[
+ {
+  "ts": 1769940010000,
+  "type": "say",
+  "say": "text",
+  "text": "find TODOs"
+ },
+ {
+  "ts": 1769940011000,
+  "type": "say",
+  "say": "api_req_started",
+  "text": "{\"tokensIn\":3000,\"tokensOut\":100,\"cacheWrites\":0,\"cacheReads\":2000,\"cost\":0.01,\"apiProtocol\":\"openai\"}"
+ },
+ {
+  "ts": 1769940012000,
+  "type": "say",
+  "say": "tool",
+  "text": "{\"tool\":\"searchFiles\",\"path\":\".\",\"regex\":\"TODO\"}"
+ },
+ {
+  "ts": 1769940013000,
+  "type": "say",
+  "say": "completion_result",
+  "text": "Found 3 TODOs"
+ }
+]

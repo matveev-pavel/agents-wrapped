@@ -1,0 +1,6 @@
+{ "year": 2026, "kind": "collector",
+  "parts": { "direct": { "sessions": 3, "prompts": 3, "assistantTurns": 4,
+    "tokens": { "input": 197, "output": 88, "cacheRead": 560, "cacheWrite": 10 },
+    "tools": { "Bash": 1, "Edit": 1, "Read": 1, "Write": 1 },
+    "models": ["glm-5.3-flash", "gpt-5.6-sol"] } },
+  "onlyParts": true }

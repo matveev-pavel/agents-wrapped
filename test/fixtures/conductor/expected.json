@@ -1,0 +1,88 @@
+{
+ "year": 2026,
+ "kind": "launcher",
+ "load": {
+  "sessions": 9,
+  "cwdPrefixes": 5,
+  "stats": {
+   "firstDay": "2026-02-27",
+   "lastDay": "2026-09-15",
+   "threads": 4,
+   "projects": 2,
+   "worktrees": 2,
+   "messages": 4,
+   "byAgent": {
+    "claude": {
+     "threads": 2,
+     "childThreads": 1
+    },
+    "codex": {
+     "threads": 1
+    },
+    "muse": {
+     "threads": 1
+    }
+   },
+   "childThreads": 1
+  }
+ },
+ "childSessions": [
+  "s-sub",
+  "5b0e2f1c-7a3d-4c58-9e21-0a1b2c3d4e02"
+ ],
+ "agentHomes": {
+  "claude": [
+   "~/.claude_conductor"
+  ]
+ },
+ "collectors": {
+  "claude": {
+   "onlyParts": true,
+   "parts": {
+    "conductor": {
+     "sessions": 2,
+     "prompts": 2,
+     "tokens": {
+      "input": 30,
+      "output": 60,
+      "cacheRead": 300,
+      "cacheWrite": 0
+     }
+    },
+    "direct": {
+     "sessions": 1,
+     "prompts": 1
+    }
+   }
+  },
+  "codex": {
+   "onlyParts": true,
+   "parts": {
+    "conductor": {
+     "sessions": 2,
+     "prompts": 2,
+     "tokens": {
+      "input": 800,
+      "output": 100,
+      "cacheRead": 1200,
+      "cacheWrite": 0
+     }
+    }
+   }
+  }
+ },
+ "launcherCollect": {
+  "muse": {
+   "parts": {
+    "conductor": {
+     "sessions": 1,
+     "prompts": 1,
+     "assistantTurns": 1,
+     "models": [
+      "muse-1"
+     ]
+    }
+   }
+  }
+ }
+}

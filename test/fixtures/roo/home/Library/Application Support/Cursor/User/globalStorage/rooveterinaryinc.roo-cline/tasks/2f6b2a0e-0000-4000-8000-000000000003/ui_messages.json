@@ -1,0 +1,20 @@
+[
+ {
+  "ts": 1770130800000,
+  "type": "say",
+  "say": "text",
+  "text": "Rename foo to bar"
+ },
+ {
+  "ts": 1770130801000,
+  "type": "say",
+  "say": "api_req_started",
+  "text": "{\"tokensIn\":400,\"tokensOut\":50,\"cacheWrites\":0,\"cacheReads\":1000,\"cost\":0.01}"
+ },
+ {
+  "ts": 1770130802000,
+  "type": "say",
+  "say": "text",
+  "text": "Renamed."
+ }
+]

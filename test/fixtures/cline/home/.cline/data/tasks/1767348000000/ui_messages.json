@@ -1,0 +1,105 @@
+[
+ {
+  "ts": 1767348000000,
+  "type": "say",
+  "say": "text",
+  "text": "Add a health endpoint",
+  "images": [],
+  "files": []
+ },
+ {
+  "ts": 1767348001000,
+  "type": "say",
+  "say": "api_req_started",
+  "text": "{\"request\":\"<task>…</task>\",\"tokensIn\":1200,\"tokensOut\":150,\"cacheWrites\":800,\"cacheReads\":5000,\"cost\":0.02}",
+  "conversationHistoryIndex": 0
+ },
+ {
+  "ts": 1767348001500,
+  "type": "say",
+  "say": "checkpoint_created"
+ },
+ {
+  "ts": 1767348002000,
+  "type": "say",
+  "say": "reasoning",
+  "text": "thinking"
+ },
+ {
+  "ts": 1767348003000,
+  "type": "say",
+  "say": "text",
+  "text": "I will edit the file."
+ },
+ {
+  "ts": 1767348003500,
+  "type": "say",
+  "say": "text",
+  "text": "partial",
+  "partial": true
+ },
+ {
+  "ts": 1767348004000,
+  "type": "say",
+  "say": "tool",
+  "text": "{\"tool\":\"editedExistingFile\",\"path\":\"src/main.js\",\"diff\":\"-a\\n+b\"}"
+ },
+ {
+  "ts": 1767348005000,
+  "type": "say",
+  "say": "command",
+  "text": "npm test"
+ },
+ {
+  "ts": 1767348009000,
+  "type": "ask",
+  "ask": "command_output",
+  "text": "ok"
+ },
+ {
+  "ts": 1767348010000,
+  "type": "say",
+  "say": "api_req_started",
+  "text": "{\"request\":\"<task>…</task>\",\"tokensIn\":1500,\"tokensOut\":90,\"cacheWrites\":0,\"cacheReads\":6000,\"cost\":0.015}",
+  "conversationHistoryIndex": 0
+ },
+ {
+  "ts": 1767348012000,
+  "type": "say",
+  "say": "subagent_usage",
+  "text": "{\"source\":\"subagents\",\"tokensIn\":500,\"tokensOut\":60,\"cacheWrites\":0,\"cacheReads\":100,\"cost\":0.004}"
+ },
+ {
+  "ts": 1767348013000,
+  "type": "say",
+  "say": "task_progress",
+  "text": "- [x] add endpoint"
+ },
+ {
+  "ts": 1767348014000,
+  "type": "say",
+  "say": "completion_result",
+  "text": "Done"
+ },
+ {
+  "ts": 1767348060000,
+  "type": "say",
+  "say": "user_feedback",
+  "text": "Now refactor it",
+  "images": [],
+  "files": []
+ },
+ {
+  "ts": 1767348061000,
+  "type": "say",
+  "say": "api_req_started",
+  "text": "{\"request\":\"<task>…</task>\",\"tokensIn\":1700,\"tokensOut\":20,\"cacheWrites\":0,\"cacheReads\":7000,\"cost\":0.001,\"cancelReason\":\"user_cancelled\"}",
+  "conversationHistoryIndex": 0
+ },
+ {
+  "ts": 1767348062000,
+  "type": "ask",
+  "ask": "resume_task",
+  "text": ""
+ }
+]

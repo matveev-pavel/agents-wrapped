@@ -1,0 +1,26 @@
+[
+ {
+  "ts": 1768467600000,
+  "type": "say",
+  "say": "text",
+  "text": "Fix the bug"
+ },
+ {
+  "ts": 1768467601000,
+  "type": "say",
+  "say": "api_req_started",
+  "text": "{\"apiProtocol\":\"openai\",\"tokensIn\":3000,\"tokensOut\":100,\"cacheWrites\":0,\"cacheReads\":2000,\"cost\":0.004}"
+ },
+ {
+  "ts": 1768467602000,
+  "type": "say",
+  "say": "command",
+  "text": "npm test"
+ },
+ {
+  "ts": 1768467603000,
+  "type": "say",
+  "say": "completion_result",
+  "text": "ok"
+ }
+]

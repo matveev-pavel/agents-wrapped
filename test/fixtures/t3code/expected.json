@@ -1,0 +1,96 @@
+{
+ "year": 2026,
+ "kind": "launcher",
+ "load": {
+  "sessions": 5,
+  "cwdPrefixes": 3,
+  "stats": {
+   "firstDay": "2026-10-13",
+   "lastDay": "2026-11-12",
+   "threads": 4,
+   "childThreads": 1,
+   "projects": 1,
+   "worktrees": 1,
+   "messages": 6,
+   "byAgent": {
+    "codex": {
+     "threads": 2,
+     "childThreads": 0
+    },
+    "claude": {
+     "threads": 1,
+     "childThreads": 1
+    },
+    "muse": {
+     "threads": 1,
+     "childThreads": 0
+    }
+   }
+  }
+ },
+ "childSessions": [
+  "5b3f7e92-0000-4000-8000-000000000002"
+ ],
+ "agentHomes": {
+  "claude": [
+   "~/.claude_work"
+  ]
+ },
+ "collectors": {
+  "claude": {
+   "onlyParts": true,
+   "parts": {
+    "t3code": {
+     "sessions": 1,
+     "prompts": 1,
+     "assistantTurns": 1,
+     "tokens": {
+      "input": 20,
+      "output": 40,
+      "cacheRead": 200,
+      "cacheWrite": 0
+     }
+    }
+   }
+  },
+  "codex": {
+   "onlyParts": true,
+   "parts": {
+    "t3code": {
+     "sessions": 3,
+     "prompts": 3,
+     "tokens": {
+      "input": 1200,
+      "output": 150,
+      "cacheRead": 1800,
+      "cacheWrite": 0
+     }
+    },
+    "direct": {
+     "sessions": 2,
+     "prompts": 2
+    }
+   }
+  }
+ },
+ "launcherCollect": {
+  "muse": {
+   "parts": {
+    "t3code": {
+     "sessions": 1,
+     "prompts": 2,
+     "assistantTurns": 2,
+     "tokens": {
+      "input": 1200,
+      "output": 200,
+      "cacheRead": 800,
+      "cacheWrite": 0
+     },
+     "models": [
+      "muse-2"
+     ]
+    }
+   }
+  }
+ }
+}

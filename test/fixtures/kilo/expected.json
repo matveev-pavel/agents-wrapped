@@ -1,0 +1,6 @@
+{ "year": 2026, "kind": "collector",
+  "parts": { "direct": { "sessions": 4, "prompts": 5, "assistantTurns": 6,
+    "tokens": { "input": 3800, "output": 420, "cacheRead": 18500, "cacheWrite": 800 },
+    "tools": { "Bash": 2, "Agent": 1, "Read": 1 },
+    "models": ["anthropic/claude-haiku-5-5", "anthropic/claude-sonnet-5-5", "claude-sonnet-5-5", "gpt-5.4"] } },
+  "onlyParts": true }

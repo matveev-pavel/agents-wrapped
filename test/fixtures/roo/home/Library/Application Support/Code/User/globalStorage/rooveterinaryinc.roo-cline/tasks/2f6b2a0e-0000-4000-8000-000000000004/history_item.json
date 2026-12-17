@@ -1,0 +1,11 @@
+{
+ "id": "2f6b2a0e-0000-4000-8000-000000000004",
+ "number": 1,
+ "ts": 1740823201000,
+ "task": "x",
+ "tokensIn": 0,
+ "tokensOut": 0,
+ "totalCost": 0,
+ "workspace": "/Users/alice/proj-a",
+ "mode": "code"
+}

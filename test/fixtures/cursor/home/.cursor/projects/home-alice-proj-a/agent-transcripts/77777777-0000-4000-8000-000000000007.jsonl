@@ -1,0 +1,2 @@
+{"role":"user","message":{"content":[{"type":"text","text":"<timestamp>2026-11-25T08:00:00Z</timestamp>\n<user_query>\nrename the config loader\n</user_query>"}]}}
+{"role":"assistant","message":{"content":[{"type":"text","text":"Renamed."}]}}

@@ -1,0 +1,84 @@
+# Agents Wrapped
+
+Your year with AI coding agents, told like Spotify Wrapped. One skill reads the history every agent already keeps on your computer — Claude Code, Codex, Gemini CLI, Cursor, Copilot, OpenCode and 15+ more — and turns it into one story: your hours, your agent team, where you worked, top models, skills and tools, your biggest day, the receipts, and your AI personality, with its own music and a share card at the end. In any language.
+
+**Page and demo:** [matveev.ai/wrapped](https://matveev.ai/wrapped)
+
+## Install
+
+```bash
+npx skills add matveev-pavel/agents-wrapped
+```
+
+Works with Claude Code, Codex, Cursor, OpenCode, Gemini CLI and other agents that support skills ([skills.sh](https://skills.sh)). Or clone it into your agent's skills folder:
+
+```bash
+git clone https://github.com/matveev-pavel/agents-wrapped ~/.claude/skills/agents-wrapped
+```
+
+Or download [agents-wrapped.zip](https://github.com/matveev-pavel/agents-wrapped/releases/latest/download/agents-wrapped.zip) and unpack it there.
+
+The `npx skills` installer needs Node 22.20 or newer; `git clone` and the ZIP work with any Node. The skill itself runs on Node 18+ (22.13+ recommended: it then reads SQLite-based tools without the `sqlite3` command).
+
+## Run
+
+Ask your agent:
+
+```
+make my agents wrapped
+```
+
+or type `/agents-wrapped` where slash commands work. It builds the page in the language you're talking in; ask for any other language and the agent translates the page for you. Without an agent:
+
+```bash
+node ~/.claude/skills/agents-wrapped/scripts/wrapped.mjs --lang en
+```
+
+Options: `--year 2025`, `--name Alex`, `--lang de`, `--only claude,codex`, `--per-agent` (a page per agent plus an index), `--private` (hide your first prompt, project names and chat titles on the page), `--no-credit`, `--chat <claude.ai export zip>`, `--out <dir>`, `--no-open`, `--list` (what was found).
+
+The page is saved to `~/agents-wrapped/<year>/wrapped-<year>.html`: one file you can open any time.
+
+## What it reads
+
+| Agents | Launchers (apps that start agents) |
+|---|---|
+| Claude Code (CLI, Desktop, Agent SDK), Codex (CLI, app, IDE), Gemini CLI, Qwen Code, OpenCode, Kilo Code, Cline, Roo Code, Crush, Goose, Kimi Code, Grok Build, Pi, Factory Droid, GitHub Copilot (CLI, VS Code), Cursor (IDE, CLI), Antigravity, Kiro, Zed, Warp, Aider, Amp, Windsurf | bb, T3 Code, Orca, Conductor, Vibe Kanban, Zed (external agents) |
+
+A session started by a launcher is counted once, under its agent, and labelled with the launcher, so the story can show where you worked. Exact locations and how each format is read: [CONTRACT.md](CONTRACT.md) and `scripts/collectors/`.
+
+Some tools keep little or nothing locally: Windsurf encrypts its history, recent Amp threads live in the cloud, Cursor and Kiro log almost no token counts, Warp keeps only the last 200 conversations. The story says what it couldn't count.
+
+### How each one was checked
+
+| Checked on real history | Checked on synthetic fixtures (format from the tool's source) | No readable local history |
+|---|---|---|
+| Claude Code, Codex, OpenCode, Antigravity, Grok Build, Kimi Code, Pi, Goose, Crush, Qwen Code, Aider, Kilo Code (CLI), Cline, Kiro (CLI); launchers bb, T3 Code, Orca, Vibe Kanban, Zed | Gemini CLI, Cursor, GitHub Copilot, Roo Code, Factory Droid, Warp, Amp, Zed Agent, Kilo Code (VS Code), Kiro (IDE); launcher Conductor | Windsurf (encrypted) |
+
+Every collector and launcher also has a fixture test that runs on macOS, Linux and Windows in CI.
+
+
+## Languages
+
+English and Russian are built in. For any other language the agent running the skill translates `locales/en.json` into `~/agents-wrapped/locales/<code>.json`, checks it with `node scripts/wrapped.mjs --check-locale <code>`, and builds the page. A pull request with that file makes the language built in for everyone.
+
+## Privacy
+
+Everything runs on your computer. The scripts read agent history files and never write to them, never use the network, and never upload anything. The page loads its fonts from Google Fonts when you open it.
+
+The page shows your first prompt of the year, project folder names and your longest chat's title (`--private` hides them). The share card leaves all of those out, so it's safe to post.
+
+## Value
+
+The dollar figure applies public API list prices ([data/prices.json](data/prices.json), with the date they were checked) to the tokens your agents logged. It isn't what a subscription cost you, and models without a public price aren't counted; the page says how many tokens that leaves out.
+
+## Add an agent
+
+Each agent is one file in `scripts/collectors/`, each launcher one file in `scripts/launchers/`, plus a tiny synthetic fixture under `test/fixtures/`. See [CONTRACT.md](CONTRACT.md); `node --test "test/*.test.mjs"` runs everything.
+
+## Credits
+
+Based on [claude-wrapped](https://github.com/nateherkai/claude-wrapped) by Nate Herk (MIT): the story, the music and the share card started there. Where many tools keep their data was cross-checked against [tokscale](https://github.com/junhoyeo/tokscale) (MIT). Not affiliated with Anthropic, OpenAI, Google, Spotify or any tool listed here.
+
+## License
+
+MIT, see [LICENSE](LICENSE).

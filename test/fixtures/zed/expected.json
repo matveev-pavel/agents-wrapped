@@ -1,0 +1,11 @@
+{ "year": 2026, "kind": "launcher",
+  "load": { "sessions": 2, "cwdPrefixes": 0,
+    "stats": { "threads": 2, "projects": 2, "firstDay": "2026-12-02", "lastDay": "2026-12-03",
+      "byAgent": { "codex": { "threads": 1 }, "gemini": { "threads": 1 } } } },
+  "collectors": {
+    "zed": { "parts": { "direct": { "sessions": 3, "prompts": 4, "assistantTurns": 5,
+      "tokens": { "input": 4300, "output": 920, "cacheRead": 10000, "cacheWrite": 600 },
+      "tools": { "Bash": 1, "Agent": 1, "Edit": 1, "Read": 1, "LS": 1 },
+      "models": ["claude-3-7-sonnet-latest", "claude-haiku-5-5", "claude-sonnet-5-5"] } },
+      "onlyParts": true } },
+  "codexViaZed": { "parts": { "zed": { "sessions": 1, "prompts": 1 }, "direct": { "sessions": 1, "prompts": 1 } }, "onlyParts": true } }

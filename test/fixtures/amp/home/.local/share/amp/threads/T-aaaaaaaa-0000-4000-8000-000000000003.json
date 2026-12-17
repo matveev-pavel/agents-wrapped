@@ -1,0 +1,89 @@
+{
+  "v": 5,
+  "id": "T-aaaaaaaa-0000-4000-8000-000000000003",
+  "created": 1770721200000,
+  "title": "Continue lint work",
+  "env": {
+    "initial": {
+      "trees": [
+        {
+          "displayName": "proj-b",
+          "uri": "file:///home/alice/proj-b",
+          "repository": {
+            "type": "git",
+            "url": "https://github.com/alice/proj-b",
+            "ref": "refs/heads/main"
+          }
+        }
+      ],
+      "platform": {
+        "os": "darwin"
+      }
+    }
+  },
+  "messages": [
+    {
+      "role": "user",
+      "messageId": 0,
+      "content": [
+        {
+          "type": "text",
+          "text": "continue from handoff"
+        }
+      ],
+      "meta": {
+        "sentAt": 1770721200000
+      }
+    },
+    {
+      "role": "assistant",
+      "messageId": 1,
+      "content": [
+        {
+          "type": "text",
+          "text": "ok"
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_9",
+          "name": "create_file",
+          "input": {
+            "path": "/home/alice/proj-b/.eslintrc.json",
+            "content": "{}\n"
+          }
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_10",
+          "name": "mcp__linear__create_issue",
+          "input": {
+            "title": "lint"
+          }
+        }
+      ],
+      "state": {
+        "type": "complete",
+        "stopReason": "end_turn"
+      },
+      "usage": {
+        "model": "gpt-5",
+        "inputTokens": 50,
+        "outputTokens": 10,
+        "cacheCreationInputTokens": 0,
+        "cacheReadInputTokens": 0,
+        "totalInputTokens": 50,
+        "timestamp": "2026-02-10T11:00:05.000Z"
+      }
+    }
+  ],
+  "relationships": [
+    {
+      "threadID": "T-aaaaaaaa-0000-4000-8000-000000000001",
+      "type": "handoff",
+      "role": "parent",
+      "messageIndex": 7,
+      "createdAt": 1770721140000,
+      "comment": "lint"
+    }
+  ]
+}

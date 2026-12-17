@@ -1,0 +1,63 @@
+{
+  "v": 3,
+  "id": "T-aaaaaaaa-0000-4000-8000-000000000004",
+  "created": 1748764800000,
+  "title": "Last year",
+  "env": {
+    "initial": {
+      "trees": [
+        {
+          "displayName": "proj-a",
+          "uri": "file:///home/alice/proj-a",
+          "repository": {
+            "type": "git",
+            "url": "https://github.com/alice/proj-a",
+            "ref": "refs/heads/main"
+          }
+        }
+      ],
+      "platform": {
+        "os": "darwin"
+      }
+    }
+  },
+  "messages": [
+    {
+      "role": "user",
+      "messageId": 0,
+      "content": [
+        {
+          "type": "text",
+          "text": "old"
+        }
+      ],
+      "meta": {
+        "sentAt": 1748764800000
+      }
+    },
+    {
+      "role": "assistant",
+      "messageId": 1,
+      "content": [
+        {
+          "type": "text",
+          "text": "old"
+        }
+      ],
+      "state": {
+        "type": "complete",
+        "stopReason": "end_turn"
+      },
+      "usage": {
+        "model": "claude-opus-4-5-20251101",
+        "inputTokens": 5,
+        "outputTokens": 5,
+        "cacheCreationInputTokens": 0,
+        "cacheReadInputTokens": 0,
+        "totalInputTokens": 5,
+        "timestamp": "2025-06-01T08:00:03.000Z"
+      }
+    }
+  ],
+  "relationships": []
+}

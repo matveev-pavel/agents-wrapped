@@ -1,0 +1,6 @@
+{"timestamp":"2026-12-02T15:00:00.000Z","type":"session_meta","payload":{"id":"dddddddd-0000-4000-8000-000000000001","timestamp":"2026-12-02T15:00:00.000Z","cwd":"/home/alice/proj-a","originator":"codex_cli_rs","cli_version":"0.200.0","source":"cli"}}
+{"timestamp":"2026-12-02T15:00:00.000Z","type":"turn_context","payload":{"cwd":"/home/alice/proj-a","model":"gpt-6.2-sol"}}
+{"timestamp":"2026-12-02T15:00:01.000Z","type":"event_msg","payload":{"type":"user_message","message":"Write a README"}}
+{"timestamp":"2026-12-02T15:00:03.000Z","type":"response_item","payload":{"type":"function_call","name":"exec_command","arguments":"{\"cmd\":\"ls\"}","call_id":"c1-dddddddd-0000-4000-8000-000000000001"}}
+{"timestamp":"2026-12-02T15:00:05.000Z","type":"event_msg","payload":{"type":"agent_message","message":"Done."}}
+{"timestamp":"2026-12-02T15:00:06.000Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":1000,"cached_input_tokens":600,"output_tokens":50,"reasoning_output_tokens":0,"total_tokens":1050},"last_token_usage":{"input_tokens":1000,"cached_input_tokens":600,"output_tokens":50,"reasoning_output_tokens":0,"total_tokens":1050}}}}

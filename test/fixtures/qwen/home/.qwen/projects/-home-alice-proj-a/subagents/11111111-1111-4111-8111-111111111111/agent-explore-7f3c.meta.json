@@ -1,0 +1,9 @@
+{
+  "agentId": "explore-7f3c",
+  "agentType": "explore",
+  "description": "Explore layout",
+  "parentSessionId": "11111111-1111-4111-8111-111111111111",
+  "toolUseId": "call-3",
+  "parentAgentId": null,
+  "createdAt": "2026-03-02T10:05:09.000Z"
+}

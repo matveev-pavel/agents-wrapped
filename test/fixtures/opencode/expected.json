@@ -1,0 +1,6 @@
+{ "year": 2026, "kind": "collector",
+  "parts": { "direct": { "sessions": 4, "prompts": 4, "assistantTurns": 4,
+    "tokens": { "input": 152, "output": 93, "cacheRead": 405, "cacheWrite": 20 },
+    "tools": { "Bash": 1, "Edit": 1, "Read": 1, "Grep": 1, "WebFetch": 1, "Write": 1 },
+    "models": ["glm-5.3", "glm-5.3-flash", "glm-5.4", "gpt-5.2-codex", "gpt-5.4"] } },
+  "onlyParts": true }

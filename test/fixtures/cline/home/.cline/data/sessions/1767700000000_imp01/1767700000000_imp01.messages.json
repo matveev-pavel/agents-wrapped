@@ -1,0 +1,30 @@
+{
+ "version": 1,
+ "updated_at": "2026-01-05T10:05:00.000Z",
+ "agent": "lead",
+ "sessionId": "1767700000000_imp01",
+ "origin": {
+  "source": "cli",
+  "mode": "act",
+  "sessionId": "1767700000000_imp01"
+ },
+ "messages": [
+  {
+   "role": "user",
+   "content": "<user_input mode=\"act\">Imported prompt</user_input>",
+   "ts": 1767693600000
+  },
+  {
+   "role": "assistant",
+   "content": "Imported reply",
+   "modelInfo": {
+    "id": "claude-opus-5-5"
+   },
+   "metrics": {
+    "inputTokens": 99999,
+    "outputTokens": 999
+   },
+   "ts": 1767693601000
+  }
+ ]
+}

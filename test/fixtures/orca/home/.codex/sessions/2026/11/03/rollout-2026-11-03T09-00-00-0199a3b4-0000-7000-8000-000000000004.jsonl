@@ -1,0 +1,5 @@
+{"timestamp":"2026-11-03T11:13:20.000Z","type":"session_meta","payload":{"id":"0199a3b4-0000-7000-8000-000000000004","timestamp":"2026-11-03T11:13:20.000Z","cwd":"/Users/me/shop","originator":"codex_cli_rs","cli_version":"0.200.0","source":"cli"}}
+{"timestamp":"2026-11-03T11:13:20.001Z","type":"turn_context","payload":{"cwd":"/Users/me/shop","model":"gpt-6.2-sol"}}
+{"timestamp":"2026-11-03T11:13:20.010Z","type":"event_msg","payload":{"type":"user_message","message":"Direct work in the main checkout"}}
+{"timestamp":"2026-11-03T11:13:21.000Z","type":"event_msg","payload":{"type":"agent_message","message":"ok"}}
+{"timestamp":"2026-11-03T11:13:22.000Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":1000,"cached_input_tokens":600,"output_tokens":50}}}}

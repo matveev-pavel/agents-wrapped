@@ -1,0 +1,2 @@
+{"role":"user","message":{"content":[{"type":"text","text":"<user_query>\nfind flags\n</user_query>"}]}}
+{"role":"assistant","message":{"content":[{"type":"text","text":"Flags live in cli.js."},{"type":"tool_use","name":"Glob","input":{"glob_pattern":"**/*.js"}}]}}

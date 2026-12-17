@@ -1,0 +1,10 @@
+{
+ "id": "kl-0001",
+ "number": 1,
+ "ts": 1768467603000,
+ "task": "Fix the bug",
+ "tokensIn": 3000,
+ "tokensOut": 100,
+ "totalCost": 0.004,
+ "workspace": "/Users/alice/proj-a"
+}

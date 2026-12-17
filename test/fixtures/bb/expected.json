@@ -1,0 +1,131 @@
+{
+ "year": 2026,
+ "kind": "launcher",
+ "load": {
+  "sessions": 9,
+  "cwdPrefixes": 4,
+  "stats": {
+   "firstDay": "2026-10-20",
+   "lastDay": "2026-10-20",
+   "threads": 5,
+   "childThreads": 2,
+   "interThreadMessages": 2,
+   "projects": 1,
+   "byAgent": {
+    "claude": {
+     "threads": 1,
+     "childThreads": 1
+    },
+    "codex": {
+     "threads": 1,
+     "childThreads": 1
+    },
+    "acp-freehand": {
+     "threads": 1,
+     "childThreads": 0
+    },
+    "opencode": {
+     "threads": 2,
+     "childThreads": 0
+    }
+   }
+  }
+ },
+ "childSessions": [
+  "01a00000-0000-7000-8000-000000000002",
+  "01a00000-0000-7000-8000-000000000003",
+  "11111111-2222-4333-8444-555555555552"
+ ],
+ "collectors": {
+  "claude": {
+   "onlyParts": true,
+   "parts": {
+    "bb": {
+     "sessions": 1,
+     "prompts": 1,
+     "assistantTurns": 3,
+     "tokens": {
+      "input": 40,
+      "output": 80,
+      "cacheRead": 400,
+      "cacheWrite": 20
+     }
+    },
+    "direct": {
+     "sessions": 1,
+     "prompts": 1
+    }
+   }
+  },
+  "codex": {
+   "onlyParts": true,
+   "parts": {
+    "bb": {
+     "sessions": 1,
+     "prompts": 1,
+     "assistantTurns": 2,
+     "tokens": {
+      "input": 1200,
+      "output": 150,
+      "cacheRead": 1800,
+      "cacheWrite": 0
+     }
+    },
+    "direct": {
+     "sessions": 1,
+     "prompts": 1
+    }
+   }
+  },
+  "opencode": {
+   "onlyParts": true,
+   "parts": {
+    "bb": {
+     "sessions": 1,
+     "prompts": 1,
+     "tokens": {
+      "input": 5,
+      "output": 5,
+      "cacheRead": 5,
+      "cacheWrite": 0
+     }
+    }
+   }
+  }
+ },
+ "launcherCollect": {
+  "acp-freehand": {
+   "parts": {
+    "bb": {
+     "sessions": 1,
+     "prompts": 1,
+     "assistantTurns": 1,
+     "tools": {
+      "Bash": 1
+     },
+     "models": [
+      "gpt-6.3-astra"
+     ]
+    }
+   }
+  },
+  "opencode": {
+   "parts": {
+    "bb": {
+     "sessions": 1,
+     "prompts": 1,
+     "assistantTurns": 1,
+     "tokens": {
+      "input": 200,
+      "output": 100,
+      "cacheRead": 1000,
+      "cacheWrite": 0
+     },
+     "models": [
+      "glm-5.4"
+     ]
+    }
+   }
+  }
+ }
+}

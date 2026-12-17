@@ -1,0 +1,17 @@
+{
+  "worktreesDirectory": "",
+  "previousWorktreesDirectories": [
+    "/Users/me/old-t3-worktrees"
+  ],
+  "providerInstances": {
+    "codex": {
+      "driver": "codex"
+    },
+    "claude_work": {
+      "driver": "claudeAgent",
+      "config": {
+        "homePath": "~/.claude_work"
+      }
+    }
+  }
+}

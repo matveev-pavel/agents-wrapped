@@ -1,0 +1,2 @@
+{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"g-old","update":{"sessionUpdate":"user_message_chunk","content":{"type":"text","text":"Old prompt"},"_meta":{"promptIndex":0}},"_meta":{"agentTimestampMs":1761998400000}}}
+{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"g-old","update":{"sessionUpdate":"turn_completed","prompt_id":"p0","usage":{"inputTokens":9000,"outputTokens":9000}},"_meta":{"agentTimestampMs":1761998410000}}}

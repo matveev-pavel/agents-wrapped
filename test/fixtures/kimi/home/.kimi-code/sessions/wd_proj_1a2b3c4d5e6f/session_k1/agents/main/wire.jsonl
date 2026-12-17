@@ -1,0 +1,18 @@
+{"type":"metadata","protocolVersion":1,"time":1781085600000}
+{"type":"turn.prompt","promptId":"p1","origin":{"kind":"user"},"input":[{"type":"text","text":"Fix the login bug"}],"time":1781085601000}
+{"type":"turn.prompt","promptId":"p1","origin":{"kind":"user"},"input":[{"type":"text","text":"Fix the login bug"}],"time":1781085601000}
+{"type":"llm.request","agentId":"main","model":"kimi-code/k3","time":1781085602000}
+{"type":"context.append_loop_event","event":{"type":"step.begin"},"time":1781085602000}
+{"type":"agent.message.appended","message":{"message":{"role":"assistant","content":[{"type":"text","text":"Looking at the code."}]},"meta":{"messageId":"m1"}},"time":1781085604000}
+{"type":"context.append_loop_event","event":{"type":"tool.call","toolCallId":"t1","name":"Bash","args":{"command":"git status"}},"time":1781085604500}
+{"type":"context.append_loop_event","event":{"type":"tool.call","toolCallId":"t1","name":"Bash","args":{"command":"git status"}},"time":1781085604500}
+{"type":"context.append_loop_event","event":{"type":"tool.result","toolCallId":"t1"},"time":1781085605000}
+{"type":"usage.record","agentId":"main","model":"kimi-code/k3","usage":{"inputOther":100,"output":40,"inputCacheRead":500,"inputCacheCreation":20},"usageScope":"turn","time":1781085605000}
+{"type":"usage.record","agentId":"main","model":"kimi-code/k3","usage":{"inputOther":100,"output":40,"inputCacheRead":500,"inputCacheCreation":20},"usageScope":"session","time":1781085605100}
+{"type":"llm.request","agentId":"main","model":"kimi-code/k3","time":1781085606000}
+{"type":"agent.message.appended","message":{"message":{"role":"assistant","content":[{"type":"text","text":"Fixed."}]},"meta":{"messageId":"m2"}},"time":1781085609000}
+{"type":"context.append_loop_event","event":{"type":"tool.call","toolCallId":"t2","name":"Edit","args":{"path":"/Users/me/proj/login.ts","old_string":"a","new_string":"b"}},"time":1781085609500}
+{"type":"context.append_loop_event","event":{"type":"tool.call","toolCallId":"t3","name":"Task","args":{"subagent_name":"explore","prompt":"find usages"}},"time":1781085609600}
+{"type":"usage.record","agentId":"main","model":"kimi-code/k3","usage":{"inputOther":10,"output":5,"inputCacheRead":600,"inputCacheCreation":0},"usageScope":"turn","time":1781085610000}
+{"type":"turn.prompt","promptId":"p2","origin":{"kind":"task"},"input":[{"type":"text","text":"Background task finished: report"}],"time":1781085620000}
+{"type":"turn.ended","reason":"cancelled","time":1781085630000}

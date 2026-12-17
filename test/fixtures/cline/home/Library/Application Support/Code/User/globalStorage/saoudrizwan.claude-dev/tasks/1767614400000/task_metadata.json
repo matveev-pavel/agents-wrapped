@@ -1,0 +1,11 @@
+{
+ "files_in_context": [],
+ "model_usage": [
+  {
+   "ts": 1767614400000,
+   "model_id": "gpt-5.4",
+   "model_provider_id": "openai-native",
+   "mode": "act"
+  }
+ ]
+}

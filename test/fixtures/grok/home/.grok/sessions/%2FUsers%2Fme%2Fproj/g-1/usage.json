@@ -1,0 +1,4 @@
+{"sessionId":"g-1","updatedAt":"2026-05-04T10:00:05Z","session":{"inputTokens":1000,"outputTokens":100},"turns":[
+ {"turnNumber":1,"endedAt":"2026-05-04T10:00:05Z","inputTokens":1000,"outputTokens":100,"cachedReadTokens":600,"cacheCreationTokens":50,"reasoningTokens":40,"totalTokens":1100,"costUsdTicks":12345678,"primaryModelId":"grok-4.7-build-fast",
+  "modelUsage":{"grok-4.7-build-fast":{"inputTokens":800,"outputTokens":80,"cachedReadTokens":500,"cacheCreationTokens":50,"reasoningTokens":30,"totalTokens":880,"costUsdTicks":10000000},
+               "grok-4.7":{"inputTokens":200,"outputTokens":20,"cachedReadTokens":100,"cacheCreationTokens":0,"reasoningTokens":10,"totalTokens":220,"costUsdTicks":2345678}}}]}

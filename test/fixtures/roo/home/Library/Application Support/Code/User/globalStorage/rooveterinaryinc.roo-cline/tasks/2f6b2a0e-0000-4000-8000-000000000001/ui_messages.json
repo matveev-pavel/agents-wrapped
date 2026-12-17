@@ -1,0 +1,98 @@
+[
+ {
+  "ts": 1769940000000,
+  "type": "say",
+  "say": "text",
+  "text": "Add a health endpoint"
+ },
+ {
+  "ts": 1769940001000,
+  "type": "say",
+  "say": "api_req_started",
+  "text": "{\"tokensIn\":7000,\"tokensOut\":150,\"cacheWrites\":800,\"cacheReads\":5000,\"cost\":0.01,\"apiProtocol\":\"anthropic\"}"
+ },
+ {
+  "ts": 1769940002000,
+  "type": "say",
+  "say": "reasoning",
+  "text": "thinking"
+ },
+ {
+  "ts": 1769940003000,
+  "type": "say",
+  "say": "text",
+  "text": "Let me read the file."
+ },
+ {
+  "ts": 1769940004000,
+  "type": "ask",
+  "ask": "tool",
+  "text": "{\"tool\":\"readFile\",\"path\":\"src/main.js\"}"
+ },
+ {
+  "ts": 1769940005000,
+  "type": "say",
+  "say": "tool",
+  "text": "{\"tool\":\"appliedDiff\",\"path\":\"src/main.js\"}"
+ },
+ {
+  "ts": 1769940006000,
+  "type": "ask",
+  "ask": "command",
+  "text": "npm test"
+ },
+ {
+  "ts": 1769940009000,
+  "type": "say",
+  "say": "command_output",
+  "text": "ok"
+ },
+ {
+  "ts": 1769940009500,
+  "type": "say",
+  "say": "tool",
+  "text": "{\"tool\":\"newTask\",\"mode\":\"ask\",\"content\":\"find TODOs\"}"
+ },
+ {
+  "ts": 1769940030000,
+  "type": "say",
+  "say": "subtask_result",
+  "text": "Found 3 TODOs"
+ },
+ {
+  "ts": 1769940031000,
+  "type": "say",
+  "say": "api_req_started",
+  "text": "{\"tokensIn\":7500,\"tokensOut\":90,\"cacheWrites\":0,\"cacheReads\":7000,\"cost\":0.01,\"apiProtocol\":\"anthropic\"}"
+ },
+ {
+  "ts": 1769940032000,
+  "type": "say",
+  "say": "completion_result",
+  "text": "Done"
+ },
+ {
+  "ts": 1769940060000,
+  "type": "say",
+  "say": "user_feedback",
+  "text": "Now refactor it"
+ },
+ {
+  "ts": 1769940061000,
+  "type": "say",
+  "say": "api_req_started",
+  "text": "{\"tokensIn\":7800,\"tokensOut\":5,\"cacheWrites\":0,\"cacheReads\":7000,\"cost\":0.01,\"apiProtocol\":\"anthropic\",\"cancelReason\":\"user_cancelled\"}"
+ },
+ {
+  "ts": 1769940062000,
+  "type": "say",
+  "say": "user_edit_todos",
+  "text": "[]"
+ },
+ {
+  "ts": 1769940063000,
+  "type": "ask",
+  "ask": "resume_task",
+  "text": ""
+ }
+]

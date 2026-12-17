@@ -1,0 +1,39 @@
+[
+ {
+  "ts": 1767614400000,
+  "type": "say",
+  "say": "text",
+  "text": "Explain main.js"
+ },
+ {
+  "ts": 1767614400500,
+  "type": "say",
+  "say": "api_req_started",
+  "text": "{\"request\":\"<task>…</task>\",\"tokensIn\":900,\"tokensOut\":40,\"cacheWrites\":0,\"cacheReads\":0,\"cost\":0.003}",
+  "conversationHistoryIndex": 0
+ },
+ {
+  "ts": 1767614400800,
+  "type": "say",
+  "say": "tool",
+  "text": "{\"tool\":\"readFile\",\"path\":\"/Users/alice/proj-b/main.js\"}"
+ },
+ {
+  "ts": 1767614401000,
+  "type": "ask",
+  "ask": "use_mcp_server",
+  "text": "{\"type\":\"use_mcp_tool\",\"serverName\":\"github\",\"toolName\":\"search_issues\",\"arguments\":\"{}\"}"
+ },
+ {
+  "ts": 1767614401500,
+  "type": "say",
+  "say": "text",
+  "text": "It starts the server."
+ },
+ {
+  "ts": 1767614402000,
+  "type": "say",
+  "say": "completion_result",
+  "text": "ok"
+ }
+]

@@ -1,0 +1,232 @@
+{
+  "v": 235,
+  "id": "T-aaaaaaaa-0000-4000-8000-000000000001",
+  "created": 1770717600000,
+  "title": "Fix flaky test",
+  "agentMode": "smart",
+  "env": {
+    "initial": {
+      "trees": [
+        {
+          "displayName": "proj-a",
+          "uri": "file:///home/alice/proj-a",
+          "repository": {
+            "type": "git",
+            "url": "https://github.com/alice/proj-a",
+            "ref": "refs/heads/main"
+          }
+        }
+      ],
+      "platform": {
+        "os": "darwin"
+      }
+    }
+  },
+  "messages": [
+    {
+      "role": "user",
+      "messageId": 0,
+      "content": [
+        {
+          "type": "text",
+          "text": "fix the flaky test"
+        }
+      ],
+      "meta": {
+        "sentAt": 1770717600000
+      }
+    },
+    {
+      "role": "assistant",
+      "messageId": 1,
+      "content": [
+        {
+          "type": "thinking",
+          "thinking": "..."
+        },
+        {
+          "type": "text",
+          "text": "Let me look."
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_1",
+          "name": "Bash",
+          "input": {
+            "cmd": "npm test"
+          }
+        }
+      ],
+      "state": {
+        "type": "complete",
+        "stopReason": "tool_use"
+      },
+      "usage": {
+        "model": "claude-opus-4-5-20251101",
+        "inputTokens": 12,
+        "outputTokens": 150,
+        "cacheCreationInputTokens": 900,
+        "cacheReadInputTokens": 11000,
+        "totalInputTokens": 11912,
+        "timestamp": "2026-02-10T10:00:06.000Z"
+      }
+    },
+    {
+      "role": "user",
+      "messageId": 2,
+      "content": [
+        {
+          "type": "tool_result",
+          "toolUseID": "toolu_1",
+          "run": {
+            "status": "done",
+            "result": {}
+          }
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "messageId": 3,
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_2",
+          "name": "edit_file",
+          "input": {
+            "path": "/home/alice/proj-a/test/a.test.js",
+            "old_str": "x",
+            "new_str": "y"
+          }
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_3",
+          "name": "Task",
+          "input": {
+            "prompt": "find usages",
+            "description": "find usages"
+          }
+        }
+      ],
+      "state": {
+        "type": "complete",
+        "stopReason": "tool_use"
+      },
+      "usage": {
+        "model": "claude-opus-4-5-20251101",
+        "inputTokens": 5,
+        "outputTokens": 90,
+        "cacheCreationInputTokens": 0,
+        "cacheReadInputTokens": 12500,
+        "totalInputTokens": 12505,
+        "timestamp": "2026-02-10T10:00:20.000Z"
+      }
+    },
+    {
+      "role": "assistant",
+      "messageId": 4,
+      "parentToolUseId": "toolu_3",
+      "content": [
+        {
+          "type": "text",
+          "text": "found 3"
+        }
+      ],
+      "state": {
+        "type": "complete",
+        "stopReason": "end_turn"
+      },
+      "usage": {
+        "model": "claude-haiku-4-5-20251001",
+        "inputTokens": 400,
+        "outputTokens": 30,
+        "cacheCreationInputTokens": 0,
+        "cacheReadInputTokens": 0,
+        "totalInputTokens": 400,
+        "timestamp": "2026-02-10T10:00:25.000Z"
+      }
+    },
+    {
+      "role": "user",
+      "messageId": 5,
+      "content": [
+        {
+          "type": "tool_result",
+          "toolUseID": "toolu_2",
+          "run": {
+            "status": "done",
+            "result": {}
+          }
+        },
+        {
+          "type": "tool_result",
+          "toolUseID": "toolu_3",
+          "run": {
+            "status": "done",
+            "result": {}
+          }
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "messageId": 6,
+      "content": [
+        {
+          "type": "text",
+          "text": "Fixed."
+        }
+      ],
+      "state": {
+        "type": "complete",
+        "stopReason": "end_turn"
+      },
+      "usage": {
+        "model": "claude-opus-4-5-20251101",
+        "inputTokens": 3,
+        "outputTokens": 20,
+        "cacheCreationInputTokens": 0,
+        "cacheReadInputTokens": 13000,
+        "totalInputTokens": 13003,
+        "timestamp": "2026-02-10T10:00:40.000Z"
+      }
+    },
+    {
+      "role": "user",
+      "messageId": 7,
+      "content": [
+        {
+          "type": "text",
+          "text": "thanks, now run lint"
+        }
+      ],
+      "meta": {
+        "sentAt": 1770717900000
+      }
+    },
+    {
+      "role": "assistant",
+      "messageId": 8,
+      "content": [
+        {
+          "type": "text",
+          "text": ""
+        }
+      ],
+      "state": {
+        "type": "cancelled"
+      },
+      "usage": {
+        "model": "claude-opus-4-5-20251101",
+        "inputTokens": 3,
+        "outputTokens": 5,
+        "cacheCreationInputTokens": 0,
+        "cacheReadInputTokens": 13100,
+        "totalInputTokens": 13103,
+        "timestamp": "2026-02-10T10:05:03.000Z"
+      }
+    }
+  ],
+  "relationships": []
+}
