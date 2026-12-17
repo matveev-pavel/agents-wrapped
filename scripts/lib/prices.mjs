@@ -45,7 +45,7 @@ const CLAUDE_KNOWN = {
   fable: ['5', '5.1', '5.2'],
   mythos: ['5', '5.1', '5.2'],
 };
-const OK_SUFFIX = /^(-(high|medium|low|max|xhigh|minimal|thinking|fast|v\d+(:\d+)?))*$/;
+const OK_SUFFIX = /^(-(high|medium|low|max|xhigh|minimal|thinking|fast))*$/; // effort/mode tags only; no free-form revisions
 export function prettyClaude(id) {
   const s = normModel(id).replace(/^claude-/, '');
   let fam, ver, rest;

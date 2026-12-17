@@ -113,14 +113,16 @@ function copyToTemp(file) {
     let stable = false;
     for (let attempt = 0; attempt < 8 && !stable; attempt++) {
       const before = sig();
+      let copied = true;
       for (const suf of ['', '-wal', '-shm', '-journal']) {
         try { fs.rmSync(dst + suf, { force: true }); } catch {}
         if (!fs.existsSync(file + suf)) continue;
         // macOS: Node's FICLONE falls back to a full copy; `cp -c` makes an APFS clone instantly
         if (process.platform === 'darwin' && spawnSync('/bin/cp', ['-c', file + suf, dst + suf]).status === 0) continue;
-        try { fs.copyFileSync(file + suf, dst + suf, fs.constants.COPYFILE_FICLONE); } catch {}
+        // the database and its WAL/journal are required; a missing -shm is rebuilt by SQLite
+        try { fs.copyFileSync(file + suf, dst + suf, fs.constants.COPYFILE_FICLONE); } catch { if (suf !== '-shm' && fs.existsSync(file + suf)) copied = false; }
       }
-      stable = sig() === before;
+      stable = copied && sig() === before;
       if (!stable) spawnSync(process.execPath, ['-e', `setTimeout(()=>{},${100 * (attempt + 1)})`]); // back off before the next try
     }
     if (!stable) {
