@@ -5,7 +5,7 @@ import { stat } from 'node:fs/promises';
 import fs from 'node:fs';
 import path from 'node:path';
 import { Split } from '../lib/via.mjs';
-import { readLines, openDb } from '../lib/io.mjs';
+import { readLines, openDb, zstdFileWhole } from '../lib/io.mjs';
 
 export const id = 'codex';
 export const label = 'Codex';
@@ -100,7 +100,7 @@ export function pickCopy(read) {
   const whole = new Map();
   const intact = copy => {
     if (!compressed(copy)) return true;
-    if (!whole.has(copy.file)) { let ok = false; try { ok = zstdWhole(fs.readFileSync(copy.file)); } catch {} whole.set(copy.file, ok); }
+    if (!whole.has(copy.file)) whole.set(copy.file, zstdFileWhole(copy.file)); // headers only: any file size
     return whole.get(copy.file);
   };
   if (read.length < 2) return read[0] || null;

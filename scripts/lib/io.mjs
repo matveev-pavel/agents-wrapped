@@ -43,6 +43,18 @@ export function zstdFrames(src) {
   return { frames, whole: true };
 }
 
+// Is a .zst file nothing but complete frames? Reads only headers, so any size works.
+export function zstdFileWhole(file) {
+  let fd;
+  try {
+    fd = fs.openSync(file, 'r');
+    const size = fs.fstatSync(fd).size;
+    const bytes = (pos, n) => { const b = Buffer.alloc(n); const got = fs.readSync(fd, b, 0, n, pos); return b.subarray(0, got); };
+    return zstdFrames({ size, bytes }).whole;
+  } catch { return false; }
+  finally { if (fd != null) try { fs.closeSync(fd); } catch {} }
+}
+
 // One complete zstd frame and nothing else? Reads only headers.
 function zstdSingleWhole(file) {
   let fd;
@@ -61,8 +73,9 @@ function zstdSingleWhole(file) {
 // in stats.readError (if a stats object is given) so a collector can fall back to another copy of the session.
 export async function* readLines(file, stats = null) {
   const out = new PassThrough();
-  const done = err => { if (err) { if (stats) stats.readError = err.code || err.message || String(err); } };
+  const done = err => { if (err && stats && !stats.readError) stats.readError = err.code || err.message || String(err); }; // first error wins
   let child = null, exited = null;
+  const stop = { now: false, cur: null }; // lets an early exit close the frame being decoded
   const zst = file.endsWith('.zst') || file.endsWith('.zstd');
   if (zst && !hasZstd) {
     child = spawn('zstd', ['-dc', file], { stdio: ['ignore', 'pipe', 'ignore'] });
@@ -89,17 +102,20 @@ export async function* readLines(file, stats = null) {
       if (!info.whole) done(Object.assign(new Error('truncated or damaged zstd archive'), { code: 'ZSTD_TRUNCATED' }));
       (async () => {
         for (const [start, end] of info.frames) {
+          if (stop.now) break;
           if (end <= start) continue;
           await new Promise(res => {
             const d = zlib.createZstdDecompress();
             const src = fs.createReadStream(file, { start, end: end - 1 });
+            stop.cur = () => { src.destroy(); d.destroy(); res(); };
             const fail = e => { done(e); res(); };
-            src.on('error', fail); d.on('error', fail); d.on('end', res);
+            src.on('error', fail); d.on('error', fail); d.on('end', res); d.on('close', res);
             d.on('data', c => { if (!out.write(c)) { d.pause(); out.once('drain', () => d.resume()); } });
             src.pipe(d);
           });
         }
-        out.end();
+        stop.cur = null;
+        if (!out.destroyed) out.end();
       })();
     }
   } else {
@@ -112,6 +128,7 @@ export async function* readLines(file, stats = null) {
   try { for await (const line of rl) yield line; complete = true; }
   catch (e) { done(e); /* keep what we got */ }
   finally {
+    stop.now = true; stop.cur?.();
     rl.close(); out.destroy();
     if (child) {
       // read to the end: the exit code tells whether the archive was whole; stopped early: just stop zstd
