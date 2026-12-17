@@ -66,13 +66,45 @@ async function visitLines(file, visit) {
   return true;
 }
 
+// Whether a zstd file is made of whole frames up to its last byte. Node's decoders (streaming and
+// zstdDecompressSync) return the first frame and stop silently on a cut-off later one, so the frames are walked by
+// their headers instead: no decompression, no zstd CLI.
+export function zstdWhole(buf) {
+  let i = 0;
+  while (i < buf.length) {
+    if (buf.length - i < 8) return false;
+    const magic = buf.readUInt32LE(i);
+    if ((magic & 0xFFFFFFF0) === 0x184D2A50) { i += 8 + buf.readUInt32LE(i + 4); continue; } // skippable frame
+    if (magic !== 0xFD2FB528) return false;
+    const fhd = buf[i + 4];
+    const single = (fhd >> 5) & 1, fcsFlag = fhd >> 6;
+    i += 5 + (single ? 0 : 1) + [0, 1, 2, 4][fhd & 3] + [single ? 1 : 0, 2, 4, 8][fcsFlag];
+    for (let last = 0; !last;) {
+      if (buf.length - i < 3) return false;
+      const h = buf[i] | (buf[i + 1] << 8) | (buf[i + 2] << 16);
+      last = h & 1;
+      const type = (h >> 1) & 3, size = h >>> 3;
+      if (type === 3) return false;
+      i += 3 + (type === 1 ? 1 : size);
+    }
+    if ((fhd >> 2) & 1) i += 4; // content checksum
+  }
+  return i === buf.length;
+}
+
 // Which copy of a session to count: the one with the most records read (a cut-off .zst can end cleanly at a line
-// break and still miss the rest of the session), then one that read to the end, then the uncompressed .jsonl (Node's
-// zstd decoder gives back the whole lines of the first frame and stops silently on a cut-off second one), and only
-// then the newest.
+// break and still miss the rest of the session), then one that read to the end, then — only on a tie, so a normal run
+// reads no archive twice — one whose .zst is whole (see zstdWhole), then the uncompressed .jsonl, and only then the newest.
 const compressed = copy => /\.zstd?$/.test(copy.file);
 export function pickCopy(read) {
+  const whole = new Map();
+  const intact = copy => {
+    if (!compressed(copy)) return true;
+    if (!whole.has(copy.file)) { let ok = false; try { ok = zstdWhole(fs.readFileSync(copy.file)); } catch {} whole.set(copy.file, ok); }
+    return whole.get(copy.file);
+  };
   return [...read].sort((a, b) => b.result.records - a.result.records || Number(b.result.ok) - Number(a.result.ok)
+    || Number(intact(b.copy)) - Number(intact(a.copy))
     || Number(compressed(a.copy)) - Number(compressed(b.copy))
     || b.copy.mtime - a.copy.mtime || a.copy.file.localeCompare(b.copy.file))[0] || null;
 }
