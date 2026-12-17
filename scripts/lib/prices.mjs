@@ -39,7 +39,7 @@ export function loadPrices(dir = path.join(ROOT, 'data')) {
 // exist (checked 2026-12-17) and only when nothing but a known suffix follows the version. "claude-opus-4-10",
 // "claude-sonnet-4-5-local" or a future model stay unpriced instead of inheriting a neighbour's price.
 const CLAUDE_KNOWN = {
-  opus: ['3', '4', '4.1', '4.5', '4.6', '4.7', '5', '5.5'],
+  opus: ['3', '4', '4.1', '4.5', '4.6', '4.7', '4.8', '5', '5.5'],
   sonnet: ['3', '3.5', '3.7', '4', '4.5', '4.6', '5', '5.5'],
   haiku: ['3', '3.5', '4.5', '5', '5.5'],
   fable: ['5', '5.1', '5.2'],
