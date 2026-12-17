@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 test('SKILL.md frontmatter', () => {
-  const s = fs.readFileSync(new URL('../SKILL.md', import.meta.url), 'utf8');
+  const s = fs.readFileSync(new URL('../SKILL.md', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
   const m = s.match(/^---\n([\s\S]*?)\n---\n/);
   assert.ok(m, 'frontmatter present');
   const fields = {};

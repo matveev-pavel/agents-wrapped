@@ -1,0 +1,11 @@
+# Same bytes on every OS: text files always check out with LF (templates, SKILL.md, fixtures parsed by tests).
+* text=auto eol=lf
+*.db binary
+*.sqlite binary
+*.sqlite3 binary
+*.vscdb binary
+*.pb binary
+*.zst binary
+*.gz binary
+*.png binary
+*.webp binary
