@@ -108,7 +108,7 @@ export async function* readLines(file, stats = null) {
             const d = zlib.createZstdDecompress();
             const src = fs.createReadStream(file, { start, end: end - 1 });
             stop.cur = () => { src.destroy(); d.destroy(); res(); };
-            const fail = e => { done(e); res(); };
+            const fail = e => { done(e); src.destroy(); d.destroy(); res(); }; // close this frame's file and decoder
             src.on('error', fail); d.on('error', fail); d.on('end', res); d.on('close', res);
             d.on('data', c => { if (!out.write(c)) { d.pause(); out.once('drain', () => d.resume()); } });
             src.pipe(d);
