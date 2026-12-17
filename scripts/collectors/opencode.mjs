@@ -64,11 +64,13 @@ export function claudeAgentRows(rows) {
   return new Set(keyOf.flatMap((key, i) => claude.has(key) ? [i] : []));
 }
 
-// The same session in several databases (opencode-old.db, channel databases, a copy) is read once, from all copies:
-// messages are merged by id, a message in several copies is taken from the one with the most content.
-// → { meta, rows } ; meta from the copy with the most usable messages of the year.
+// The same session in several databases (opencode-old.db, channel databases, a copy) and in the old JSON store is read
+// once, from all copies: messages are merged by id, a message in several copies is taken from the one with the most
+// content. → { meta, rows }; meta from the copy with the most messages, its missing fields from the others.
 export function mergeCopies(copies) {
   const ranked = [...copies].sort((a, b) => b.rows.length - a.rows.length);
+  const meta = { ...ranked[0].meta };
+  for (const c of ranked) for (const [k, v] of Object.entries(c.meta)) if (meta[k] == null && v != null) meta[k] = v;
   const byId = new Map(), loose = [];
   for (const { rows } of ranked) {
     for (const row of rows) {
@@ -79,7 +81,7 @@ export function mergeCopies(copies) {
   }
   const rows = [...byId.values(), ...loose].sort((a, b) => (a.message.time?.created ?? a.created) - (b.message.time?.created ?? b.created)
     || a.seq - b.seq || String(a.mid).localeCompare(String(b.mid)));
-  return { meta: ranked[0].meta, rows };
+  return { meta, rows };
 }
 
 export async function collect(ctx) {
@@ -168,22 +170,31 @@ export async function collect(ctx) {
       const hasV2 = tables.has('session_v2') && tables.has('session_message');
       const hasV1 = tables.has('session') && tables.has('message') && tables.has('part');
       const hasParts2 = tables.has('session_part');
-      const sessions = new Map();
-      if (hasV1) for (const s of db.all('SELECT id, directory, parent_id, time_created FROM session')) sessions.set(s.id, { ...s, source: 'v1' });
+      // v1 and v2 tables of one database are two copies of a session too (migration may leave messages in only one)
+      const sessions = [];
+      if (hasV1) for (const s of db.all('SELECT id, directory, parent_id, time_created FROM session')) sessions.push({ ...s, source: 'v1' });
       if (hasV2) {
         const cols = new Set(db.all('PRAGMA table_info(session_v2)').map(c => c.name));
         const fork = cols.has('fork_session_id') ? 'fork_session_id' : 'NULL AS fork_session_id';
-        for (const s of db.all(`SELECT id, directory, parent_id, ${fork}, time_created FROM session_v2`)) sessions.set(s.id, { ...s, source: 'v2' });
+        for (const s of db.all(`SELECT id, directory, parent_id, ${fork}, time_created FROM session_v2`)) sessions.push({ ...s, source: 'v2' });
       }
+      // A session with messages in the year is read whole: an exchange is classified (claude-agent) before the year
+      // filter, so a prompt of 31 December answered on 1 January goes with its reply.
       const v2sql = hasV2 ? `SELECT m.id, m.type, m.data, m.time_created, ${hasV1 ? 'old.id IS NULL' : '1'} AS normalized
         FROM session_message m ${hasV1 ? 'LEFT JOIN message old ON old.id = m.id' : ''}
-        WHERE m.session_id = ? AND m.time_created >= ? AND m.time_created < ? AND m.type IN ('user','assistant','compaction')
+        WHERE m.session_id = ? AND m.type IN ('user','assistant','compaction')
         ORDER BY m.seq` : null;
-      const v1sql = 'SELECT id, data, time_created FROM message WHERE session_id = ? AND time_created >= ? AND time_created < ? ORDER BY time_created, id';
-      for (const meta of sessions.values()) {
+      const v1sql = 'SELECT id, data, time_created FROM message WHERE session_id = ? ORDER BY time_created, id';
+      const active = {
+        v2: hasV2 && "SELECT 1 FROM session_message WHERE session_id = ? AND time_created >= ? AND time_created < ? AND type IN ('user','assistant','compaction') LIMIT 1",
+        v1: hasV1 && 'SELECT 1 FROM message WHERE session_id = ? AND time_created >= ? AND time_created < ? LIMIT 1',
+      };
+      for (const meta of sessions) {
         const rows = [];
-        if (meta.source === 'v2') {
-          for (const row of db.all(v2sql, meta.id, first, last)) {
+        if (!db.get(active[meta.source], meta.id, first, last)) {
+          // nothing in the year here; the copy still lends its metadata to other copies (JSON store, other databases)
+        } else if (meta.source === 'v2') {
+          for (const row of db.all(v2sql, meta.id)) {
             const message = parse(row.data, st);
             if (!message) continue;
             let content = Array.isArray(message.content) ? message.content : [];
@@ -193,7 +204,7 @@ export async function collect(ctx) {
             rows.push({ message, type: row.type, content, created: row.time_created, normalizedOutput: !!row.normalized, mid: row.id, seq: rows.length });
           }
         } else {
-          for (const row of db.all(v1sql, meta.id, first, last)) {
+          for (const row of db.all(v1sql, meta.id)) {
             const message = parse(row.data, st);
             if (!message) continue;
             const content = db.all('SELECT data FROM part WHERE message_id = ? ORDER BY id', row.id).map(p => parse(p.data, st)).filter(Boolean);
@@ -207,27 +218,24 @@ export async function collect(ctx) {
       notes.push(`OpenCode database ${path.basename(file)} could not be read (${e.code || e.message}).`);
     } finally { db.close(); }
   }
-  for (const copies of copiesById.values()) { const { meta, rows } = mergeCopies(copies); record(meta, rows); }
 
-  // Old JSON store (before SQLite): only sessions no database knows.
+  // Old JSON store (before SQLite): another copy of its sessions, merged with the databases by message id (a database
+  // that migrated the session may lack its older messages). Read whole when it has a message in the year.
   for (const root of roots) {
     const storage = path.join(root, 'storage');
     for (const file of listJson(path.join(storage, 'session'))) {
       const m = readJson(file);
       if (!m?.id) { st.invalid++; continue; }
-      if (done.has(m.id) || copiesById.has(m.id)) continue;
+      const messages = listJson(path.join(storage, 'message', m.id)).map(mf => readJson(mf)).filter(message => message?.id);
+      if (!messages.some(message => inYear(message.time?.created))) continue;
       const meta = { id: m.id, directory: m.directory, parent_id: m.parentID, time_created: m.time?.created };
-      const rows = [];
-      for (const mf of listJson(path.join(storage, 'message', m.id))) {
-        const message = readJson(mf);
-        if (!message?.id || !inYear(message.time?.created)) continue;
-        const content = listJson(path.join(storage, 'part', message.id)).map(f => readJson(f)).filter(Boolean);
-        rows.push({ message, type: message.role, content, created: message.time?.created, normalizedOutput: false, mid: message.id });
-      }
+      const rows = messages.map(message => ({ message, type: message.role, created: message.time?.created, normalizedOutput: false, mid: message.id,
+        content: listJson(path.join(storage, 'part', message.id)).map(f => readJson(f)).filter(Boolean) }));
       rows.sort((a, b) => a.created - b.created || a.mid.localeCompare(b.mid));
-      record(meta, rows);
+      (copiesById.get(m.id) || copiesById.set(m.id, []).get(m.id)).push({ meta, rows });
     }
   }
+  for (const copies of copiesById.values()) { const { meta, rows } = mergeCopies(copies); record(meta, rows); }
 
   const parts = split.result();
   const days = Object.values(parts).flatMap(r => Object.keys(r.A.days || {})).sort();

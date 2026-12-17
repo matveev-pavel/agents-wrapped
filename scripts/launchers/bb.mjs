@@ -219,16 +219,26 @@ const EVENTS = `select sequence, type, item_kind, item_id, turn_id, provider_thr
   end as payload
   from events where thread_id = ? and created_at < ? order by sequence`;
 
-// Which agent session each event of a thread belongs to. → Map sequence → provider_thread_id. Most events carry it;
-// an input bb sent (client/turn/requested, no id) belongs to the session that runs the turn after it — the next event
-// with an id (a new thread/identity right after it when the agent session changed), else the last one seen.
+// Which agent session each event of a thread belongs to. → Map sequence → provider_thread_id (absent: not known).
+// Most events carry it; an event of a turn without it takes the session of its turn (turn_id); an input bb sent
+// (client/turn/requested, no id, no turn) belongs to the turn whose turn/input/accepted names its requestId. Inputs
+// that never got such a link (an older bb, a request that was never accepted) are left out: guessing by the next
+// event could give a prompt of a session already found in the agent logs to another one.
 function eventOwners(db, tid, y1) {
-  const rows = db.all('select sequence, provider_thread_id as sid from events where thread_id = ? and created_at < ? order by sequence', tid, y1);
+  const rows = db.all(`select sequence, type, turn_id, provider_thread_id as sid,
+      case type when 'client/turn/requested' then json_extract(data, '$.requestId') when 'turn/input/accepted' then json_extract(data, '$.clientRequestId') end as req
+      from events where thread_id = ? and created_at < ? order by sequence`, tid, y1);
+  const byTurn = new Map(), byRequest = new Map();
+  for (const r of rows) {
+    if (r.sid == null) continue;
+    if (r.turn_id != null && !byTurn.has(r.turn_id)) byTurn.set(r.turn_id, r.sid);
+    if (r.type === 'turn/input/accepted' && r.req != null) byRequest.set(r.req, r.sid);
+  }
   const owner = new Map();
-  let next = null;
-  for (let i = rows.length - 1; i >= 0; i--) { if (rows[i].sid != null) next = rows[i].sid; owner.set(rows[i].sequence, next); }
-  let last = null;
-  for (const r of rows) { if (r.sid != null) last = r.sid; else if (owner.get(r.sequence) == null) owner.set(r.sequence, last); }
+  for (const r of rows) {
+    const sid = r.sid ?? (r.turn_id != null ? byTurn.get(r.turn_id) : r.type === 'client/turn/requested' && r.req != null ? byRequest.get(r.req) : null);
+    if (sid != null) owner.set(r.sequence, sid);
+  }
   return owner;
 }
 
@@ -236,7 +246,7 @@ function eventOwners(db, tid, y1) {
 function scanThread(db, split, t, y0, y1, only = null) {
   const child = childOf(t);
   const owners = only && eventOwners(db, t.id, y1);
-  const keep = seq => !owners || only.has(String(owners.get(seq)));
+  const keep = seq => !owners || (owners.has(seq) && only.has(String(owners.get(seq))));
   let model = pickModel(t.model_override);
   const timeline = new Map(), prompts = [], seen = new Set();
   for (const e of db.iterate(`select sequence, created_at, data from events where thread_id = ? and type = 'client/turn/requested' and created_at < ? order by sequence`, t.id, y1)) {

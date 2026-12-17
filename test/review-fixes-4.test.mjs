@@ -166,6 +166,7 @@ test('bb: a thread that ran two agent sessions, one of them in agent logs, adds 
       ev('client/turn/requested', { initiator: 'user', requestId: `rq${n}`, input: [{ type: 'text', text: `prompt ${n}` }] });
       ev('thread/identity', { providerThreadId: pt }, { pt });
       ev('turn/started', {}, { pt, turn: `t${n}` });
+      ev('turn/input/accepted', { clientRequestId: `rq${n}` }, { pt, turn: `t${n}` });
       ev('item/completed', { item: { text: `reply ${n}` } }, { pt, turn: `t${n}`, item: `i${n}`, kind: 'agentMessage' });
       ev('thread/tokenUsage/updated', { tokenUsage: { total: { inputTokens: 100 * n, outputTokens: 10 * n } } }, { pt, turn: `t${n}` });
       ev('turn/completed', { status: 'completed' }, { pt, turn: `t${n}` });

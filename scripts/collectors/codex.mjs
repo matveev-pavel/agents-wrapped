@@ -67,9 +67,13 @@ async function visitLines(file, visit) {
 }
 
 // Which copy of a session to count: the one with the most records read (a cut-off .zst can end cleanly at a line
-// break and still miss the rest of the session), then one that read to the end, then the newest.
+// break and still miss the rest of the session), then one that read to the end, then the uncompressed .jsonl (Node's
+// zstd decoder gives back the whole lines of the first frame and stops silently on a cut-off second one), and only
+// then the newest.
+const compressed = copy => /\.zstd?$/.test(copy.file);
 export function pickCopy(read) {
   return [...read].sort((a, b) => b.result.records - a.result.records || Number(b.result.ok) - Number(a.result.ok)
+    || Number(compressed(a.copy)) - Number(compressed(b.copy))
     || b.copy.mtime - a.copy.mtime || a.copy.file.localeCompare(b.copy.file))[0] || null;
 }
 
@@ -259,7 +263,10 @@ async function readRollout(file, meta, yearStart, yearEnd, carry = null) {
   // the "Automation ID:" header: its first prompt (both logged copies) is not human input; later typed messages are.
   // The state belongs to the session, not the page: a later page only goes on waiting if no prompt came yet. A pair
   // (event + response item) of the starting message never spans pages, so the carried key has no turn.
-  const autoStart = carry ? (carry.autoStart && { key: carry.autoStart.key, turn: null }) : automation ? { key: null, turn: null } : null;
+  // A continuation page whose previous page was not read (pageBase > 0, no carry) has an unknown state: its first
+  // message may be a person's, so only an explicit header (AUTOMATION) marks the starting message there.
+  const autoStart = carry ? (carry.autoStart && { key: carry.autoStart.key, turn: null })
+    : automation && !(meta.pageBase > 0) ? { key: null, turn: null } : null;
   const headerSeen = () => { automation = true; if (autoStart && autoStart.key === null) autoStart.key = '\0automation-header'; };
   const legacyUsage = [], recordedUsage = [];
   let badLines = 0, records = 0, resets = 0, turn = 0, previousTotal = meta.pageBase > 0 ? carry?.total : undefined; // a restart (no page base) keeps its own totals

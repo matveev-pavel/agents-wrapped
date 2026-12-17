@@ -109,8 +109,9 @@ async function scan(files, year, log, service) {
 // Prompts typed in the interactive CLI (history.jsonl), matched one by one against the human messages of the transcripts
 // (transcriptPrompts(), built from the workers' promptTimes):
 //   - a line with a sessionId whose session has a transcript is added only if that transcript has no prompt of the
-//     session within MATCH_MS (or the same text up to QUEUE_MS later: a message typed while the agent was busy is
-//     written when it is sent). Such prompts go into a light session with the same id that adds prompts and time,
+//     session with the same text within MATCH_MS (or up to QUEUE_MS later: a message typed while the agent was busy is
+//     written when it is sent). Time alone matches only a line whose text cannot be compared (it starts with a paste);
+//     otherwise a missing prompt would take the slot of the next prompt typed a few seconds later. Such prompts go into a light session with the same id that adds prompts and time,
 //     not another session (the transcript already counts it). Built-in commands (/clear, /exit) are not added: /clear
 //     is written to the next session's transcript and /exit to none. Sessions whose transcript was last written before
 //     the year are skipped as before.
@@ -124,10 +125,14 @@ const QUEUE_MS = 30 * 60000;
 const PLACEHOLDER = /\[(?:Pasted text|Image)[^\]]*\]/g;
 // Comparable form of a prompt's text: the worker stores it for transcripts, history lines are checked against it.
 export const promptKey = t => String(t || '').replace(/\s+/g, ' ').trim().toLowerCase().slice(0, 200);
-function sameText(display, key) {
+// Words of a history line to compare, or '' when it has none (starts with a paste or an image).
+function textHead(display) {
   const d = String(display || '').trim();
-  if (/^\[(?:Pasted text|Image)/.test(d)) return true; // starts with a paste: the history has no words to compare
-  const head = promptKey(d.split(PLACEHOLDER)[0]).slice(0, 40);
+  if (/^\[(?:Pasted text|Image)/.test(d)) return '';
+  return promptKey(d.split(PLACEHOLDER)[0]).slice(0, 40);
+}
+function sameText(display, key) {
+  const head = textHead(display);
   return !head || key.startsWith(head);
 }
 function historySessions(rootList, ctx, split, tr, notes) {
@@ -204,10 +209,16 @@ function transcriptPrompts(promptTimes, info, unscanned) {
   };
   return {
     info, unscanned,
-    // a prompt of this session at the same time, or with the same text sent a little later
+    // a prompt of this session with the same text at the same time or sent a little later; a line without words to
+    // compare: a prompt of the session at the same time
     take(sid, ts, text) {
       const list = bySid.get(sid) || [];
-      let p = nearest(list, ts, x => !x.usedId);
+      if (!textHead(text)) {
+        const p = nearest(list, ts, x => !x.usedId);
+        if (p) p.usedId = true;
+        return !!p;
+      }
+      let p = nearest(list, ts, x => !x.usedId && sameText(text, x.key));
       if (!p) for (let i = firstFrom(list, ts - MATCH_MS); i < list.length && list[i].ts <= ts + QUEUE_MS; i++) {
         if (!list[i].usedId && sameText(text, list[i].key)) { p = list[i]; break; }
       }
