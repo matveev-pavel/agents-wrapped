@@ -10,6 +10,52 @@ import { PassThrough, pipeline } from 'node:stream';
 
 const hasZstd = typeof zlib.createZstdDecompress === 'function'; // Node 22.15+ / 23.8+
 
+// Frames of a zstd file: [[start, end, complete]], whole = the file is nothing but complete frames (skippable frames
+// are left out). Reads only frame and block headers.
+export function zstdFrames(src) {
+  // src: a Buffer, or { size, bytes(pos, n) → Buffer } to read headers from a file without loading it
+  const size = Buffer.isBuffer(src) ? src.length : src.size;
+  const at = Buffer.isBuffer(src) ? (pos, n) => src.subarray(pos, pos + n) : src.bytes;
+  const frames = []; let i = 0;
+  while (i < size) {
+    if (size - i < 8) return { frames, whole: false };
+    const hd = at(i, 14);
+    const magic = hd.readUInt32LE(0);
+    if ((magic & 0xFFFFFFF0) === 0x184D2A50) { i += 8 + hd.readUInt32LE(4); continue; } // skippable frame
+    if (magic !== 0xFD2FB528) return { frames, whole: false };
+    const start = i, fhd = hd[4];
+    const single = (fhd >> 5) & 1, fcsFlag = fhd >> 6;
+    i += 5 + (single ? 0 : 1) + [0, 1, 2, 4][fhd & 3] + [single ? 1 : 0, 2, 4, 8][fcsFlag];
+    let ok = true;
+    for (let last = 0; !last;) {
+      if (size - i < 3) { ok = false; break; }
+      const b3 = at(i, 3);
+      const h = b3[0] | (b3[1] << 8) | (b3[2] << 16);
+      last = h & 1;
+      const type = (h >> 1) & 3, blockSize = h >>> 3;
+      if (type === 3) { ok = false; break; }
+      i += 3 + (type === 1 ? 1 : blockSize);
+    }
+    if (ok && (fhd >> 2) & 1) i += 4; // content checksum
+    if (!ok || i > size) { frames.push([start, size, false]); return { frames, whole: false }; }
+    frames.push([start, i, true]);
+  }
+  return { frames, whole: true };
+}
+
+// One complete zstd frame and nothing else? Reads only headers.
+function zstdSingleWhole(file) {
+  let fd;
+  try {
+    fd = fs.openSync(file, 'r');
+    const size = fs.fstatSync(fd).size;
+    const bytes = (pos, n) => { const b = Buffer.alloc(n); const got = fs.readSync(fd, b, 0, n, pos); return b.subarray(0, got); };
+    const { frames, whole } = zstdFrames({ size, bytes });
+    return whole && frames.length === 1;
+  } catch { return false; }
+  finally { if (fd != null) try { fs.closeSync(fd); } catch {} }
+}
+
 // Async iterator over text lines of a file. Handles .gz and .zst (built-in zstd if Node has it, else `zstd -dc`).
 // A file that vanishes or a truncated archive ends the iteration instead of crashing the run; the reason is put
 // in stats.readError (if a stats object is given) so a collector can fall back to another copy of the session.
@@ -23,10 +69,34 @@ export async function* readLines(file, stats = null) {
     exited = new Promise(res => child.on('close', code => res(code)));
     child.on('error', e => { done(e); out.destroy(e); });
     pipeline(child.stdout, out, done);
+  } else if (zst && zstdSingleWhole(file)) {
+    // the usual case: one complete frame — stream it
+    pipeline(fs.createReadStream(file), zlib.createZstdDecompress(), out, done);
+  } else if (zst) {
+    // Node's zstd decoder stops after the first frame; a .zst may hold several. Split the file into frames and
+    // decode each one; a cut-off last frame is streamed for whatever whole lines it still has and marked as an error.
+    let buf; try { buf = fs.readFileSync(file); } catch (e) { done(e); out.end(); buf = null; }
+    if (buf) {
+      const { frames, whole } = zstdFrames(buf);
+      if (!whole) done(Object.assign(new Error('truncated zstd archive'), { code: 'ZSTD_TRUNCATED' }));
+      const parts = frames.map(([a, b, complete]) => ({ data: buf.subarray(a, b), complete }));
+      (async () => {
+        try {
+          // stream-decode a frame, keeping whatever comes out before a damaged spot
+          const salvage = data => new Promise(res => { const d = zlib.createZstdDecompress(); d.on('error', e => { done(e); res(); }); d.on('end', res); d.on('data', c => out.write(c)); d.end(data); });
+          for (const p of parts) {
+            if (!p.complete) { await salvage(p.data); continue; }
+            let plain = null;
+            try { plain = zlib.zstdDecompressSync(p.data); } catch (e) { done(e); await salvage(p.data); continue; }
+            if (!out.write(plain)) await new Promise(r => out.once('drain', r));
+          }
+          out.end();
+        } catch (e) { done(e); out.end(); }
+      })();
+    }
   } else {
     const chain = [fs.createReadStream(file)];
-    if (zst) chain.push(zlib.createZstdDecompress());
-    else if (file.endsWith('.gz')) chain.push(zlib.createGunzip());
+    if (file.endsWith('.gz')) chain.push(zlib.createGunzip());
     pipeline(...chain, out, done);
   }
   const rl = readline.createInterface({ input: out, crlfDelay: Infinity });

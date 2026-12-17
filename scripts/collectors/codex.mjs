@@ -92,9 +92,9 @@ export function zstdWhole(buf) {
   return i === buf.length;
 }
 
-// Which copy of a session to count: the one with the most records read (a cut-off .zst can end cleanly at a line
-// break and still miss the rest of the session), then one that read to the end, then — only on a tie, so a normal run
-// reads no archive twice — one whose .zst is whole (see zstdWhole), then the uncompressed .jsonl, and only then the newest.
+// Which copy of a session to count (only when there are several): one that read to the end from a whole archive,
+// then the most records, then one that read to the end, then a whole .zst (see zstdWhole), then the uncompressed
+// .jsonl, and only then the newest.
 const compressed = copy => /\.zstd?$/.test(copy.file);
 export function pickCopy(read) {
   const whole = new Map();
@@ -103,7 +103,11 @@ export function pickCopy(read) {
     if (!whole.has(copy.file)) { let ok = false; try { ok = zstdWhole(fs.readFileSync(copy.file)); } catch {} whole.set(copy.file, ok); }
     return whole.get(copy.file);
   };
-  return [...read].sort((a, b) => b.result.records - a.result.records || Number(b.result.ok) - Number(a.result.ok)
+  if (read.length < 2) return read[0] || null;
+  // a copy that read to the end from a whole archive first (a damaged copy can carry extra records and still miss
+  // the reply the other one has), then the most records
+  const good = r => Number(!!r.result.ok && intact(r.copy));
+  return [...read].sort((a, b) => good(b) - good(a) || b.result.records - a.result.records || Number(b.result.ok) - Number(a.result.ok)
     || Number(intact(b.copy)) - Number(intact(a.copy))
     || Number(compressed(a.copy)) - Number(compressed(b.copy))
     || b.copy.mtime - a.copy.mtime || a.copy.file.localeCompare(b.copy.file))[0] || null;

@@ -9,6 +9,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { Worker } from 'node:worker_threads';
 import { fileURLToPath } from 'node:url';
 import { Builder } from '../lib/agg.mjs';
@@ -124,12 +125,15 @@ const MATCH_MS = 5000;
 const QUEUE_MS = 30 * 60000;
 const PLACEHOLDER = /\[(?:Pasted text|Image)[^\]]*\]/g;
 // Comparable form of a prompt's text: the worker stores it for transcripts, history lines are checked against it.
-export const promptKey = t => String(t || '').replace(/\s+/g, ' ').trim().toLowerCase().slice(0, 200);
+const normText = t => String(t || '').replace(/\s+/g, ' ').trim().toLowerCase();
+// first 200 characters (for lines the history shortened) + a hash of the whole text (so long prompts that share a
+// template are still told apart)
+export const promptKey = t => { const n = normText(t); return n.slice(0, 200) + '#' + createHash('sha1').update(n).digest('hex').slice(0, 16); };
 // Words of a history line to compare, or '' when it has none (starts with a paste or an image).
 function textHead(display) {
   const d = String(display || '').trim();
   if (/^\[(?:Pasted text|Image)/.test(d)) return '';
-  return promptKey(d.split(PLACEHOLDER)[0]).slice(0, 40);
+  return normText(d.split(PLACEHOLDER)[0]).slice(0, 40);
 }
 // The history line and a transcript prompt (key = promptKey of its text) say the same: the whole normalized text is
 // equal. Only a line the history evidently shortened is compared by its beginning: up to a [Pasted text …] / [Image …]
@@ -139,7 +143,7 @@ function sameText(display, key) {
   if (/^\[(?:Pasted text|Image)/.test(d)) return true;
   const parts = d.split(PLACEHOLDER);
   const cut = parts.length > 1 ? parts[0] : (d.match(/^([\s\S]*?)\s*(?:…|\.\.\.)$/) || [])[1];
-  if (cut != null) { const head = promptKey(cut); return !head || key.startsWith(head); }
+  if (cut != null) { const head = normText(cut).slice(0, 200); return !head || key.startsWith(head); }
   return promptKey(d) === key;
 }
 function historySessions(rootList, ctx, split, tr, notes) {
