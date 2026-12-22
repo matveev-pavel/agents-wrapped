@@ -314,11 +314,16 @@ test('the example data is consistent', () => {
     assert.deepEqual([d.personality.key, d.personality.runnerUp, d.personality.code], [built.personality.key, built.personality.runnerUp, built.personality.code], `${name}: personality`);
     assert.deepEqual([d.clock.peakHour, d.clock.labelKey], [built.clock.peakHour, built.clock.labelKey], `${name}: rhythm`);
     assert.equal(sum(d.tools.map(t => t.count)), d.totals.toolCalls, `${name}: tool calls`);
-    // "since then" shares: the launcher's hours over all agent hours from its first day, the month it starts in pro rata
+    assert.equal(d.tools.find(t => t.name === 'Agent').count, d.totals.subagents, `${name}: subagent calls`);
+    // "since then" shares: the launcher's hours over the clock hours from its first day, the month it starts in pro rata.
+    // Agents overlap only once launchers run them side by side, so the hours before the first launcher count in full
+    const agentHours = sum(d.lineup.map(a => a.hours));
+    const hoursFrom = date => { const [, month, day] = date.split('-').map(Number), inMonth = new Date(Date.UTC(d.year, month, 0)).getUTCDate();
+      return sum(d.lineup.map(a => sum(a.monthly.slice(month)) + a.monthly[month - 1] * (inMonth - day + 1) / inMonth)); };
+    const before = agentHours - hoursFrom(d.launchers.map(l => l.firstDay).sort()[0]);
+    const overlap = (d.totals.activeHours - before) / (agentHours - before);
     for (const l of d.launchers) {
-      const [, month, day] = l.firstDay.split('-').map(Number), inMonth = new Date(Date.UTC(d.year, month, 0)).getUTCDate();
-      const since = sum(d.lineup.map(a => sum(a.monthly.slice(month)) + a.monthly[month - 1] * (inMonth - day + 1) / inMonth));
-      assert.equal(Math.round(l.shareSince * 100), Math.round(l.hours / since * 100), `${name}: ${l.id} share since`);
+      assert.equal(Math.round(l.shareSince * 100), Math.round(l.hours / (hoursFrom(l.firstDay) * overlap) * 100), `${name}: ${l.id} share since`);
       assert.equal(sum(l.agents.map(a => a.hours)), l.hours, `${name}: ${l.id} agents`);
     }
     assert.equal(sum(d.lineup.map(a => a.prompts)), d.totals.prompts, `${name}: agents' prompts`);

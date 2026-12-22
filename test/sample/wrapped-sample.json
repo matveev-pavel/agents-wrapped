@@ -60,7 +60,7 @@
     "commits": 360,
     "pushes": 201,
     "webSearches": 2100,
-    "toolCalls": 106000,
+    "toolCalls": 107954,
     "projects": 20,
     "medianSessionMin": 36,
     "codeSessions": 1184,
@@ -168,6 +168,10 @@
     {
       "name": "WebSearch",
       "count": 2100
+    },
+    {
+      "name": "Agent",
+      "count": 1954
     },
     {
       "name": "Grep",
@@ -771,7 +775,7 @@
       "tokens": 4900000000,
       "usd": 4800,
       "topModel": "GPT-6.2 Sol",
-      "shareSince": 0.32,
+      "shareSince": 0.37,
       "agents": [
         {
           "id": "codex",
@@ -801,7 +805,7 @@
       "tokens": 2600000000,
       "usd": 2900,
       "topModel": "Opus 5.5",
-      "shareSince": 0.38,
+      "shareSince": 0.44,
       "agents": [
         {
           "id": "claude",
@@ -834,7 +838,7 @@
       "tokens": 500000000,
       "usd": 600,
       "topModel": "Opus 5.5",
-      "shareSince": 0.08,
+      "shareSince": 0.1,
       "agents": [
         {
           "id": "claude",
