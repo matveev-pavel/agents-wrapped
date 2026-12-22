@@ -224,14 +224,14 @@ function makeDemo() {
     coverage: { firstDay: '2026-01-06', lastDay: '2026-12-12', partial: false, agents: [
       { id: 'claude', product: 'Claude Code', firstDay: '2026-01-06', partial: false },
       { id: 'cursor', product: 'Cursor', firstDay: '2026-01-20', partial: true, retention: { setting: 'chat history cleanup', howTo: 'Keep chats for a year in the settings.' } }] },
-    totals: { sessions: 1184, prompts: 9140, replies: 64020, activeHours: 688, minutes: 41280, claudeHours: 767, activeDays: 214, longestStreak: 41, streakEnd: '2026-04-19', tokens: 21.5e9, output: 64e6, unpricedTokens: 310e6, claudeWords: 2650000, promptWords: 210000, linesWritten: 420000, filesTouched: 5120, subagents: 1210, commits: 433, pushes: 201, webSearches: 2100, toolCalls: 121000, projects: 37, medianSessionMin: 22, codeSessions: 1184, chats: 0 },
+    totals: { sessions: 1184, prompts: 9140, replies: 64020, activeHours: 688, minutes: 41280, claudeHours: 767, activeDays: 214, longestStreak: 41, streakEnd: '2026-04-19', tokens: 21.5e9, output: 64e6, unpricedTokens: 310e6, claudeWords: 2650000, promptWords: 210000, linesWritten: 420000, filesTouched: 5120, subagents: 1954, commits: 360, pushes: 201, webSearches: 2100, toolCalls: 106000, projects: 20, medianSessionMin: 36, codeSessions: 1184, chats: 0 },
     value: { usd: 21160, perActiveDay: 98.88, topPct: 2, benchmark: 'anthropic-claude-code' },
     unpriced: { tokens: 310e6, models: ['Gemini 3 Flash Preview'] },
     models: [{ name: 'Opus 5.5', share: 0.41 }, { name: 'GPT-6.2 Sol', share: 0.26 }, { name: 'Sonnet 5.5', share: 0.12 }, { name: 'Gemini 3 Pro', share: 0.08 }, { name: 'Composer 2', share: 0.06 }],
     projects: [{ name: 'saas-dashboard', hours: 212, sessions: 140, prompts: 2100 }, { name: 'portfolio-site', hours: 96, sessions: 61, prompts: 820 }, { name: 'n8n-agents', hours: 71, sessions: 88, prompts: 760 }, { name: 'newsletter', hours: 40, sessions: 30, prompts: 410 }, { name: 'scraper', hours: 22, sessions: 19, prompts: 160 }],
     skills: [{ name: 'frontend-design', count: 212 }, { name: 'code-review', count: 160 }, { name: 'release-notes', count: 88 }, { name: 'pdf', count: 41 }, { name: 'deploy', count: 30 }],
     slash: [], mcp: [],
-    tools: [{ name: 'Bash', count: 41000 }, { name: 'Read', count: 33000 }, { name: 'Edit', count: 21000 }, { name: 'Write', count: 9000 }, { name: 'Grep', count: 7000 }, { name: 'MCP', count: 5000 }],
+    tools: [{ name: 'Bash', count: 41000 }, { name: 'Edit', count: 33000 }, { name: 'Write', count: 12000 }, { name: 'Read', count: 11000 }, { name: 'MCP', count: 5000 }, { name: 'WebSearch', count: 2100 }, { name: 'Grep', count: 1900 }],
     langs: [{ name: 'TypeScript', share: 0.41 }, { name: 'Python', share: 0.22 }, { name: 'Markdown', share: 0.17 }, { name: 'CSS', share: 0.1 }, { name: 'SQL', share: 0.06 }, { name: 'Shell', share: 0.04 }],
     useCases: [{ key: 'build', share: 0.36 }, { key: 'bugs', share: 0.22 }, { key: 'automation', share: 0.16 }, { key: 'writing', share: 0.11 }, { key: 'data', share: 0.08 }, { key: 'research', share: 0.07 }],
     clock: { hours: [390, 240, 120, 50, 20, 10, 15, 40, 130, 265, 415, 495, 425, 455, 545, 585, 565, 485, 480, 610, 815, 965, 600, 420], peakHour: 21, labelKey: 'owl' },
@@ -240,14 +240,14 @@ function makeDemo() {
     longestSession: { project: 'saas-dashboard', minutes: 512, date: '2026-02-02', prompts: 88 },
     receipts: { absolutelyRight: 87, please: 342, thanks: 289, sorry: 12, swears: 19, pushback: 140, interrupts: 220, allCaps: 9, questions: 2100, wow: 61 },
     firstPrompt: { date: '2026-01-06', text: 'help me set up a next.js app with auth', project: 'saas-dashboard' },
-    personality: { key: 'architect', colors: ['#FF6B35', '#FFD23F'], runnerUp: 'delegator', code: 'BDOM', traits: [{ key: 'build', value: 0.72 }, { key: 'night', value: 0.31 }, { key: 'delegate', value: 0.55 }, { key: 'marathon', value: 0.4 }] },
+    personality: { key: 'architect', colors: ['#FF6B35', '#FFD23F'], runnerUp: 'delegator', code: 'BDOM', traits: [{ key: 'build', value: 0.75 }, { key: 'night', value: 0.3 }, { key: 'delegate', value: 0.55 }, { key: 'marathon', value: 0.4 }] },
     lineup, where,
     launchers: [
-      { id: 't3code', label: 'T3 Code', firstDay: '2026-04-14', lastDay: '2026-12-11', hours: 192, prompts: 2010, sessions: 260, tokens: 4.9e9, usd: 4800, topModel: 'GPT-6.2 Sol', shareSince: 0.31,
+      { id: 't3code', label: 'T3 Code', firstDay: '2026-04-14', lastDay: '2026-12-11', hours: 192, prompts: 2010, sessions: 260, tokens: 4.9e9, usd: 4800, topModel: 'GPT-6.2 Sol', shareSince: 0.32,
         agents: [{ id: 'codex', product: 'Codex', hours: 104 }, { id: 'claude', product: 'Claude Code', hours: 88 }], stats: { threads: 248, projects: 9, worktrees: 61 } },
-      { id: 'bb', label: 'bb', firstDay: '2026-09-03', lastDay: '2026-12-12', hours: 108, prompts: 1240, sessions: 190, tokens: 2.6e9, usd: 2900, topModel: 'Opus 5.5', shareSince: 0.38,
+      { id: 'bb', label: 'bb', firstDay: '2026-09-03', lastDay: '2026-12-12', hours: 108, prompts: 1240, sessions: 190, tokens: 2.6e9, usd: 2900, topModel: 'Opus 5.5', shareSince: 0.39,
         agents: [{ id: 'claude', product: 'Claude Code', hours: 72 }, { id: 'codex', product: 'Codex', hours: 36 }], stats: { threads: 342, childThreads: 118, projects: 12, worktrees: 87, messages: 5400, interThreadMessages: 410 } },
-      { id: 'orca', label: 'Orca', firstDay: '2026-06-20', lastDay: '2026-11-28', hours: 38, prompts: 310, sessions: 44, tokens: 0.5e9, usd: 600, topModel: 'Opus 5.5', shareSince: 0.07,
+      { id: 'orca', label: 'Orca', firstDay: '2026-06-20', lastDay: '2026-11-28', hours: 38, prompts: 310, sessions: 44, tokens: 0.5e9, usd: 600, topModel: 'Opus 5.5', shareSince: 0.09,
         agents: [{ id: 'claude', product: 'Claude Code', hours: 30 }, { id: 'opencode', product: 'OpenCode', hours: 8 }], stats: { worktrees: 29, projects: 4 } },
     ],
   };
@@ -1114,7 +1114,7 @@ const Card = (() => {
 const Player = (() => {
   const stage = $('#stage'), host = $('#slides'), barsEl = $('#bars');
   let idx = 0, t0 = 0, elapsed = 0, paused = false, raf = 0, holdTimer = 0, held = false, started = false, waitUntil = 0;
-  host.innerHTML = S.map((s, i) => `<section class="slide" data-i="${i}" style="background:${P[s.theme].bg};color:${P[s.theme].fg}">${s.html()}</section>`).join('');
+  host.innerHTML = S.map((s, i) => `<section class="slide" data-i="${i}" inert style="background:${P[s.theme].bg};color:${P[s.theme].fg}">${s.html()}</section>`).join('');
   barsEl.innerHTML = S.map(() => '<div class="bar"><i></i></div>').join('');
   const slides = [...host.children], fills = [...barsEl.querySelectorAll('i')];
 
@@ -1130,7 +1130,8 @@ const Player = (() => {
   function show(i) {
     idx = Math.max(0, Math.min(S.length - 1, i));
     const s = S[idx], el = slides[idx];
-    slides.forEach((x, j) => { if (j !== idx) x.classList.remove('active'); });
+    // only the shown slide takes focus and keys: without inert, Tab reaches the invisible buttons of the others
+    slides.forEach((x, j) => { x.inert = j !== idx; if (j !== idx) x.classList.remove('active'); });
     el.classList.remove('active'); void el.offsetWidth; el.classList.add('active');
     const pal = P[s.theme];
     stage.style.color = pal.fg; $('#chrome').style.color = pal.fg; barsEl.style.color = pal.fg;

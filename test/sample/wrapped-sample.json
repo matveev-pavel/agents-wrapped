@@ -56,13 +56,13 @@
     "promptWords": 210000,
     "linesWritten": 420000,
     "filesTouched": 5120,
-    "subagents": 1210,
-    "commits": 433,
+    "subagents": 1954,
+    "commits": 360,
     "pushes": 201,
     "webSearches": 2100,
-    "toolCalls": 121000,
-    "projects": 37,
-    "medianSessionMin": 22,
+    "toolCalls": 106000,
+    "projects": 20,
+    "medianSessionMin": 36,
     "codeSessions": 1184,
     "chats": 0
   },
@@ -150,24 +150,28 @@
       "count": 41000
     },
     {
-      "name": "Read",
+      "name": "Edit",
       "count": 33000
     },
     {
-      "name": "Edit",
-      "count": 21000
-    },
-    {
       "name": "Write",
-      "count": 9000
+      "count": 12000
     },
     {
-      "name": "Grep",
-      "count": 7000
+      "name": "Read",
+      "count": 11000
     },
     {
       "name": "MCP",
       "count": 5000
+    },
+    {
+      "name": "WebSearch",
+      "count": 2100
+    },
+    {
+      "name": "Grep",
+      "count": 1900
     }
   ],
   "langs": [
@@ -518,11 +522,11 @@
     "traits": [
       {
         "key": "build",
-        "value": 0.72
+        "value": 0.75
       },
       {
         "key": "night",
-        "value": 0.31
+        "value": 0.3
       },
       {
         "key": "delegate",
@@ -767,7 +771,7 @@
       "tokens": 4900000000,
       "usd": 4800,
       "topModel": "GPT-6.2 Sol",
-      "shareSince": 0.31,
+      "shareSince": 0.32,
       "agents": [
         {
           "id": "codex",
@@ -830,7 +834,7 @@
       "tokens": 500000000,
       "usd": 600,
       "topModel": "Opus 5.5",
-      "shareSince": 0.07,
+      "shareSince": 0.08,
       "agents": [
         {
           "id": "claude",

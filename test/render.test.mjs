@@ -74,7 +74,7 @@ function runPage(html, search = '', { readyState = 'complete', url = 'https://ma
   ctx.window = ctx;
   vm.runInNewContext(code, ctx, { filename: 'template.html' });
   const card = async () => { cardTexts.length = 0; await ctx.wrapped.card(0); return cardTexts.slice(); };
-  return { ids: ctx.wrapped.ids, slides: byId('slides').innerHTML, title: document.title, lang: documentElement.lang, dir: documentElement.dir, brandline: byId('brandline').textContent,
+  return { ids: ctx.wrapped.ids, sections: byId('slides').children, slides: byId('slides').innerHTML, title: document.title, lang: documentElement.lang, dir: documentElement.dir, brandline: byId('brandline').textContent,
     go: i => ctx.wrapped.go(i), card, events, domReady: () => ready.forEach(fn => fn()) };
 }
 
@@ -240,6 +240,14 @@ test('every shown slide is announced with wrapped:slide', () => {
   assert.equal(loading.events[0].detail.id, 'cover');
 });
 
+test('only the shown slide takes focus and keys', () => {
+  const page = runPage(renderHtml({ ...SAMPLE, cta: CTA }, { locale: 'en' }).html);
+  assert.equal(page.slides.match(/<section class="slide" data-i="\d+" inert /g).length, page.ids.length, 'every slide starts inert');
+  const reachable = () => page.sections.flatMap((s, i) => (s.inert ? [] : [page.ids[i]]));
+  assert.deepEqual(reachable(), ['cover']);
+  for (const id of ['quiz', 'summary', 'intro']) { page.go(page.ids.indexOf(id)); assert.deepEqual(reachable(), [id]); }
+});
+
 test('the share card does not address the person who posts it', async () => {
   for (const [lang, you, want] of [['ru', /тво|(?<![а-яё])ты(?![а-яё])/i, ['Итоги года'.toUpperCase(), 'с ИИ-агентами', 'Мой тип'.toUpperCase(), 'часов с агентами'.toUpperCase(), 'ТОП ПОЛЬЗОВАТЕЛЕЙ CLAUDE CODE']],
     ['en', /\byour?\b/i, ['WRAPPED 2026', 'with AI agents', 'MY TYPE', 'HOURS WITH AGENTS', 'OF CLAUDE CODE USERS']]]) {
@@ -275,7 +283,7 @@ test('plugin skills are shown without the plugin name, unless two would get the 
 test('the example data is consistent', () => {
   const html = renderHtml(SAMPLE, { locale: 'en' }).html;
   const tpl = html.slice(html.indexOf('function makeDemo()'), html.indexOf('/* ============================== data and locale'));
-  for (const [name, d] of [['sample', SAMPLE], ['demo', vm.runInNewContext(`${tpl}; makeDemo()`, {})]]) {
+  for (const [name, d] of [['sample', SAMPLE], ['demo', clone(vm.runInNewContext(`${tpl}; makeDemo()`, {}))]]) {
     const sum = xs => xs.reduce((a, b) => a + b, 0);
     const days = Object.keys(d.heat).sort();
     assert.equal(days.length, d.totals.activeDays, `${name}: active days`);
@@ -291,8 +299,28 @@ test('the example data is consistent', () => {
     assert.equal(sum(d.clock.hours), d.totals.prompts, `${name}: clock prompts`);
     assert.equal(d.heat[d.biggestDay.date], d.biggestDay.prompts, `${name}: biggest day`);
     assert.equal(Math.max(...Object.values(d.heat)), d.biggestDay.prompts);
-    assert.equal(d.clock.hours.indexOf(Math.max(...d.clock.hours)), d.clock.peakHour, `${name}: peak hour`);
-    assert.ok(d.personality.code[2] === 'O' && d.clock.labelKey === 'owl', `${name}: an owl peaks at night`);
+    // personality, traits and rhythm: what the real builder makes of the example's own counters
+    const A = newAgg();
+    Object.assign(A, { prompts: d.totals.prompts, hours: d.clock.hours, subagentsSpawned: d.totals.subagents, gitCommits: d.totals.commits,
+      please: d.receipts.please, thanks: d.receipts.thanks, slashPrompts: sum(d.slash.map(s => s.count)),
+      tools: Object.fromEntries(d.tools.map(t => [t.name, t.count])),
+      days: Object.fromEntries(Object.entries(d.heat).map(([k, prompts]) => [k, { prompts, msgs: prompts, minutes: 0, tokens: 0, sessions: 1 }])) });
+    const cases = d.useCases.flatMap(u => Array(Math.round(u.share * d.totals.codeSessions)).fill(u.key));
+    A.sessions = Array.from({ length: d.totals.codeSessions }, (_, i) => ({ prompts: 1, activeMin: d.totals.medianSessionMin,
+      project: `p${i % d.totals.projects}`, cat: cases[i] || 'other', start: Date.UTC(d.year, 0, 6) }));
+    const built = buildData({ A, minuteMap: new Uint8Array(367 * 1440), extra: {} }, { year: d.year, name: d.name });
+    const percents = traits => traits.map(t => [t.key, Math.round(t.value * 100)]);
+    assert.deepEqual(percents(d.personality.traits), percents(built.personality.traits), `${name}: traits`);
+    assert.deepEqual([d.personality.key, d.personality.runnerUp, d.personality.code], [built.personality.key, built.personality.runnerUp, built.personality.code], `${name}: personality`);
+    assert.deepEqual([d.clock.peakHour, d.clock.labelKey], [built.clock.peakHour, built.clock.labelKey], `${name}: rhythm`);
+    assert.equal(sum(d.tools.map(t => t.count)), d.totals.toolCalls, `${name}: tool calls`);
+    // "since then" shares: the launcher's hours over all agent hours from its first day, the month it starts in pro rata
+    for (const l of d.launchers) {
+      const [, month, day] = l.firstDay.split('-').map(Number), inMonth = new Date(Date.UTC(d.year, month, 0)).getUTCDate();
+      const since = sum(d.lineup.map(a => sum(a.monthly.slice(month)) + a.monthly[month - 1] * (inMonth - day + 1) / inMonth));
+      assert.equal(Math.round(l.shareSince * 100), Math.round(l.hours / since * 100), `${name}: ${l.id} share since`);
+      assert.equal(sum(l.agents.map(a => a.hours)), l.hours, `${name}: ${l.id} agents`);
+    }
     assert.equal(sum(d.lineup.map(a => a.prompts)), d.totals.prompts, `${name}: agents' prompts`);
     assert.equal(sum(d.where.map(w => w.prompts)), d.totals.prompts, `${name}: where prompts`);
     assert.equal(sum(d.lineup.map(a => a.hours)), sum(d.where.map(w => w.hours)), `${name}: hours`);
