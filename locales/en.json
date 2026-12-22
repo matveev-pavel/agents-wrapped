@@ -577,6 +577,17 @@
     "tokensCompact": "tokens",
     "topGenre": "Top genre",
     "shareTitle": "My {year} Wrapped {withBrand}",
+    "headerAll": "Wrapped {year}",
+    "withAll": "with AI agents",
+    "typeAll": "My type",
+    "hoursAll": {
+      "one": "hour with agents",
+      "other": "hours with agents"
+    },
+    "minutesAll": {
+      "one": "minute with agents",
+      "other": "minutes with agents"
+    },
     "theme": {
       "orange": "Orange",
       "violet": "Violet",

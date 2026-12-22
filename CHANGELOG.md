@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.1
+
+- The share card no longer addresses the person who posts it: "2026 with AI agents", "My type", "Hours with agents". A translation made before this release keeps its own wording until the new `card.*All` keys are added.
+- Skills are shown without the plugin name (`/cross-review`, not `/plugin:cross-review`), and the long "top users" caption on the card shrinks to fit.
+- Decorations no longer cross text, buttons or tiles (cover, first prompt, biggest day, top model, skills and others).
+- The sample data behind the demo and `?demo=1` adds up: calendar, streak, rhythm, prompts and hours agree.
+- For sites that show the page as a demo: an optional call-to-action button on the last slide (`cta: { url, label }` in the data; a link to another domain opens in a new tab) and a `wrapped:slide` window event for analytics. The page itself sends nothing.
+
 ## 1.0.0
 
 First public release.

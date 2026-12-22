@@ -31,8 +31,9 @@ function fakeLocaleDir() {
   return dir;
 }
 
-// Runs the page script against a fake DOM and returns the slide ids and the slides' HTML.
-function runPage(html, search = '') {
+// Runs the page script against a fake DOM and returns the slide ids, the slides' HTML, the slide events and a way to
+// draw the share card (its texts are recorded).
+function runPage(html, search = '', { readyState = 'complete', url = 'https://matveev.ai/wrapped/demo/' } = {}) {
   const block = id => html.match(new RegExp(`<script id="${id}" type="application/json">([\\s\\S]*?)</script>`))[1];
   const code = html.slice(html.indexOf('<script>\n"use strict";') + '<script>'.length, html.lastIndexOf('</script>'));
   const els = new Map();
@@ -51,20 +52,30 @@ function runPage(html, search = '') {
   byId('wrapped-data').textContent = block('wrapped-data');
   byId('wrapped-locale').textContent = block('wrapped-locale');
   const documentElement = { lang: '', dir: '', style: { setProperty() {} } };
-  const document = {
-    documentElement, title: '', hidden: false,
-    getElementById: byId, querySelector: s => byId(s.replace(/^#/, '')), querySelectorAll: () => [],
-    addEventListener() {}, createElement: () => mk(), fonts: { load: async () => [], ready: Promise.resolve() },
+  const cardTexts = [], events = [], ready = [];
+  const canvas = () => {
+    const x = new Proxy({ font: '', measureText: s => ({ width: s.length * parseFloat(x.font.match(/(\d+)px/)[1]) * 0.6 }), fillText: s => cardTexts.push(s) },
+      { get: (o, k) => (k in o ? o[k] : () => {}) });
+    return { getContext: () => x, toBlob: done => done({}) };
   };
+  const document = {
+    documentElement, title: '', hidden: false, readyState,
+    getElementById: byId, querySelector: s => byId(s.replace(/^#/, '')), querySelectorAll: () => [],
+    addEventListener(type, fn) { if (type === 'DOMContentLoaded') ready.push(fn); },
+    createElement: tag => (tag === 'canvas' ? canvas() : mk()), fonts: { load: async () => [], ready: Promise.resolve() },
+  };
+  class FakeURL extends URL { static createObjectURL() { return 'blob:card'; } static revokeObjectURL() {} }
   const ctx = {
-    document, location: { search }, URLSearchParams, Intl, Math, Date, JSON, Promise, Object, Array, String, Number, Set, Map, RegExp,
+    document, location: { search, protocol: new URL(url).protocol, hostname: new URL(url).hostname }, URL: FakeURL, URLSearchParams, CustomEvent, dispatchEvent: e => events.push(e), Intl, Math, Date, JSON, Promise, Object, Array, String, Number, Set, Map, RegExp,
     getComputedStyle: () => ({ getPropertyValue: () => '', animationDelay: '0s' }),
     requestAnimationFrame: () => 0, performance: { now: () => 0 }, setTimeout: () => 0, setInterval: () => 0, clearInterval() {}, clearTimeout() {},
     navigator: {}, console,
   };
   ctx.window = ctx;
   vm.runInNewContext(code, ctx, { filename: 'template.html' });
-  return { ids: ctx.wrapped.ids, slides: byId('slides').innerHTML, title: document.title, lang: documentElement.lang, dir: documentElement.dir, brandline: byId('brandline').textContent };
+  const card = async () => { cardTexts.length = 0; await ctx.wrapped.card(0); return cardTexts.slice(); };
+  return { ids: ctx.wrapped.ids, slides: byId('slides').innerHTML, title: document.title, lang: documentElement.lang, dir: documentElement.dir, brandline: byId('brandline').textContent,
+    go: i => ctx.wrapped.go(i), card, events, domReady: () => ready.forEach(fn => fn()) };
 }
 
 const allStrings = dict => Object.values(flatten(dict)).flatMap(v => typeof v === 'string' ? [v] : Object.values(v));
@@ -105,6 +116,7 @@ test('unknown language falls back to English; the dictionary reaches the page', 
 
 test('private mode: no project names, first prompt or chat titles in the page', () => {
   const d = clone(SAMPLE); d.private = true;
+  d.projects[0].name = 'a-very-long-project-name-that-should-be-truncated-on-the-slide';
   d.chat = { conversations: 3, messages: 40, longest: { name: 'Secret chat title', messages: 20 } };
   const { html } = renderHtml(d, { locale: 'en' });
   for (const s of ['a-very-long-project-name', 'mobile-app', 'set up a small blog', 'Secret chat title']) assert.ok(!html.includes(s), s);
@@ -178,4 +190,121 @@ test('receipts count prompts in EN, RU, ES, DE, FR, PT, ZH, JA', () => {
   // word boundaries: "type", "plotting", "classy" must not count
   const B = newAgg(); for (const p of ['type this', 'plotting', 'thankless task', 'perfectly normal', 'бланк']) scorePrompt(B, p);
   assert.equal(B.please + B.thanks + B.wow + B.swears, 0);
+});
+
+const CTA = { url: 'https://matveev.ai/wrapped#install', label: 'Make <your> own' };
+
+test('call to action: only with a cta in the data, as the main button and as the credit link', () => {
+  const plain = runPage(renderHtml(SAMPLE, { locale: 'en' }).html).slides;
+  assert.ok(!/<a[ >]/.test(plain), 'no links without a cta');
+  assert.match(plain, /<button id="saveBtn">/);
+  const slides = runPage(renderHtml({ ...SAMPLE, cta: CTA }, { locale: 'en' }).html).slides;
+  assert.match(slides, /<a id="ctaBtn" class="cta" href="https:\/\/matveev\.ai\/wrapped#install">Make &lt;your&gt; own<\/a>\s*<div class="actions"><button id="saveBtn" class="ghost">/);
+  assert.match(slides, /<div class="credit"><a href="https:\/\/matveev\.ai\/wrapped#install">agents-wrapped · matveev\.ai\/wrapped<\/a><\/div>/);
+  assert.equal(slides.match(/<a /g).length, 2, 'the cover credit stays plain text');
+});
+
+test('call to action: anything but an http(s) link is ignored', () => {
+  for (const cta of [{ url: 'javascript:alert(1)', label: 'x' }, { url: ' JaVaScRiPt:alert(1)', label: 'x' }, { url: 'data:text/html,hi', label: 'x' },
+    { url: '/wrapped', label: 'x' }, { url: 'file:///etc/passwd', label: 'x' }, { url: CTA.url, label: '  ' }, { url: CTA.url }, { label: 'x' }]) {
+    const slides = runPage(renderHtml({ ...SAMPLE, cta }, { locale: 'en' }).html).slides;
+    assert.ok(!/<a[ >]/.test(slides), JSON.stringify(cta));
+    assert.match(slides, /<button id="saveBtn">/);
+  }
+  const quoted = runPage(renderHtml({ ...SAMPLE, cta: { url: 'https://example.com/"><img src=x>', label: 'x' } }, { locale: 'en' }).html).slides;
+  assert.ok(!quoted.includes('<img src=x>'), 'the url cannot break out of the attribute');
+});
+
+test('call to action: another domain opens in a new tab, the page\'s own in the same one', () => {
+  const html = renderHtml({ ...SAMPLE, cta: CTA }, { locale: 'en' }).html;
+  const links = url => runPage(html, '', { url }).slides.match(/<a [^>]*>/g);
+  const href = 'href="https://matveev.ai/wrapped#install"';
+  assert.deepEqual(links('https://matveev.ai/wrapped/demo/'), [`<a id="ctaBtn" class="cta" ${href}>`, `<a ${href}>`]);
+  for (const url of ['https://example.com/demo/', 'file:///Users/alice/agents-wrapped/2026/wrapped-2026.html']) {
+    const away = `${href} target="_blank" rel="noopener"`;
+    assert.deepEqual(links(url), [`<a id="ctaBtn" class="cta" ${away}>`, `<a ${away}>`], url);
+  }
+});
+
+test('every shown slide is announced with wrapped:slide', () => {
+  const html = renderHtml(SAMPLE, { locale: 'en' }).html;
+  const page = runPage(html);
+  const total = page.ids.length;
+  const detail = () => page.events.map(e => ({ type: e.type, ...e.detail }));
+  assert.deepEqual(detail(), [{ type: 'wrapped:slide', id: 'cover', index: 0, total }]);
+  page.go(2);
+  assert.deepEqual(detail().slice(1).map(d => [d.id, d.index]), [[page.ids[1], 1], [page.ids[2], 2]]); // go() starts the show first
+  const loading = runPage(html, '', { readyState: 'loading' });
+  assert.equal(loading.events.length, 0, 'the cover waits for deferred scripts');
+  loading.domReady();
+  assert.equal(loading.events[0].detail.id, 'cover');
+});
+
+test('the share card does not address the person who posts it', async () => {
+  for (const [lang, you, want] of [['ru', /тво|(?<![а-яё])ты(?![а-яё])/i, ['Итоги года'.toUpperCase(), 'с ИИ-агентами', 'Мой тип'.toUpperCase(), 'часов с агентами'.toUpperCase(), 'ТОП ПОЛЬЗОВАТЕЛЕЙ CLAUDE CODE']],
+    ['en', /\byour?\b/i, ['WRAPPED 2026', 'with AI agents', 'MY TYPE', 'HOURS WITH AGENTS', 'OF CLAUDE CODE USERS']]]) {
+    const texts = await runPage(renderHtml({ ...SAMPLE, value: { ...SAMPLE.value, topPct: 0.5 } }, { locale: lang }).html).card();
+    assert.ok(!texts.some(s => you.test(s)), texts.join(' | '));
+    for (const w of want) assert.ok(texts.includes(w), `${lang}: ${w} in ${texts.join(' | ')}`);
+  }
+  // one product: nothing addresses anyone, the usual strings are used
+  const one = clone(SAMPLE); one.lineup = []; one.sourceId = one.origin = 'claude'; one.product = 'Claude Code';
+  const texts = await runPage(renderHtml(one, { locale: 'en' }).html).card();
+  assert.ok(texts.includes('with Claude Code') && texts.includes('MY TYPE WITH CLAUDE CODE'), texts.join(' | '));
+});
+
+test('a translation made before the card.*All keys keeps its own wording on the card', async () => {
+  const dict = clone(RU);
+  for (const k of Object.keys(dict.card)) if (k.endsWith('All')) delete dict.card[k];
+  const texts = await runPage(renderHtml(SAMPLE, { locale: { lang: 'ru', dict, base: EN } }).html).card();
+  assert.ok(texts.includes('с твоими агентами') && texts.includes('МОЙ ТИП С ТВОИМИ АГЕНТАМИ'), texts.join(' | '));
+  assert.ok(!texts.some(s => /card\.|\{\w+\}|with AI agents/i.test(s)), texts.join(' | '));
+});
+
+test('plugin skills are shown without the plugin name, unless two would get the same one', async () => {
+  const d = clone(SAMPLE);
+  d.skills = [{ name: 'bb-global-skills:cross-review', count: 9 }, { name: 'a:deploy', count: 5 }, { name: 'deploy', count: 3 }];
+  const page = runPage(renderHtml(d, { locale: 'en' }).html);
+  assert.ok(!page.slides.includes('bb-global-skills'));
+  assert.match(page.slides, /\/cross-review/); assert.match(page.slides, /\/a:deploy/); assert.match(page.slides, />\/deploy</);
+  const texts = await page.card();
+  for (const s of ['/cross-review', '/a:deploy', '/deploy']) assert.ok(texts.includes(s), texts.join(' | '));
+});
+
+// the numbers a viewer can add up or compare must agree, in the sample (the site's demo) and in ?demo=1
+test('the example data is consistent', () => {
+  const html = renderHtml(SAMPLE, { locale: 'en' }).html;
+  const tpl = html.slice(html.indexOf('function makeDemo()'), html.indexOf('/* ============================== data and locale'));
+  for (const [name, d] of [['sample', SAMPLE], ['demo', vm.runInNewContext(`${tpl}; makeDemo()`, {})]]) {
+    const sum = xs => xs.reduce((a, b) => a + b, 0);
+    const days = Object.keys(d.heat).sort();
+    assert.equal(days.length, d.totals.activeDays, `${name}: active days`);
+    let run = 0, best = 0, end = null;
+    for (let t = Date.UTC(d.year, 0, 1); t <= Date.UTC(d.year, 11, 31); t += 864e5) {
+      const k = new Date(t).toISOString().slice(0, 10);
+      run = d.heat[k] ? run + 1 : 0;
+      if (run > best) { best = run; end = k; }
+    }
+    assert.deepEqual([best, end], [d.totals.longestStreak, d.totals.streakEnd], `${name}: streak`);
+    assert.equal(sum(Object.values(d.heat)), d.totals.prompts, `${name}: calendar prompts`);
+    assert.equal(sum(d.weekdays), d.totals.prompts, `${name}: weekday prompts`);
+    assert.equal(sum(d.clock.hours), d.totals.prompts, `${name}: clock prompts`);
+    assert.equal(d.heat[d.biggestDay.date], d.biggestDay.prompts, `${name}: biggest day`);
+    assert.equal(Math.max(...Object.values(d.heat)), d.biggestDay.prompts);
+    assert.equal(d.clock.hours.indexOf(Math.max(...d.clock.hours)), d.clock.peakHour, `${name}: peak hour`);
+    assert.ok(d.personality.code[2] === 'O' && d.clock.labelKey === 'owl', `${name}: an owl peaks at night`);
+    assert.equal(sum(d.lineup.map(a => a.prompts)), d.totals.prompts, `${name}: agents' prompts`);
+    assert.equal(sum(d.where.map(w => w.prompts)), d.totals.prompts, `${name}: where prompts`);
+    assert.equal(sum(d.lineup.map(a => a.hours)), sum(d.where.map(w => w.hours)), `${name}: hours`);
+    assert.equal(sum(d.lineup.map(a => a.usd)), d.value.usd, `${name}: value`);
+    assert.equal(sum(d.lineup.map(a => a.tokens)), d.totals.tokens, `${name}: tokens`);
+    for (const a of d.lineup) {
+      assert.equal(sum(a.monthly), a.hours, `${name}: ${a.id} months`);
+      assert.equal(sum(Object.values(a.via)), a.hours, `${name}: ${a.id} via`);
+      const used = a.monthly.map((h, m) => (h ? m + 1 : 0)).filter(Boolean);
+      assert.deepEqual([used[0], used.at(-1)], [+a.firstDay.slice(5, 7), +a.lastDay.slice(5, 7)], `${name}: ${a.id} first and last month`);
+    }
+    assert.ok(d.useCases.every(u => u.key !== 'other'), `${name}: as many genres as circles`);
+    assert.ok(!d.projects.some(p => p.name.length > 30));
+  }
 });

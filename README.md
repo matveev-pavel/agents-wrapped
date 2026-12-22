@@ -2,7 +2,7 @@
 
 Your year with AI coding agents, told like Spotify Wrapped. One skill reads the history every agent already keeps on your computer — Claude Code, Codex, Gemini CLI, Cursor, Copilot, OpenCode and 15+ more — and turns it into one story: your hours, your agent team, where you worked, top models, skills and tools, your biggest day, the receipts, and your AI personality, with its own music and a share card at the end. In any language.
 
-**Page and demo:** [matveev.ai/wrapped](https://matveev.ai/wrapped)
+**Page and demo:** [demo on sample data](https://matveev.ai/wrapped/demo/en/) · [matveev.ai/wrapped](https://matveev.ai/wrapped) (the page is in Russian)
 
 ## Install
 

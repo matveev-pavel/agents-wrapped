@@ -127,6 +127,14 @@ body{display:grid;place-items:center;transition:background .8s ease}
 .traits{display:grid;gap:2.2cqw}.trait{display:grid;grid-template-columns:24cqw 1fr 9cqw;align-items:center;gap:2.4cqw;font:700 2.8cqw/1 var(--mono);text-transform:uppercase}.trait span:last-child{text-align:end}.tm{position:relative;height:2.4cqw;border-radius:2cqw;background:rgba(255,255,255,.28);overflow:hidden}.tm i{position:absolute;left:0;top:0;bottom:0;border-radius:2cqw;background:#fff}
 .ring{position:absolute;width:150cqw;height:150cqw;right:-80cqw;bottom:-72cqw;animation:spin 40s linear infinite}
 .ring text{font:800 6.8px var(--display);letter-spacing:1.4px;text-transform:uppercase}
+/* cover decorations get their own strip under the text, so they never cross it: the ring shrinks with the strip
+   on short screens. cqw / cqh below are the strip's: 100cqw = 84 stage cqw, 10.7cqw = the slide's bottom padding */
+.coverfoot{flex:0 1 57cqw;min-height:0;container-type:size;position:relative}
+.coverfoot .shapes{overflow:visible}
+.coverfoot .ring{--w:min(178.6cqw, (100cqh + 10.7cqw) * 2.28);width:var(--w);height:var(--w);right:auto;bottom:auto;left:calc(115.5cqw - var(--w) / 2);top:calc(100cqh + 10.7cqw - var(--w) / 2)}
+.cta{display:block;position:relative;z-index:35;text-align:center;margin-bottom:2.4cqw;padding:3.8cqw 4cqw;border-radius:99cqw;background:var(--lime);color:var(--ink);font-weight:800;font-size:4.8cqw;line-height:1.15;text-decoration:none;overflow-wrap:anywhere}
+.credit a{position:relative;z-index:35;color:inherit;text-underline-offset:.8cqw}
+.cta:focus-visible,.credit a:focus-visible{outline:.6cqw solid #fff;outline-offset:.6cqw}
 .books{display:grid;grid-template-columns:repeat(18,1fr);align-items:end;gap:2cqw .8cqw;border-bottom:1cqw solid #161412}
 .books i{width:100%;border-radius:.8cqw .8cqw .3cqw .3cqw;opacity:0;transform:translateY(-60cqw)}
 .active .books i{animation:drop .7s cubic-bezier(.3,1.3,.5,1) both;animation-delay:var(--d)}
@@ -185,10 +193,22 @@ body{display:grid;place-items:center;transition:background .8s ease}
 function makeDemo() {
   const Y = 2026;
   const r = i => { const x = Math.sin(i * 12.9898 + 4.1) * 43758.5453; return x - Math.floor(x); };
-  const heat = {};
+  // the numbers below have to agree: 214 active days with 9140 prompts, 41 days in a row up to 19 April, the biggest
+  // day (312 prompts) on 14 March, Tuesday the busiest weekday
+  const WD = [.45, 1, 1.25, 1.1, 1.05, .95, .55], days = [];
   for (let i = 0, d = new Date(Y, 0, 6); i < 341; i++, d.setDate(d.getDate() + 1)) {
-    const v = r(i); if (v > 0.33) heat[`${Y}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`] = Math.round(v * 70);
+    const k = `${Y}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    days.push({ k, w: WD[d.getDay()], i, streak: k >= `${Y}-03-10` && k <= `${Y}-04-19`, gap: k === `${Y}-03-09` || k === `${Y}-04-20` });
   }
+  const fixed = ['01-06', '01-20', '02-02', '02-11', '03-02', '06-08', '06-20', '07-30', '09-03', '11-20', '11-28', '12-02', '12-11', '12-12'].map(x => `${Y}-${x}`);
+  const on = days.filter(x => x.streak || fixed.includes(x.k));
+  on.push(...days.filter(x => !on.includes(x) && !x.gap).sort((a, b) => r(b.i) * b.w - r(a.i) * a.w).slice(0, 214 - on.length));
+  const rest = on.filter(x => x.k !== `${Y}-03-14`).sort((a, b) => a.i - b.i);
+  const weight = x => x.w * (.3 + r(x.i + 999)), sum = rest.reduce((a, x) => a + weight(x), 0), heat = { [`${Y}-03-14`]: 312 };
+  let used = 0, acc = 0;
+  for (const x of rest) { acc += weight(x); const v = Math.round((9140 - 312 - rest.length) * acc / sum); heat[x.k] = 1 + v - used; used = v; }
+  const weekdays = [0, 0, 0, 0, 0, 0, 0];
+  for (const [k, v] of Object.entries(heat)) { const [y, m, d] = k.split('-').map(Number); weekdays[new Date(y, m - 1, d).getDay()] += v; }
   const lineup = [
     { id: 'claude', product: 'Claude Code', hours: 412, prompts: 5210, days: 176, tokens: 12.8e9, usd: 11240, topModel: 'Opus 5.5', persona: 'architect', firstDay: '2026-01-06', lastDay: '2026-12-12', monthly: [22, 28, 41, 36, 38, 30, 33, 35, 40, 47, 39, 23], via: { direct: 222, t3code: 88, bb: 72, orca: 30 } },
     { id: 'codex', product: 'Codex', hours: 236, prompts: 2480, days: 118, tokens: 6.1e9, usd: 6020, topModel: 'GPT-6.2 Sol', persona: 'shipper', firstDay: '2026-02-11', lastDay: '2026-12-11', monthly: [0, 8, 14, 12, 18, 22, 26, 24, 30, 31, 28, 23], via: { direct: 96, t3code: 104, bb: 36 } },
@@ -196,7 +216,7 @@ function makeDemo() {
     { id: 'cursor', product: 'Cursor', hours: 44, prompts: 520, days: 37, tokens: 0.9e9, usd: 2410, topModel: 'Composer 2', persona: 'speedrunner', firstDay: '2026-01-20', lastDay: '2026-07-30', monthly: [6, 9, 8, 7, 6, 5, 3, 0, 0, 0, 0, 0], via: { direct: 44 } },
     { id: 'opencode', product: 'OpenCode', hours: 17, prompts: 240, days: 19, tokens: 0.3e9, usd: 310, topModel: 'GLM-5', persona: 'toolsmith', firstDay: '2026-06-08', lastDay: '2026-12-02', monthly: [0, 0, 0, 0, 0, 2, 3, 2, 3, 3, 2, 2], via: { direct: 9, orca: 8 } },
   ];
-  const where = [{ via: 'direct', hours: 429, prompts: 5030, sessions: 690 }, { via: 't3code', label: 'T3 Code', hours: 192, prompts: 2010, sessions: 260 }, { via: 'bb', label: 'bb', hours: 108, prompts: 1240, sessions: 190 }, { via: 'orca', label: 'Orca', hours: 38, prompts: 310, sessions: 44 }];
+  const where = [{ via: 'direct', hours: 429, prompts: 5580, sessions: 690 }, { via: 't3code', label: 'T3 Code', hours: 192, prompts: 2010, sessions: 260 }, { via: 'bb', label: 'bb', hours: 108, prompts: 1240, sessions: 190 }, { via: 'orca', label: 'Orca', hours: 38, prompts: 310, sessions: 44 }];
   const whereSum = where.reduce((a, w) => a + w.hours, 0);
   where.forEach(w => { w.share = w.hours / whereSum; });
   return {
@@ -213,9 +233,9 @@ function makeDemo() {
     slash: [], mcp: [],
     tools: [{ name: 'Bash', count: 41000 }, { name: 'Read', count: 33000 }, { name: 'Edit', count: 21000 }, { name: 'Write', count: 9000 }, { name: 'Grep', count: 7000 }, { name: 'MCP', count: 5000 }],
     langs: [{ name: 'TypeScript', share: 0.41 }, { name: 'Python', share: 0.22 }, { name: 'Markdown', share: 0.17 }, { name: 'CSS', share: 0.1 }, { name: 'SQL', share: 0.06 }, { name: 'Shell', share: 0.04 }],
-    useCases: [{ key: 'build', share: 0.34 }, { key: 'bugs', share: 0.21 }, { key: 'automation', share: 0.15 }, { key: 'writing', share: 0.11 }, { key: 'data', share: 0.08 }, { key: 'research', share: 0.07 }, { key: 'other', share: 0.04 }],
-    clock: { hours: [40, 22, 9, 3, 1, 2, 8, 40, 160, 300, 410, 420, 330, 380, 460, 470, 420, 300, 240, 260, 310, 290, 180, 90], peakHour: 15, labelKey: 'afternoon' },
-    weekdays: [300, 1700, 1900, 1800, 1750, 1500, 481], heat,
+    useCases: [{ key: 'build', share: 0.36 }, { key: 'bugs', share: 0.22 }, { key: 'automation', share: 0.16 }, { key: 'writing', share: 0.11 }, { key: 'data', share: 0.08 }, { key: 'research', share: 0.07 }],
+    clock: { hours: [390, 240, 120, 50, 20, 10, 15, 40, 130, 265, 415, 495, 425, 455, 545, 585, 565, 485, 480, 610, 815, 965, 600, 420], peakHour: 21, labelKey: 'owl' },
+    weekdays, heat,
     biggestDay: { date: '2026-03-14', prompts: 312, hours: 13.5, claudeHours: 31.2, sessions: 19 },
     longestSession: { project: 'saas-dashboard', minutes: 512, date: '2026-02-02', prompts: 88 },
     receipts: { absolutelyRight: 87, please: 342, thanks: 289, sorry: 12, swears: 19, pushback: 140, interrupts: 220, allCaps: 9, questions: 2100, wow: 61 },
@@ -223,9 +243,9 @@ function makeDemo() {
     personality: { key: 'architect', colors: ['#FF6B35', '#FFD23F'], runnerUp: 'delegator', code: 'BDOM', traits: [{ key: 'build', value: 0.72 }, { key: 'night', value: 0.31 }, { key: 'delegate', value: 0.55 }, { key: 'marathon', value: 0.4 }] },
     lineup, where,
     launchers: [
-      { id: 't3code', label: 'T3 Code', firstDay: '2026-04-14', lastDay: '2026-12-11', hours: 192, prompts: 2010, sessions: 260, tokens: 4.9e9, usd: 4800, topModel: 'GPT-6.2 Sol', shareSince: 0.41,
+      { id: 't3code', label: 'T3 Code', firstDay: '2026-04-14', lastDay: '2026-12-11', hours: 192, prompts: 2010, sessions: 260, tokens: 4.9e9, usd: 4800, topModel: 'GPT-6.2 Sol', shareSince: 0.31,
         agents: [{ id: 'codex', product: 'Codex', hours: 104 }, { id: 'claude', product: 'Claude Code', hours: 88 }], stats: { threads: 248, projects: 9, worktrees: 61 } },
-      { id: 'bb', label: 'bb', firstDay: '2026-09-03', lastDay: '2026-12-12', hours: 108, prompts: 1240, sessions: 190, tokens: 2.6e9, usd: 2900, topModel: 'Opus 5.5', shareSince: 0.44,
+      { id: 'bb', label: 'bb', firstDay: '2026-09-03', lastDay: '2026-12-12', hours: 108, prompts: 1240, sessions: 190, tokens: 2.6e9, usd: 2900, topModel: 'Opus 5.5', shareSince: 0.38,
         agents: [{ id: 'claude', product: 'Claude Code', hours: 72 }, { id: 'codex', product: 'Codex', hours: 36 }], stats: { threads: 342, childThreads: 118, projects: 12, worktrees: 87, messages: 5400, interThreadMessages: 410 } },
       { id: 'orca', label: 'Orca', firstDay: '2026-06-20', lastDay: '2026-11-28', hours: 38, prompts: 310, sessions: 44, tokens: 0.5e9, usd: 600, topModel: 'Opus 5.5', shareSince: 0.07,
         agents: [{ id: 'claude', product: 'Claude Code', hours: 30 }, { id: 'opencode', product: 'OpenCode', hours: 8 }], stats: { worktrees: 29, projects: 4 } },
@@ -337,6 +357,9 @@ const personaName = t(`persona.type.${personaKey}.name`);
 const legend = String(personality.code || '').split('').filter(c => resolve(`persona.code.${c}.word`)).map(c => ({ letter: c, word: t(`persona.code.${c}.word`), line: t(`persona.code.${c}.line`) }));
 const hTxt = n => n >= 1 ? t('count.hour', { n: Math.round(n) }) : t('common.lessThanHour');
 const hShort = n => Math.round(n || 0) >= 1 ? t('common.hoursShort', { n: Math.round(n) }) : t('common.lessThanHourShort');
+// "plugin:skill" → "skill" (long prefixes are cut off on the card); two skills that would get the same name keep theirs
+const shortNames = list => { const tail = n => String(n).split(':').pop() || String(n); const seen = Object.create(null); list.forEach(s => { seen[tail(s.name)] = (seen[tail(s.name)] || 0) + 1; }); return list.map(s => ({ ...s, name: seen[tail(s.name)] > 1 ? s.name : tail(s.name) })); };
+const SKILLS = shortNames(D.skills || []), SLASH = shortNames(D.slash || []);
 /* ============================== palette ============================== */
 const P = {
   cream:  {bg:'#F3EEE3', fg:'#161412', ac:'#E2653A', soft:'rgba(22,20,18,.08)'},
@@ -439,29 +462,38 @@ const CH = D.chat || null;
 const sessionUnit = n => T.codeSessions === 0 && CH ? t('unit.chat', { n }) : CH ? t('unit.sessionsAndChats') : t('unit.session', { n });
 const hours = T.activeHours || 0;
 const useMin = hours < 2, timeN = useMin ? Math.max(1, T.minutes || Math.round(hours * 60)) : hours;
-const credit = () => D.credit ? `<div class="credit">${esc(D.credit)}</div>` : '';
+const credit = link => D.credit ? `<div class="credit">${link ? `<a ${link}>${esc(D.credit)}</a>` : esc(D.credit)}</div>` : '';
+// D.cta = { url, label }: set by a site that shows the page as a demo; the collectors never set it. Web links only;
+// another domain (any domain for a page opened from disk) opens in a new tab.
+const CTA = (() => { const c = D.cta; if (!c || typeof c.label !== 'string' || !c.label.trim()) return null;
+  try { const u = new URL(c.url); if (!/^https?:$/.test(u.protocol)) return null;
+    const away = location.protocol === 'file:' || u.hostname !== location.hostname;
+    return { label: c.label.trim(), link: `href="${esc(u.href)}"${away ? ' target="_blank" rel="noopener"' : ''}` }; } catch { return null; } })();
 const countSpan = (n, color) => `<span data-count="${n || 0}"${color ? ` style="color:${color}"` : ''}>${fmt(n)}</span>`;
 
 // 1. Cover
 add({ id: 'cover', theme: 'cream', dur: 0, energy: 0, html: () => {
   const top = t('cover.titleTop'), bottom = t('cover.titleBottom');
   return `
-  <svg class="ring" viewBox="0 0 200 200"><defs><path id="cp" d="M100,100 m-82,0 a82,82 0 1,1 164,0 a82,82 0 1,1 -164,0"/></defs>
-  <text fill="${P.cream.ac}"><textPath href="#cp">${th('cover.ring')}</textPath></text></svg>
-  ${shapes([{k:'flower',x:-18,y:68,w:56,c:P.cream.ac,t:18},{k:'circle',x:72,y:3,w:32,c:'#6C4BFF',t:12}])}
+  ${shapes([{k:'circle',x:72,y:3,w:32,c:'#6C4BFF',t:12}])}
   <div class="content">
     <div class="kicker a" style="--d:.1s">${firstName ? th('cover.kickerName') : th('cover.kicker')}</div>
     <div class="h1 a mt1" style="--d:.2s;font-size:${bigSize(top, 19)}cqw">${esc(top)}<br><span style="display:block;font-size:${bigSize(bottom, 15)}cqw;overflow-wrap:anywhere">${esc(bottom)}</span></div>
     <div class="body a mt2" style="--d:.45s;max-width:70cqw">${th('cover.body')}</div>
     <div class="spacer"></div>
-    <div class="a" style="--d:.7s"><button class="start" id="startBtn"><svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>${th('ui.start')}</button></div>
+    <div class="a mt2" style="--d:.7s"><button class="start" id="startBtn"><svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>${th('ui.start')}</button></div>
     <div class="small a mt2" style="--d:.9s">${th('cover.note')}</div>
     ${credit()}
+    <div class="coverfoot">
+      <svg class="ring" viewBox="0 0 200 200"><defs><path id="cp" d="M100,100 m-82,0 a82,82 0 1,1 164,0 a82,82 0 1,1 -164,0"/></defs>
+      <text fill="${P.cream.ac}"><textPath href="#cp">${th('cover.ring')}</textPath></text></svg>
+      ${shapes([{k:'flower',x:-31,y:18,w:66,c:P.cream.ac,t:18,dy:-3}])}
+    </div>
   </div>`; } });
 
 // 2. Intro
 add({ id: 'intro', theme: 'orange', dur: 6000, energy: 1, html: () => `
-  ${shapes([{k:'circle',x:58,y:-6,w:70,c:'#FF8E5E',t:16},{k:'star',x:-10,y:70,w:46,c:'#161412',t:20,r:60},{k:'stripes',x:68,y:74,w:34,c:'#FFF6EA',o:.5}])}
+  ${shapes([{k:'circle',x:58,y:-6,w:70,c:'#FF8E5E',t:16},{k:'star',x:-10,y:74,w:46,c:'#161412',t:20,r:60},{k:'stripes',x:68,y:74,w:34,c:'#FFF6EA',o:.5}])}
   <div class="content" style="justify-content:center">
     <div class="h1 a" style="--d:.15s">${th('intro.title')}</div>
     <div class="h3 a mt3" style="--d:1.4s">${th('intro.sub')}</div>
@@ -471,7 +503,7 @@ add({ id: 'intro', theme: 'orange', dur: 6000, energy: 1, html: () => `
 if (D.firstPrompt && D.firstPrompt.text) {
   const fp = D.firstPrompt;
   add({ id: 'first', theme: 'ink', dur: 8000, energy: 1, html: () => `
-    ${shapes([{k:'grid',x:62,y:6,w:36,c:'#C8F43A',o:.5},{k:'half',x:-8,y:80,w:56,c:'#E2653A',t:15}])}
+    ${shapes([{k:'grid',x:64,y:66,w:30,c:'#C8F43A',o:.5},{k:'half',x:-8,y:66,w:56,c:'#E2653A',t:15}])}
     <div class="content">
       <div class="kicker a" style="--d:.1s">${th('first.kicker')}</div>
       <div class="h2 a mt1" style="--d:.2s">${th(D.coverage?.partial ? 'first.titlePartial' : 'first.title', { date: dateLong(fp.date) })}</div>
@@ -567,7 +599,7 @@ function addCrewSlides() {
 
   const maxH = top.hours || 1;
   add({ id: 'crew', theme: 'cream', dur: 9500, energy: 3, html: () => `
-    ${shapes([{k:'flower',x:70,y:-8,w:40,c:agentColor(top),t:20}])}
+    ${shapes([{k:'flower',x:72,y:-10,w:40,c:agentColor(top),t:20}])}
     <div class="content">
       <div class="kicker a" style="--d:.1s">${th('crew.kicker')}</div>
       <div class="h2 a mt1" style="--d:.2s">${th('crew.title', { agent: top.product, share: pct((top.hours || 0) / sumH) })}</div>
@@ -652,7 +684,7 @@ function addCrewSlides() {
     const viaTotal = via.reduce((s, [, h]) => s + h, 0);
     const arch = a.persona && resolve(`persona.type.${a.persona}.name`) ? t(`persona.type.${a.persona}.name`) : null;
     add({ id: 'agent-' + a.id, theme: th_, dur: 9000, energy: 3, html: () => `
-      ${shapes([{k:'circle',x:60,y:-10,w:56,c:th_ === 'orange' ? '#FF8E5E' : 'rgba(255,255,255,.35)',t:16},{k:'grid',x:76,y:34,w:20,c:'#161412',o:.25}])}
+      ${shapes([{k:'circle',x:60,y:-10,w:56,c:th_ === 'orange' ? '#FF8E5E' : 'rgba(255,255,255,.35)',t:16},{k:'grid',x:76,y:67,w:18,c:'#161412',o:.25,dy:2}])}
       <div class="content">
         <div class="kicker a" style="--d:.1s">${th('agent.kicker', { n: String(i + 1) })}</div>
         <div class="h1 a mt1" style="--d:.2s;font-size:${bigSize(a.product, 15)}cqw">${esc(a.product)}</div>
@@ -704,7 +736,7 @@ addCrewSlides();
 // 8-9. Top model
 if (topModel) {
   add({ id: 'model-tease', theme: 'night', dur: 3800, energy: 2, cue: 'riser', html: () => `
-    ${shapes([{k:'ring',x:10,y:30,w:80,c:'#FF7AB8',t:8,o:.6},{k:'ring',x:24,y:38,w:52,c:'#6C4BFF',t:10,o:.8}])}
+    ${shapes([{k:'ring',x:10,y:30,w:80,c:'#FF7AB8',t:8,o:.25},{k:'ring',x:24,y:38,w:52,c:'#6C4BFF',t:10,o:.35}])}
     <div class="content" style="justify-content:center;text-align:center">
       <div class="h2 a" style="--d:.1s">${th('model.teaseLead')}</div>
       <div class="h2 a mt2" style="--d:1.2s;color:#FF7AB8">${th('model.teaseEnd')}</div>
@@ -712,7 +744,7 @@ if (topModel) {
   const others = D.models.slice(1, 5);
   const maxShare = D.models[0].share || 1;
   add({ id: 'model', theme: 'sun', dur: 9000, energy: 4, cue: 'impact', html: () => `
-    ${shapes([{k:'star',x:46,y:4,w:66,c:'#FFFFFF',t:26,r:120,o:.55},{k:'circle',x:-16,y:44,w:34,c:'#6C4BFF'}])}
+    ${shapes([{k:'star',x:46,y:4,w:66,c:'#FFFFFF',t:26,r:120,o:.55},{k:'circle',x:86,y:53,w:34,c:'#6C4BFF',dx:2}])}
     <div class="content">
       <div class="kicker a" style="--d:.1s">${th('model.kicker')}</div>
       <div class="big pop" style="--d:.25s;font-size:${bigSize(topModel.name.split(' ').reduce((a, w) => w.length > a.length ? w : a, ''), 40)}cqw;margin-top:4cqw;line-height:.86" dir="ltr">${topModel.name.split(' ').map(esc).join('<br>')}</div>
@@ -727,7 +759,7 @@ if (topModel) {
 if ((D.projects || []).length > 1) {
   const [p1, ...rest] = D.projects;
   add({ id: 'projects', theme: 'cream', dur: 8500, energy: 3, html: () => `
-    ${shapes([{k:'flower',x:66,y:-6,w:44,c:'#E2653A',t:20}])}
+    ${shapes([{k:'flower',x:68,y:-9,w:44,c:'#E2653A',t:20}])}
     <div class="content">
       <div class="kicker a" style="--d:.1s">${th('projects.kicker')}</div>
       <div class="h2 a mt1" style="--d:.2s">${th('projects.title')}</div>
@@ -761,10 +793,10 @@ if (CH && CH.conversations) {
 
 // 11. Skills on repeat (or slash commands)
 {
-  const list = (D.skills || []).length ? D.skills : (D.slash || []);
+  const list = SKILLS.length ? SKILLS : SLASH;
   if (list.length) {
     add({ id: 'skills', theme: 'forest', dur: 8500, energy: 3, html: () => `
-      ${shapes([{k:'stripes',x:64,y:4,w:40,c:'#FFC53D',o:.7,r:-10},{k:'circle',x:-20,y:80,w:48,c:'#A3F0C4',o:.25}])}
+      ${shapes([{k:'stripes',x:70,y:62,w:36,c:'#FFC53D',o:.7,r:-10},{k:'circle',x:-20,y:62,w:48,c:'#A3F0C4',o:.25}])}
       <div class="content">
         <div class="kicker a" style="--d:.1s">${th('skills.kicker')}</div>
         <div class="h2 a mt1" style="--d:.2s">${th((D.skills || []).length ? 'skills.titleSkills' : 'skills.titleCommands')}</div>
@@ -821,7 +853,7 @@ if ((D.useCases || []).length) {
 if ((D.langs || []).length) {
   const L = D.langs.slice(0, 6); const lc = ['#E2653A','#6C4BFF','#161412','#FF7AB8','#0F3B2D','#FFC53D'];
   add({ id: 'langs', theme: 'sky', dur: 7000, energy: 2, html: () => `
-    ${shapes([{k:'grid',x:66,y:70,w:34,c:'#161412',o:.5},{k:'star',x:-10,y:-4,w:34,c:'#FFF6EA',r:90}])}
+    ${shapes([{k:'grid',x:66,y:78,w:34,c:'#161412',o:.5},{k:'star',x:-14,y:77,w:34,c:'#FFF6EA',r:90}])}
     <div class="content">
       <div class="kicker a" style="--d:.1s">${th('langs.kicker')}</div>
       <div class="h1 a mt1" style="--d:.2s">${th('langs.title', { lang: langName(L[0].name) })}</div>
@@ -858,7 +890,7 @@ if (D.biggestDay) {
   const lsTxt = lsMinutes >= 30 ? duration(lsMinutes) : null;
   const wdI = dt(b.date).getDay();
   add({ id: 'bigday', theme: 'orange', dur: 8500, energy: 3, html: () => `
-    ${shapes([{k:'circle',x:70,y:58,w:44,c:'#161412',t:20}])}
+    ${shapes([{k:'circle',x:72,y:-9,w:44,c:'#161412',t:20}])}
     <div class="content">
       <div class="kicker a" style="--d:.1s">${th('bigday.kicker')}</div>
       <div class="h1 a mt1" style="--d:.2s">${th('bigday.title', { date: dateLong(b.date) })}</div>
@@ -979,9 +1011,10 @@ add({ id: 'summary', theme: 'ink', dur: 0, energy: 1, html: () => `
     <div class="kicker a" style="--d:.1s;text-align:center">${th('summary.kicker')}</div>
     <img class="cardimg mt1 pop" style="--d:.2s" id="cardImg" alt="${th('summary.cardAlt')}">
     <div class="swatches" id="swatches"></div>
-    <div class="actions"><button id="saveBtn">${th('ui.save')}</button><button class="ghost" id="shareBtn">${th('ui.share')}</button><button class="ghost" id="replayBtn">${th('ui.replay')}</button></div>
+    ${CTA ? `<a id="ctaBtn" class="cta" ${CTA.link}>${esc(CTA.label)}</a>` : ''}
+    <div class="actions"><button id="saveBtn"${CTA ? ' class="ghost"' : ''}>${th('ui.save')}</button><button class="ghost" id="shareBtn">${th('ui.share')}</button><button class="ghost" id="replayBtn">${th('ui.replay')}</button></div>
     ${coverageStart || partialAgents.length ? `<div class="foot" style="text-align:center;margin-top:2.4cqw">${coverageStart ? th('summary.historyFrom', { date: dateLong(coverageStart) }) : ''}${partialAgents.length ? (coverageStart ? ' ' : '') + th('summary.partialAgents', { agents: listFmt(partialAgents) }) : ''}</div>` : ''}
-    ${credit()}
+    ${credit(CTA?.link)}
     <div class="unofficial">${th('summary.unofficial')}</div>
   </div>`,
   enter(el) { Card.mount(el); } });
@@ -996,9 +1029,14 @@ const Card = (() => {
   ];
   let theme = 0, blob = null, seq = 0;
   const UP = s => s.toLocaleUpperCase(LANG);
+  // The slides talk to the viewer ("your agents"); the card is posted by them. With several agents it uses the
+  // card.*All strings; a translation made before these keys existed keeps its own older wording.
+  const own = key => isLeaf(lookup(LOC.dict, key));
+  const ct = (key, p) => t(ALL && own(`card.${key}All`) ? `card.${key}All` : `card.${key}`, p);
+  const withBrand = () => ALL && own('card.withAll') ? t('card.withAll') : G.withBrand;
   async function draw() {
     const th = THEMES[theme]; const c = document.createElement('canvas'); c.width = 1080; c.height = 1920; const x = c.getContext('2d');
-    const sample = [t('card.header'), personaName, firstName || ''].join(' ');
+    const sample = [ct('header'), personaName, firstName || ''].join(' ');
     try { await Promise.all([document.fonts.load('800 100px "Roboto Condensed"', sample), document.fonts.load('700 30px "JetBrains Mono"', sample)]); } catch {}
     try { await document.fonts.ready; } catch {}
     const F = (w, s, fam = '"Roboto Condensed"') => `${w} ${s}px ${fam}, ${FB}, Arial, sans-serif`;
@@ -1015,13 +1053,13 @@ const Card = (() => {
     x.fillStyle = th.panel; x.globalAlpha = .9; x.beginPath(); x.arc(X(980), 170, 230, 0, Math.PI * 2); x.fill(); x.globalAlpha = 1;
     x.fillStyle = th.ac; x.beginPath(); for (let i = 0; i <= 72; i++) { const a = i / 72 * Math.PI * 2, r = 70 + 16 * Math.sin(a * 6); x.lineTo(X(980) + r * Math.cos(a), 170 + r * Math.sin(a)); } x.fill();
     // header
-    x.fillStyle = th.fg; x.font = M(700, 30); text(ell(UP(t('card.header')), 640), 80, 120);
+    x.fillStyle = th.fg; x.font = M(700, 30); text(ell(UP(ct('header')), 640), 80, 120);
     const l1 = firstName ? t('card.nameYear') : t('card.myYear');
     x.font = F(800, fit(l1, 640, 96, 56)); text(ell(l1, 640), 80, 230);
-    const l2 = G.withBrand; x.font = F(800, fit(l2, 680, 96, 50)); text(ell(l2, 680), 80, 322);
+    const l2 = withBrand(); x.font = F(800, fit(l2, 680, 96, 50)); text(ell(l2, 680), 80, 322);
     // personality panel
     x.fillStyle = th.panel; box(70, 380, 940, 330, 44); x.fill();
-    x.fillStyle = th.pfg; x.font = M(700, 26); text(ell(UP(t('card.type')), 840), 120, 450);
+    x.fillStyle = th.pfg; x.font = M(700, 26); text(ell(UP(ct('type', { withBrand: withBrand() })), 840), 120, 450);
     const ps = fit(personaName, 840, 120, 52); x.font = F(800, ps); text(ell(personaName, 840), 120, 450 + ps + 10);
     { const lg = legend.map(l => `${l.letter} ${l.word}`).join('  ·  '); let fs = 34; x.font = M(700, fs); while (fs > 18 && x.measureText(lg).width > 840) { fs -= 1; x.font = M(700, fs); } text(ell(lg, 840), 120, 668); }
     // two columns
@@ -1032,19 +1070,20 @@ const Card = (() => {
     if (crew.length > 1) col(t('card.topAgents'), crew.map(a => a.product), 80);
     else if ((D.models || []).length) col(t('card.topModels'), D.models.map(m => m.name), 80);
     else col(t('card.topGenres'), genres, 80);
-    const sk = (D.skills || []).length ? D.skills.map(s => '/' + s.name) : (D.slash || []).length ? D.slash.map(s => '/' + s.name) : crew.length > 1 && (D.models || []).length ? D.models.map(m => m.name) : (D.tools || []).map(n => toolLabel(n.name));
-    const skTitle = (D.skills || []).length ? 'card.topSkills' : (D.slash || []).length ? 'card.topCommands' : crew.length > 1 && (D.models || []).length ? 'card.topModels' : 'card.topTools';
+    const sk = SKILLS.length ? SKILLS.map(s => '/' + s.name) : SLASH.length ? SLASH.map(s => '/' + s.name) : crew.length > 1 && (D.models || []).length ? D.models.map(m => m.name) : (D.tools || []).map(n => toolLabel(n.name));
+    const skTitle = SKILLS.length ? 'card.topSkills' : SLASH.length ? 'card.topCommands' : crew.length > 1 && (D.models || []).length ? 'card.topModels' : 'card.topTools';
     if (sk.length) col(t(skTitle), sk, 560);
     else if (CH) col(t('card.inApp'), [t('count.chat', { n: CH.conversations || 0 }), t('count.artifact', { n: CH.artifacts || 0 }), t('count.project', { n: CH.projects || 0 })], 560);
     // stats grid
-    const stats = [[fmt(timeN), t(useMin ? 'card.minutes' : 'card.hours', { n: timeN })],
+    const stats = [[fmt(timeN), ct(useMin ? 'minutes' : 'hours', { n: timeN, withBrand: withBrand() })],
       [fmt(T.prompts), t('unit.prompt', { n: T.prompts || 0 })], [fmt(T.activeDays), t('card.days', { n: T.activeDays || 0 })],
       D.value?.topPct != null ? [t('card.topValue', { pct: percent(D.value.topPct) }), t('card.topOf', { product: TOP_PRODUCT })]
         : T.tokens ? [short(T.tokens), (T.tokens || 0) >= 10000 ? t('card.tokensCompact') : t('unit.token', { n: T.tokens })]
         : [fmt(T.chats || T.sessions), CH ? t('unit.chat', { n: T.chats || 0 }) : t('unit.session', { n: T.sessions || 0 })]];
     stats.forEach(([v, l], i) => { const sx = 80 + (i % 2) * 480, sy = 1140 + Math.floor(i / 2) * 230;
       x.fillStyle = th.fg; x.globalAlpha = .12; box(sx - 10, sy - 10, 450, 200, 30); x.fill(); x.globalAlpha = 1;
-      const vs = fit(v, 400, 92, 44); x.font = F(800, vs); text(v, sx + 24, sy + 100, 400); x.font = M(700, 26); text(ell(UP(l), 390), sx + 24, sy + 160); });
+      const vs = fit(v, 400, 92, 44); x.font = F(800, vs); text(v, sx + 24, sy + 100, 400);
+      let ls = 26; x.font = M(700, ls); while (ls > 16 && x.measureText(UP(l)).width > 402) x.font = M(700, --ls); text(ell(UP(l), 402), sx + 24, sy + 160); });
     // top genre line
     const g = genres[0] || (D.useCases?.[0] ? genreName(useKey(D.useCases[0])) : null);
     if (g) { x.fillStyle = th.fg; x.font = M(700, 26); text(UP(t('card.topGenre')), 80, 1655); x.font = F(800, 52); text(ell(g, 920), 80, 1718); }
@@ -1064,7 +1103,7 @@ const Card = (() => {
       sw.querySelectorAll('button').forEach(b => b.onclick = e => { e.stopPropagation(); theme = +b.dataset.i; sw.querySelectorAll('button').forEach(z => z.classList.toggle('on', z === b)); render(el); Music.tap(); });
       el.querySelector('#saveBtn').onclick = e => { e.stopPropagation(); if (!blob) return; const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fileName; a.click(); };
       el.querySelector('#shareBtn').onclick = async e => { e.stopPropagation(); if (!blob) return; const file = new File([blob], fileName, { type: 'image/png' });
-        if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: t('card.shareTitle'), text: t('card.shareTitle') }); } catch {} }
+        if (navigator.canShare && navigator.canShare({ files: [file] })) { try { const title = ct('shareTitle', { withBrand: withBrand() }); await navigator.share({ files: [file], title, text: title }); } catch {} }
         else { el.querySelector('#saveBtn').click(); } };
       el.querySelector('#replayBtn').onclick = e => { e.stopPropagation(); Player.go(1); };
       render(el);
@@ -1102,6 +1141,13 @@ const Player = (() => {
     countUp(el); fillBars(el);
     if (started) { Music.setEnergy(s.energy); if (s.cue === 'riser') Music.riser(s.dur / 1000 - .2); if (s.cue === 'impact') Music.impact(); }
     $('#chrome').style.visibility = barsEl.style.visibility = idx === 0 ? 'hidden' : 'visible';
+    announce({ id: s.id, index: idx, total: S.length });
+  }
+  // for a site's analytics; the page itself sends nothing. The cover waits for DOMContentLoaded, so that deferred
+  // scripts, which run after this one, hear it too.
+  function announce(detail) {
+    const send = () => window.dispatchEvent(new CustomEvent('wrapped:slide', { detail }));
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', send, { once: true }); else send();
   }
   function loop(now) {
     raf = requestAnimationFrame(loop);
@@ -1123,7 +1169,7 @@ const Player = (() => {
   let downAt = null;
   const release = () => { if (held) { held = false; stage.classList.toggle('paused', paused); if (!paused) Music.resume(); return true; } return false; };
   stage.addEventListener('pointerdown', e => {
-    if (e.target.closest('button') || !started) { downAt = null; return; }
+    if (e.target.closest('button, a[href]') || !started) { downAt = null; return; }
     downAt = { x: e.clientX }; held = false; clearTimeout(holdTimer);
     holdTimer = setTimeout(() => { held = true; stage.classList.add('paused'); Music.suspend(); }, 260);
   });
