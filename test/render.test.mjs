@@ -12,6 +12,7 @@ import { renderHtml, render, upgradeLegacy } from '../scripts/lib/render.mjs';
 import { loadLocale, flatten, BUILTIN_DIR } from '../scripts/lib/i18n.mjs';
 import { buildData } from '../scripts/lib/build.mjs';
 import { newAgg, scorePrompt, scoreReply, categorize } from '../scripts/lib/common.mjs';
+import { runPage } from './page.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SAMPLE = JSON.parse(fs.readFileSync(path.join(HERE, 'sample', 'wrapped-sample.json'), 'utf8'));
@@ -29,55 +30,6 @@ function fakeLocaleDir() {
   fs.writeFileSync(path.join(dir, 'ja.json'), JSON.stringify(reshape(clone(EN), ['other'])));
   fs.writeFileSync(path.join(dir, 'ar.json'), JSON.stringify(reshape(clone(EN), ['zero', 'one', 'two', 'few', 'many', 'other'])));
   return dir;
-}
-
-// Runs the page script against a fake DOM and returns the slide ids, the slides' HTML, the slide events and a way to
-// draw the share card (its texts are recorded).
-function runPage(html, search = '', { readyState = 'complete', url = 'https://matveev.ai/wrapped/demo/', calm = false } = {}) {
-  const block = id => html.match(new RegExp(`<script id="${id}" type="application/json">([\\s\\S]*?)</script>`))[1];
-  const code = html.slice(html.indexOf('<script>\n"use strict";') + '<script>'.length, html.lastIndexOf('</script>'));
-  const els = new Map();
-  const mk = (id) => {
-    const e = {
-      id, style: { setProperty() {} }, textContent: '', attrs: {}, dataset: {}, children: [], offsetWidth: 0, _html: '',
-      classList: { add() {}, remove() {}, toggle() {} },
-      get innerHTML() { return this._html; },
-      set innerHTML(v) { this._html = v; if (id === 'slides') this.children = (v.match(/<section class="slide"/g) || []).map(() => mk()); },
-      setAttribute(k, v) { this.attrs[k] = v; }, querySelector: () => mk(), querySelectorAll: () => [],
-      addEventListener() {}, getBoundingClientRect: () => ({ left: 0, right: 100, width: 100 }), closest: () => null,
-    };
-    return e;
-  };
-  const byId = id => { if (!els.has(id)) els.set(id, mk(id)); return els.get(id); };
-  byId('wrapped-data').textContent = block('wrapped-data');
-  byId('wrapped-locale').textContent = block('wrapped-locale');
-  const documentElement = { lang: '', dir: '', style: { setProperty() {} } };
-  const cardTexts = [], events = [], ready = [];
-  const canvas = () => {
-    const x = new Proxy({ font: '', measureText: s => ({ width: s.length * parseFloat(x.font.match(/(\d+)px/)[1]) * 0.6 }), fillText: s => cardTexts.push(s) },
-      { get: (o, k) => (k in o ? o[k] : () => {}) });
-    return { getContext: () => x, toBlob: done => done({}) };
-  };
-  const document = {
-    documentElement, title: '', hidden: false, readyState,
-    getElementById: byId, querySelector: s => byId(s.replace(/^#/, '')), querySelectorAll: () => [],
-    addEventListener(type, fn) { if (type === 'DOMContentLoaded') ready.push(fn); },
-    createElement: tag => (tag === 'canvas' ? canvas() : mk()), fonts: { load: async () => [], ready: Promise.resolve() },
-  };
-  class FakeURL extends URL { static createObjectURL() { return 'blob:card'; } static revokeObjectURL() {} }
-  const ctx = {
-    document, location: { search, protocol: new URL(url).protocol, hostname: new URL(url).hostname }, URL: FakeURL, URLSearchParams, CustomEvent, dispatchEvent: e => events.push(e), Intl, Math, Date, JSON, Promise, Object, Array, String, Number, Set, Map, RegExp,
-    getComputedStyle: () => ({ getPropertyValue: () => '', animationDelay: '0s' }),
-    requestAnimationFrame: () => 0, performance: { now: () => 0 }, setTimeout: () => 0, setInterval: () => 0, clearInterval() {}, clearTimeout() {},
-    navigator: {}, console, matchMedia: q => ({ matches: calm && /reduced-motion/.test(q) }),
-  };
-  ctx.window = ctx;
-  vm.runInNewContext(code, ctx, { filename: 'template.html' });
-  // non-breaking spaces are checked on their own; everywhere else they read as plain ones
-  const plain = s => s.replace(/\u00a0/g, ' ');
-  const card = async () => { cardTexts.length = 0; await ctx.wrapped.card(0); return cardTexts.map(plain); };
-  return { ids: ctx.wrapped.ids, sections: byId('slides').children, slides: plain(byId('slides').innerHTML), rawSlides: byId('slides').innerHTML, title: document.title, lang: documentElement.lang, dir: documentElement.dir,
-    go: i => ctx.wrapped.go(i), card, events, domReady: () => ready.forEach(fn => fn()) };
 }
 
 const allStrings = dict => Object.values(flatten(dict)).flatMap(v => typeof v === 'string' ? [v] : Object.values(v));

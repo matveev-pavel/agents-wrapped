@@ -1,88 +1,137 @@
-// The sound engine of the page against a fake AudioContext: what sounds, when, and what gives way to what.
+// The sound engine of the page against a fake AudioContext: what is heard, when, and what gives way to what.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { renderHtml } from '../scripts/lib/render.mjs';
+import { runPage } from './page.mjs';
 
 const tpl = fs.readFileSync(new URL('../assets/template.html', import.meta.url), 'utf8');
+const SAMPLE = JSON.parse(fs.readFileSync(new URL('./sample/wrapped-sample.json', import.meta.url), 'utf8'));
 const engine = tpl.slice(tpl.indexOf('const Music = (() => {'), tpl.indexOf('/* ============================== slides ==='));
 const STEP = 60 / 112 / 4, near = (a, b) => Math.abs(a - b) < 1e-6;
 
-// Every source is recorded with its type, first frequency, start and end; `at(t)` moves the clock like a real page does.
-function player({ muted = false } = {}) {
-  const sources = [], ctx = { currentTime: 0, sampleRate: 8000, state: 'running', destination: {} };
-  let tick = null;
-  const param = () => ({ value: 0, setValueAtTime(v) { this.value = v; }, linearRampToValueAtTime() {}, exponentialRampToValueAtTime(v) { assert.ok(v > 0); }, cancelScheduledValues() {} });
-  const node = extra => ({ gain: param(), frequency: param(), Q: param(), detune: param(), threshold: param(), ratio: param(), connect() {}, ...extra });
-  const source = kind => () => { const s = node({ kind, start(t) { assert.ok(t >= ctx.currentTime - 1e-6, 'nothing starts in the past'); s.from = t; s.note = Math.round(69 + 12 * Math.log2(s.frequency.value / 440)); }, stop(t) { s.to = t; } }); sources.push(s); return s; };
-  Object.assign(ctx, { createGain: () => node(), createConvolver: () => node(), createDynamicsCompressor: () => node(), createBiquadFilter: () => node(),
+// A context that remembers its sources, the gain curves and what is connected to what.
+function fakeContext() {
+  const sources = [], ctx = { currentTime: 0, sampleRate: 8000, state: 'running', destination: { to: [] } };
+  const param = value => { let events = []; const add = (k, v, t) => { assert.ok(t >= ctx.currentTime - 1e-6, 'nothing is scheduled in the past'); events.push({ k, v, t }); };
+    return { value, setValueAtTime: (v, t) => add('set', v, t), linearRampToValueAtTime: (v, t) => add('ramp', v, t), exponentialRampToValueAtTime: (v, t) => { assert.ok(v > 0); add('ramp', v, t); },
+      cancelScheduledValues: t => { events = events.filter(e => e.t < t); },
+      at(t) { let v = this.value, from = 0; for (const e of [...events].sort((a, b) => a.t - b.t)) { if (e.t <= t) { v = e.v; from = e.t; } else { if (e.k === 'ramp') v += (e.v - v) * (t - from) / (e.t - from); break; } } return v; } }; };
+  const node = extra => { const n = { to: [], gain: param(1), frequency: param(440), Q: param(1), detune: param(0), threshold: param(0), ratio: param(1), connect(x) { n.to.push(x); }, disconnect() { n.to = []; }, ...extra }; return n; };
+  const source = kind => () => { const s = node({ kind, start(t) { assert.ok(t >= ctx.currentTime - 1e-6, 'nothing starts in the past'); s.from = t; s.note = Math.round(69 + 12 * Math.log2(s.frequency.value / 440)); },
+    stop(t) { if (s.until == null || ctx.currentTime < s.until) s.until = t; } }); sources.push(s); return s; }; // once it has ended, stop() does nothing
+  Object.assign(ctx, { sources, createGain: () => node({ isGain: true }), createConvolver: () => node(), createDynamicsCompressor: () => node(), createBiquadFilter: () => node(),
     createBuffer: (c, n) => ({ getChannelData: () => new Float32Array(n) }), createOscillator: source('osc'), createBufferSource: source('noise'),
     suspend() { ctx.state = 'suspended'; }, resume() { ctx.state = 'running'; } });
-  const Music = vm.runInNewContext(`${engine}; Music`, { MUTED_START: muted, window: { AudioContext: function () { return ctx; } }, setInterval: fn => { tick = fn; }, Math });
-  const at = t => { while (ctx.currentTime + .025 < t) { ctx.currentTime += .025; tick(); } ctx.currentTime = t; tick(); };
-  const chords = () => [...new Set(sources.filter(s => s.type === 'sawtooth' && s.note >= 50).map(s => s.from))].map(from => { const v = sources.filter(s => s.type === 'sawtooth' && s.note >= 50 && s.from === from); return { from, to: v[0].to, voices: v.length }; });
-  return { Music, ctx, sources, at, chords, since: n => sources.slice(n), stall: t => { ctx.currentTime = t; tick(); } };
+  return ctx;
 }
-const sounding = (list, t) => list.filter(s => s.from <= t && s.to > t);
+// The loudest way from a source's own envelope to the speakers at a moment; the reverb tail takes the same ways.
+function way(s, t) {
+  const walk = n => (n.isGain ? n.gain.at(t) : 1) * (n.to.length ? Math.max(...n.to.map(walk)) : 1);
+  let env = s; while (!env.isGain) env = env.to[0];
+  return env.to.length ? Math.max(...env.to.map(n => (n.to.length ? walk(n) : 0))) : 0;
+}
+const heard = (s, t) => s.from <= t && s.until > t && way(s, t) > 1e-3;
+const isChord = s => s.type === 'sawtooth' && s.note >= 50;
+
+// `at(t)` moves the clock like a page that keeps up; `stall(t)` like one that was busy; `lag(t)` moves it with no timer call at all
+function player({ muted = false } = {}) {
+  const ctx = fakeContext(), timers = []; let tick = null;
+  const Music = vm.runInNewContext(`${engine}; Music`, { MUTED_START: muted, window: { AudioContext: function () { return ctx; } }, setInterval: fn => { tick = fn; }, setTimeout: fn => timers.push(fn), Math });
+  const at = t => { while (ctx.currentTime + .025 < t) { ctx.currentTime += .025; tick(); } ctx.currentTime = t; tick(); };
+  const accent = name => { const n = ctx.sources.length; Music[name](); return ctx.sources.slice(n); };
+  const chords = () => [...new Set(ctx.sources.filter(isChord).map(s => s.from))].map(from => { const v = ctx.sources.filter(s => isChord(s) && s.from === from); return { from, to: v[0].until, voices: v.length }; });
+  return { Music, ctx, sources: ctx.sources, at, accent, chords, stall: t => { ctx.currentTime = t; tick(); }, lag: t => { ctx.currentTime = t; } };
+}
+const on = (energy, opts) => { const p = player(opts); p.Music.start(); p.Music.setEnergy(energy); return p; };
 
 test('chords follow each other bar by bar, whatever the accents do', () => {
-  const p = player(); p.Music.start(); p.Music.setEnergy(3);
-  for (const t of [1, 1.7, 3.1, 3.3, 5.9, 8.2]) { p.at(t); p.Music.impact(); }
+  const p = on(3);
+  for (const t of [1, 1.7, 3.1, 3.3, 5.9, 8.2]) { p.at(t); p.accent('impact'); }
   p.at(20);
   const chords = p.chords();
   assert.ok(chords.length >= 9);
-  chords.forEach((c, i) => { if (!i) return; const gap = c.from - chords[i - 1].from;
-    assert.ok(near(gap, 16 * STEP), `bar ${i} is ${gap}`); assert.ok(chords[i - 1].to - c.from <= .21, 'one chord hands over to the next'); assert.equal(c.voices, 8); });
+  chords.forEach((c, i) => { assert.equal(c.voices, 8); if (!i) return;
+    assert.ok(near(c.from - chords[i - 1].from, 16 * STEP), `bar ${i}`); assert.ok(chords[i - 1].to - c.from <= .21, 'one chord hands over to the next'); });
 });
 
-test('an accent starts on an eighth note, and melody, bass and drums wait until it is over', () => {
-  for (const t of [1, 1.03, 1.11, 1.2, 1.29, 1.41]) {
-    const p = player(); p.Music.start(); p.Music.setEnergy(4); p.at(t);
-    const n = p.sources.length; p.Music.impact(); const accent = p.since(n), from = Math.min(...accent.map(s => s.from));
+test('an accent starts on an eighth note; while it sounds only the chord goes on, then the band is back', () => {
+  for (const name of ['impact', 'right', 'wrong']) for (const t of [1, 1.03, 1.11, 1.2, 1.29, 1.41]) {
+    const p = on(4); p.at(t);
+    const own = p.accent(name), from = Math.min(...own.map(s => s.from)), end = Math.max(...own.map(s => s.until));
     assert.ok(from - t < .42, `late by ${from - t}`);
-    assert.ok(near(((from - .08) / STEP / 2) % 1, 0) || near(((from - .08) / STEP / 2) % 1, 1), 'on the grid');
-    p.at(from + 3);
-    const others = p.since(n + accent.length).filter(s => s.from >= from - 1e-6 && s.from < from + 8 * STEP - 1e-6);
-    assert.ok(others.every(s => s.kind === 'noise' || s.note >= 50 && s.type === 'sawtooth'), 'only hats and the chord go on');
-    assert.ok(p.since(n + accent.length).some(s => s.type === 'triangle' && s.from >= from + 8 * STEP - 1e-6), 'then the melody is back');
+    assert.ok(near(Math.round((from - .08) / STEP / 2), (from - .08) / STEP / 2), 'on the grid');
+    p.at(from + 4);
+    const band = p.sources.filter(s => !own.includes(s) && !isChord(s));
+    for (let x = from + .031; x < end; x += .01) assert.ok(!band.some(s => heard(s, x)), `${name} at ${t}: the band is heard ${(x - from).toFixed(2)} s into the accent`);
+    assert.ok(band.some(s => heard(s, end + .3)), 'the band is back');
+    assert.ok(band.some(s => heard(s, from - .05)), 'and it played until the accent');
   }
 });
 
-test('the next slide or accent cuts the previous accent off', () => {
-  const p = player(); p.Music.start(); p.Music.setEnergy(3); p.at(1);
-  let n = p.sources.length; p.Music.impact(); const first = p.since(n); p.at(1.5);
-  n = p.sources.length; p.Music.impact(); const second = p.since(n);
-  assert.ok(first.every(s => s.to <= 1.6), 'the first accent is gone');
-  p.Music.cut(); assert.ok(second.every(s => s.to <= 1.6), 'cut before it started: it never sounds');
-  p.at(6); n = p.sources.length; p.Music.right(); const bells = p.since(n); p.at(9); const ends = bells.map(s => s.to); p.Music.cut();
-  assert.deepEqual(bells.map(s => s.to), ends, 'a finished accent is left alone');
-  assert.ok(sounding(p.sources, 1.59).length < 40);
+test('the next slide cuts an accent off, together with its reverb', () => {
+  const p = on(3); p.at(1); const first = p.accent('impact'); p.at(1.5); assert.ok(first.some(s => heard(s, 1.5)));
+  p.Music.cut(); assert.ok(first.every(s => way(s, 1.56) === 0), 'no way out for the tail');
+  const never = p.accent('impact'); p.Music.cut(); p.at(1.6);
+  for (let t = 1.5; t < 4; t += .01) assert.ok(!never.some(s => heard(s, t)), 'cut before it started');
+  p.at(4); const band = p.sources.filter(s => !isChord(s) && s.from > 1.6 && !never.includes(s));
+  assert.ok(band.some(s => heard(s, 1.9)), 'the band goes on');
 });
 
-test('swiping through every slide leaves one accent at a time', () => {
-  const p = player(); p.Music.start(); p.Music.setEnergy(4); const accents = [];
-  for (let i = 0; i < 30; i++) { p.at(1 + i * .2); const n = p.sources.length; p.Music.impact(); accents.push(p.since(n)); }
-  for (let t = 1; t < 9; t += .01) assert.ok(accents.filter(a => sounding(a, t).length).length <= 1, `two accents at ${t.toFixed(2)}`);
+test('never two accents at once: quick swipes, a late timer, a page that was busy', () => {
+  const rows = [Array.from({ length: 30 }, (_, i) => ['at', 1 + i * .2]), [['at', .8], ['lag', .86], ['lag', .9], ['lag', .97], ['at', 1.1]], [['at', 1], ['lag', 1.24], ['stall', 1.3], ['at', 1.5]]];
+  for (const moves of rows) {
+    const p = on(4), accents = moves.map(([how, t]) => { p[how](t); return p.accent('impact'); });
+    for (let t = .7; t < 9; t += .005) assert.ok(accents.filter(a => a.some(s => heard(s, t))).length <= 1, `two accents at ${t.toFixed(3)}`);
+    p.at(9); assert.ok(accents.at(-1).some(s => s.until - s.from > .5), 'the last one plays in full');
+  }
 });
 
 test('steps missed while the page was busy are skipped, not played at once', () => {
-  const p = player(); p.Music.start(); p.Music.setEnergy(4); p.at(2);
-  const n = p.sources.length; p.stall(5); const after = p.since(n);
-  assert.ok(after.length <= 24, `${after.length} sources after a stall`);
+  const p = on(4); p.at(2); const n = p.sources.length; p.stall(5);
+  assert.ok(p.sources.length - n <= 24, `${p.sources.length - n} sources after a stall`);
   p.at(12); const chords = p.chords().filter(c => c.from > 5.5);
   chords.forEach((c, i) => { if (i) assert.ok(near(c.from - chords[i - 1].from, 16 * STEP)); });
 });
 
 test('accents are made of notes that fit every chord of the loop', () => {
   for (const name of ['impact', 'right', 'wrong']) {
-    const p = player(); p.Music.start(); p.Music.setEnergy(1); p.at(1); const n = p.sources.length; p.Music[name]();
-    const notes = p.since(n).filter(s => s.type === 'sine' || s.type === 'triangle').filter((s, i) => name === 'wrong' || i % 3 === 0).map(s => s.note % 12);
+    const p = on(1); p.at(1);
+    const notes = p.accent(name).filter(s => ['sine', 'triangle'].includes(s.type)).filter((s, i) => name === 'wrong' || i % 3 === 0).map(s => s.note % 12);
     assert.ok(notes.length >= 2 && notes.every(x => [0, 2, 7].includes(x)), `${name}: ${notes}`);
   }
 });
 
-test('turning the sound on during a pause keeps the pause; a muted page makes no accents', () => {
+test('mute: no accents are made, and a slide change ends the one that was sounding', () => {
+  const p = on(3); p.at(1); const quiz = p.accent('right'); p.at(1.4); p.Music.toggle();
+  assert.equal(p.accent('impact').length, 0); assert.ok(quiz.every(s => way(s, 1.46) === 0));
+});
+
+test('turning the sound on during a pause keeps the pause', () => {
   const p = player({ muted: true }); p.Music.suspend(); p.Music.toggle();
   assert.equal(p.ctx.state, 'suspended'); p.Music.resume(); assert.equal(p.ctx.state, 'running');
-  p.at(1); p.Music.toggle(); const n = p.sources.length; p.Music.impact(); p.Music.right(); assert.equal(p.sources.length, n);
+});
+
+const story = () => { const ctx = fakeContext(), page = runPage(renderHtml(SAMPLE, { locale: 'en' }).html, '', { AudioContext: function () { return ctx; } });
+  page.go(page.ids.indexOf('crew')); return { ctx, page, key: k => page.on.keydown({ key: k, preventDefault() {}, target: null }) }; };
+
+test('the button, a held finger and a hidden tab each stop the sound; it goes on when none of them does', () => {
+  const { ctx, page, key } = story(), stage = page.el('stage');
+  const hide = v => { page.document.hidden = v; page.on.visibilitychange(); };
+  assert.equal(ctx.state, 'running');
+  page.timers.length = 0; stage.on.pointerdown({ target: { closest: () => null }, clientX: 50 }); page.timers.at(-1)(); assert.equal(ctx.state, 'suspended');
+  key('p'); key('p'); assert.equal(ctx.state, 'suspended', 'still held');
+  hide(true); hide(false); assert.equal(ctx.state, 'suspended', 'still held');
+  stage.on.pointerup({}); assert.equal(ctx.state, 'running');
+  key('p'); hide(true); hide(false); assert.equal(ctx.state, 'suspended', 'still paused'); key('p'); assert.equal(ctx.state, 'running');
+  hide(true); key('p'); key('p'); assert.equal(ctx.state, 'suspended', 'still hidden');
+});
+
+test('time in a hidden tab does not count: the slide goes on where it was', () => {
+  const { page, key } = story(), at = page.idx;
+  let now = 0; const run = ms => { for (const end = now + ms; now < end;) page.frame(now += 16); };
+  run(1000); now += 60000; page.frame(now); run(5000); assert.equal(page.idx, at, 'back after a minute');
+  key('p'); run(60000); key('p'); run(1000); assert.equal(page.idx, at, 'a pause does not count either');
+  run(4000); assert.equal(page.idx, at + 1);
 });

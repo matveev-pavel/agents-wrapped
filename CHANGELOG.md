@@ -2,10 +2,10 @@
 
 ## 1.0.3
 
-- Sounds no longer pile up. Chords follow each other without a jump, an accent starts on the beat, and while it sounds the melody, bass and drums wait; the next slide or accent cuts the previous one off.
+- Sounds no longer pile up. Chords follow each other without a jump, an accent starts on the beat, and while it sounds the melody, bass and drums wait; the next slide or accent cuts the previous one off, reverb included.
 - Accents and the quiz sounds use notes that fit every chord of the loop. The click on every swipe is gone.
 - After the page was busy for a moment, the missed notes are skipped instead of sounding all at once.
-- Turning the sound on during a pause no longer starts the music before the story goes on.
+- The pause button, a held finger and a hidden tab each keep the music stopped until the last of them ends. Time in a hidden tab no longer counts, so the story does not jump ahead when you come back.
 
 ## 1.0.2
 
