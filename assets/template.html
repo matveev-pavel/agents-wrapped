@@ -392,128 +392,82 @@ function shapes(list) {
   }).join('')}</div>`;
 }
 
-/* ============================== music (all generated live, no samples) ==============================
-   Sounds take turns. Chords follow each other without a jump. An accent starts on the beat; the band (melody, bass and
-   drums) is gone by then and comes back when it is over. The next slide or accent cuts the previous one off. */
+/* ============================== music ==============================
+   One song (assets/soundtrack.json) follows the story. The intro opens it, the quiz waits in a quiet loop, and a slide with
+   a big number sends the song to the half bar of silence before its chorus, so that the chorus lands with the number.
+   The song changes place only on a beat, and slides that turn by themselves turn on a bar. */
 const Music = (() => {
-  let ctx, master, echo, verbIn, noise, timer, step = 0, nextT = 0, padBar = -1, energy = 0, level = 0, band = null, accent = null, quiet = 0;
-  let muted = MUTED_START, started = false, halted = false;
-  const BPM = 112, SPB = 60 / BPM / 4, VOL = 0.5;
-  const f = n => 440 * Math.pow(2, (n - 69) / 12);
-  const CH = [[53,57,60,64],[52,55,60,62],[50,53,57,60],[50,53,58,62]]; // Fmaj7, C(add9), Dm7, Bbmaj7
-  const BASS = [41,36,38,34];
-  function init() {
-    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
-    ctx = new AC();
-    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4;
-    master = ctx.createGain(); master.gain.value = 0; master.connect(comp); comp.connect(ctx.destination);
-    const len = Math.round(ctx.sampleRate * 1.6); echo = ctx.createBuffer(2, len, ctx.sampleRate);
-    for (let c = 0; c < 2; c++) { const d = echo.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random()*2-1) * Math.pow(1 - i/len, 3); }
-    verbIn = room(master);
-    noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const nd = noise.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random()*2-1;
-    return true;
+  const VOL = .8, FADE = .012;
+  let ctx, master, song, buffer, shift = 0, BEAT = 0, BAR = 0, muted = MUTED_START, started = false, halted = false, act = 'on';
+  let now = null, next = null; // what plays, and what takes over at next.at: { src, gain, at, from, loop: [start, end] }, in seconds
+  const bar = n => song.lead + n * BAR;
+  const story = () => [bar(song.bars.groove), bar(song.bars.end)], waiting = () => [song.quiz.from, song.quiz.from + song.quiz.bars * BAR];
+  // Decoded before the first tap, so that the music starts at once.
+  async function load() {
+    const AC = window.OfflineAudioContext || window.webkitOfflineAudioContext; song = readJson('wrapped-song'); if (!song || !AC) return;
+    BEAT = 60 / song.bpm; BAR = 4 * BEAT;
+    const bytes = Uint8Array.from(atob(song.mp3), c => c.charCodeAt(0)).buffer; song.mp3 = null;
+    const b = await new Promise((ok, no) => { const p = new AC(2, 1, 44100).decodeAudioData(bytes, ok, no); if (p) p.then(ok, no); });
+    // some decoders leave up to 50 ms of silence in front; the first sound tells how much
+    const x = b.getChannelData(0); let i = 0; while (i < x.length && Math.abs(x[i]) < .02) i++;
+    shift = i / b.sampleRate - song.firstSound; buffer = b;
   }
-  const gain = to => { const g = ctx.createGain(); g.connect(to); return g; };
-  // a reverb that ends in `to`: returns its input
-  function room(to) { const g = gain(to), conv = ctx.createConvolver(); g.gain.value = .26; conv.buffer = echo; conv.connect(g); return conv; }
-  // The band and each accent play into a bus with a reverb of its own, so a bus that fades takes its tail along.
-  // Its volume is a line of points: a new glide starts from where the last one has got to, so the volume never jumps.
-  const newBus = () => { const dry = gain(master); return { dry, wet: room(dry), line: [{ t: 0, v: 1 }] }; };
-  function volume(bus, t) {
-    const i = bus.line.findIndex(p => p.t > t), b = bus.line[i], a = bus.line[(i < 0 ? bus.line.length : i) - 1];
-    return i < 0 ? a.v : a.v + (b.v - a.v) * (t - a.t) / (b.t - a.t);
+  const ready = new Promise(done => { // the song stands after this script, so that the page shows before it has come
+    const go = () => load().catch(() => {}).then(done); if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go, { once: true }); else go(); });
+
+  const last = () => next || now;
+  const place = (p, t) => { const x = p.from + t - p.at, [a, b] = p.loop; return x < b ? x : a + (x - a) % (b - a); };
+  // seconds from the moment t to the next beat or bar; loops are whole bars, so they need no care here
+  const toNext = (p, t, unit) => { const x = (p.from + t - p.at - p.loop[0]) % unit; return x > 0 ? unit - x : -x; };
+  function part(at, from, loop) {
+    const src = ctx.createBufferSource(), gain = ctx.createGain(); src.buffer = buffer; src.loop = true; src.loopStart = loop[0] + shift; src.loopEnd = loop[1] + shift;
+    gain.gain.setValueAtTime(0, at - FADE); gain.gain.linearRampToValueAtTime(1, at); src.connect(gain); gain.connect(master);
+    src.start(at - FADE, Math.max(0, from - FADE + shift)); return { src, gain, at, from, loop };
   }
-  // to `v` between the moments `t` and `end`; what was planned after `t` is dropped
-  function glide(bus, t, end, v) {
-    const now = ctx.currentTime, g = bus.dry.gain, here = { t: now, v: volume(bus, now) }; t = Math.max(t, now); end = Math.max(end, t + .002); // the clock may run on during a call
-    bus.line = [here, ...bus.line.filter(p => p.t > now && p.t < t), { t, v: volume(bus, t) }, { t: end, v }];
-    g.cancelScheduledValues(now); g.setValueAtTime(here.v, now); bus.line.forEach(p => { if (p.t > now) g.linearRampToValueAtTime(p.v, p.t); });
+  function settle() { if (next && ctx.currentTime >= next.at - FADE) { now.src.stop(next.at); now = next; next = null; } }
+  // to another place of the song on the next beat; a change that was planned but has not come yet is dropped
+  function go(from, loop) {
+    if (next) { next.src.stop(); next.gain.disconnect(); now.gain.gain.cancelScheduledValues(ctx.currentTime); }
+    const t = ctx.currentTime + .06, at = t + toNext(now, t, BEAT);
+    next = part(at, from, loop); now.gain.gain.setValueAtTime(1, at - FADE); now.gain.gain.linearRampToValueAtTime(0, at);
   }
-  const out = (g, bus, wet) => { g.connect(bus.dry); if (wet) g.connect(bus.wet); };
-  // a note whose moment has passed is dropped: it would sound at once, on top of the next one
-  const run = (src, bus, t, end) => { if (ctx.currentTime > t + .02) return false; src.start(t); src.stop(end); if (bus.src) { bus.src.push(src); bus.end = Math.max(bus.end, end); } return true; };
-  const env = (g, t, a, peak, dec) => { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + dec); };
-  const osc = (type, n) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f(n); return o; };
-  const filter = (type, freq) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = freq; return b; };
-  function hiss(t, a, dec, peak, type, freq, wet) { const s = ctx.createBufferSource(), b = filter(type, freq), g = ctx.createGain(); s.buffer = noise; env(g, t, .002, peak, dec); s.connect(b); b.connect(g); out(g, a, wet); run(s, a, t, t + dec + .05); }
-  const clap = (t, a) => hiss(t, a, .16, .35, 'bandpass', 1600, true);
-  const hat = (t, a, v = 1) => hiss(t, a, .045, .12*v, 'highpass', 7500);
-  function kick(t, a, long = 0) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(40, t + .13 + long*.2); env(g, t, .003, .9, .32 + long); o.connect(g); out(g, a); run(o, a, t, t + .4 + long); }
-  function bass(t, a, n, dur) { const o = osc('sawtooth', n), lp = filter('lowpass', 1300), g = ctx.createGain(); lp.frequency.setValueAtTime(1300,t); lp.frequency.exponentialRampToValueAtTime(380,t+dur); env(g, t, .006, .2, dur); o.connect(lp); lp.connect(g); out(g, a); run(o, a, t, t + dur + .05); }
-  function pad(t, a, notes, dur, cut) { const lp = filter('lowpass', cut), g = ctx.createGain(); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.06,t+Math.min(.18,dur/2)); g.gain.setValueAtTime(.06,t+dur); g.gain.linearRampToValueAtTime(0,t+dur+.18); lp.connect(g); out(g, a, true);
-    const whole = notes.map(n => [-7, 7].map(dc => { const o = osc('sawtooth', n); o.detune.value=dc; o.connect(lp); return run(o, a, t, t + dur + .2); })).flat().every(Boolean);
-    if (!whole) g.disconnect(); return whole; } // a chord sounds whole or not at all: the next step tries again
-  function pluck(t, a, n, v = 1) { const o = osc('triangle', n), lp = filter('lowpass', 4200), g = ctx.createGain(); lp.frequency.setValueAtTime(4200,t); lp.frequency.exponentialRampToValueAtTime(700,t+.25); env(g, t, .004, .11*v, .26); o.connect(lp); lp.connect(g); out(g, a, true); run(o, a, t, t + .3); }
-  function bell(t, a, n, v) { [1, 2.01, 3.98].forEach((m, i) => { const o = osc('sine', n), g = ctx.createGain(); o.frequency.value = f(n)*m; env(g, t, .004, (.07/(i+1))*v, 1/(i+1)); o.connect(g); out(g, a, true); run(o, a, t, t + .05 + 1/(i+1)); }); }
-  function schedule(s, t) {
-    const i = s % 16, bar = Math.floor(s/16); if (i % 4 === 0) level = energy; // a new slide changes the band on the beat
-    if (level <= 0) return;
-    if (bar !== padBar && pad(t, { dry: master, wet: verbIn }, CH[bar % 4], (16 - i)*SPB, 500 + level*650)) padBar = bar;
-    if (accent && s >= accent.from) { if (s < accent.to) return; if (band === accent.band) { band.dry.disconnect(); band = null; } } // the accent has the floor
-    if (t >= quiet) beat(s, t); // or an accent that was cut off is still fading
-  }
-  function beat(s, t) {
-    if (!band) band = newBus();
-    const i = s % 16, bar = Math.floor(s/16) % 4, E = level, B = band;
-    if (i % 2 === 0) pluck(t, B, CH[bar][(i/2) % 4] + 12, E >= 3 ? .9 : .55);
-    if (E >= 2 && (i === 0 || i === 8 || (E >= 3 && (i === 4 || i === 12)))) kick(t, B);
-    if (E >= 3 && (i === 4 || i === 12)) clap(t, B);
-    if (E >= 2 && i % 4 === 2) hat(t, B);
-    if (E >= 4 && i % 2 === 1) hat(t, B, .45);
-    if (E >= 2 && [0,3,6,8,11,14].includes(i)) bass(t, B, BASS[bar], SPB*1.7);
-  }
-  // steps missed while the page was busy are skipped: played late, they would all sound at once
-  function catchUp() { const late = Math.ceil((ctx.currentTime - nextT) / SPB); if (late > 0) { step += late; nextT += late*SPB; } }
-  function tick() { if (!ctx) return; while (catchUp(), nextT < ctx.currentTime + .14) { schedule(step, nextT); nextT += SPB; step++; } }
-  const DUCK = .03, CUT = .05, TAIL = .15; // seconds to fade: the band before an accent, an accent cut off, an accent that ends by itself
-  function cut() {
-    const a = accent; accent = null; if (!a) return; const t = ctx.currentTime;
-    if (t < a.start) { // it never sounds, and the band plays on, with the steps that were already left out for it
-      a.src.forEach(s => s.stop(t)); a.dry.disconnect(); glide(a.band, t, t + .02, 1);
-      for (let s = a.from; s < step; s++) { const at = nextT - (step - s)*SPB; if (at > t) beat(s, at); }
-      return;
-    }
-    if (band === a.band) band = null;
-    const end = () => { a.dry.disconnect(); a.band.dry.disconnect(); };
-    if (halted || t >= a.back) return end(); // on pause the clock stands still: a fade would be heard when the story goes on
-    quiet = Math.min(t + CUT, a.back); // never past the moment the band is back
-    glide(a, t, quiet, 0); a.src.forEach(s => s.stop(quiet)); setTimeout(end, 200);
-  }
-  // on the next eighth note that is not scheduled yet, once the previous accent is gone
-  function play(voices) {
-    cut(); if (!ctx || muted) return; catchUp();
-    let from = step + step % 2, t = nextT + (from - step)*SPB; while (t < ctx.currentTime + CUT) { from += 2; t += 2*SPB; }
-    const a = { ...newBus(), src: [], end: 0 }; voices(t, a); if (!a.src.length) return a.dry.disconnect(); // too late for all of it
-    const steps = Math.ceil((a.end - t) / SPB / 2) * 2, back = t + steps*SPB; // the band is back when the accent and its reverb are gone
-    if (!band) band = newBus();
-    Object.assign(a, { from, start: t, to: from + steps, back, band });
-    glide(band, t - DUCK, t, 0); glide(a, back - TAIL, back, 0); accent = a;
-  }
+  const ACTS = {
+    intro() { if (place(last(), ctx.currentTime) > bar(4)) go(bar(0), story()); },
+    on() { if (last().loop[0] === song.quiz.from) go(bar(song.bars.groove), story()); },
+    quiz() { if (last().loop[0] !== song.quiz.from) go(song.quiz.from, waiting()); },
+    answer() { go(bar(song.bars.chorus) - 7 * BEAT, story()); }, // the build: the next slide comes in 2.4 s, its number a second later
+    drop() { // unless the chorus is about to come anyway
+      const p = last(), chorus = bar(song.bars.chorus), wait = chorus - place(p, ctx.currentTime);
+      if (p.loop[0] === song.quiz.from || wait < .4 || wait > 2.4) go(chorus - 2 * BEAT, story()); },
+  };
   return {
     get on() { return started && !muted; },
-    get muted() { return muted; },
-    start() {
-      if (!started) { if (!init()) return; started = true; nextT = ctx.currentTime + .08; timer = setInterval(tick, 25); }
+    async start() {
+      if (!started) {
+        const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+        ctx = new AC(); master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination); started = true;
+      }
       if (halted) ctx.suspend(); else ctx.resume(); // turning the sound on does not end a pause
-      this.applyVol();
+      this.applyVol(); await ready;
+      if (!now && buffer) { now = part(ctx.currentTime + .05, bar(0), story()); this.act(act); }
     },
-    applyVol() { if (!ctx) return; const t = ctx.currentTime; master.gain.cancelScheduledValues(t); const to = muted ? 0 : VOL;
-      if (halted) master.gain.setValueAtTime(to, t); // on pause its clock stands still: a fade would be heard when the story goes on
-      else { master.gain.setValueAtTime(master.gain.value, t); master.gain.linearRampToValueAtTime(to, t + .4); } },
+    applyVol() {
+      if (!ctx) return; const t = ctx.currentTime, g = master.gain, to = muted ? 0 : VOL; g.cancelScheduledValues(t);
+      if (halted) g.setValueAtTime(to, t); // on pause the clock stands still: a fade would be heard when the story goes on
+      else { g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(to, t + .3); }
+    },
     toggle() { muted = !muted; if (muted) this.applyVol(); else this.start(); return muted; },
-    suspend() { halted = true; if (!ctx) return; ctx.suspend(); if (muted) this.applyVol(); }, resume() { halted = false; ctx && started && ctx.resume(); },
-    setEnergy(e) { energy = e; },
-    cut,
-    // C, D and G belong to or color every chord above, so an accent fits wherever it lands
-    impact() { play((t, a) => { kick(t, a, .4); hiss(t, a, .8, .2, 'highpass', 2500, true); [72,79,84].forEach((n, i) => bell(t + i*SPB/2, a, n, .9)); }); },
-    right() { play((t, a) => [72,74,79,84].forEach((n, i) => bell(t + i*SPB, a, n, .7))); },
-    wrong() { play((t, a) => [60,55].forEach((n, i) => pluck(t + i*SPB*2, a, n))); },
+    suspend() { halted = true; if (!ctx) return; ctx.suspend(); if (muted) this.applyVol(); }, resume() { halted = false; if (ctx) ctx.resume(); },
+    // what the story does now: a key of ACTS
+    act(name) { act = name; if (now) { settle(); ACTS[name](); } },
+    // the length of a slide in ms, moved by up to half a bar so that it ends on a bar
+    fit(ms) { if (!now || !ms) return ms; const d = toNext(last(), ctx.currentTime + ms / 1000, BAR); return ms + 1000 * (d > BAR / 2 ? d - BAR : d); },
   };
 })();
 
 /* ============================== slides ============================== */
 const S = [];
-const add = (o) => S.push(Object.assign({ dur: 7500, energy: 2 }, o));
+const add = (o) => S.push(Object.assign({ dur: 7500, music: 'on' }, o)); // music: a key of ACTS above
 const topModel = (D.models || [])[0];
 const CH = D.chat || null;
 const sessionUnit = n => T.codeSessions === 0 && CH ? t('unit.chat', { n }) : CH ? t('unit.sessionsAndChats') : t('unit.session', { n });
@@ -527,7 +481,7 @@ const CTA = (() => { const c = D.cta; if (!c || typeof c.label !== 'string' || !
     return { label: c.label.trim(), link: `href="${esc(u.href)}"${away ? ' target="_blank" rel="noopener"' : ''}` }; } catch { return null; } })();
 
 // 1. Cover
-add({ id: 'cover', theme: 'cream', dur: 0, energy: 0, html: () => {
+add({ id: 'cover', theme: 'cream', dur: 0, html: () => {
   const top = t('cover.titleTop'), bottom = t('cover.titleBottom');
   return `
   ${shapes([{k:'circle',x:66,y:-4,w:44,c:'#6C4BFF',t:12},{k:'flower',x:-24,y:68,min:firstName && vlen(firstName) > 14 ? 126 : 114,w:78,c:P.cream.ac,t:18,dy:-3}])}
@@ -542,7 +496,7 @@ add({ id: 'cover', theme: 'cream', dur: 0, energy: 0, html: () => {
 // 2. First prompt (not in private mode: the text is not in the data)
 if (D.firstPrompt && D.firstPrompt.text) {
   const fp = D.firstPrompt;
-  add({ id: 'first', theme: 'ink', dur: 8000, energy: 1, html: () => `
+  add({ id: 'first', theme: 'ink', dur: 8000, music: 'intro', html: () => `
     ${shapes([{k:'half',x:-8,y:68,w:64,c:'#E2653A',t:15}])}
     <div class="content">
       <div class="h1 a" style="--d:.1s">${th(D.coverage?.partial ? 'first.titlePartial' : 'first.title', { date: dateLong(fp.date) })}</div>
@@ -553,7 +507,7 @@ if (D.firstPrompt && D.firstPrompt.text) {
 }
 
 // 3. Days: twelve little wall calendars
-add({ id: 'days', theme: 'lime', dur: 8500, energy: 2, html: () => {
+add({ id: 'days', theme: 'lime', dur: 8500, html: () => {
   const vals = Object.values(D.heat || {}).sort((a, b) => a - b); const q = p => vals[Math.floor(p * (vals.length - 1))] || 1;
   const q1 = q(.25), q2 = q(.5), q3 = q(.8);
   const col = v => !v ? 'rgba(22,20,18,.09)' : v <= q1 ? 'rgba(108,75,255,.35)' : v <= q2 ? 'rgba(108,75,255,.62)' : v <= q3 ? '#6C4BFF' : '#161412';
@@ -577,7 +531,7 @@ add({ id: 'days', theme: 'lime', dur: 8500, energy: 2, html: () => {
   let opts = [actual, nice(actual * 0.38), nice(actual * 2.6)];
   if (new Set(opts).size < 3) opts = [actual, actual + 7, Math.max(1, Math.round(actual / 3))];
   opts = opts.map(v => ({ v, right: v === actual })).sort(() => Math.random() - .5);
-  add({ id: 'quiz', theme: 'violet', dur: 0, energy: 2, quiz: true, html: () => `
+  add({ id: 'quiz', theme: 'violet', dur: 0, music: 'quiz', quiz: true, html: () => `
     <div class="content">
       <div class="h1 a" style="--d:.1s">${th(useHours ? 'quiz.hours' : 'quiz.prompts')}</div>
       <div class="art mt3">${shapes([{k:'star',w:34,c:'#C8F43A',t:22,r:90,dx:0,dy:0}])}</div>
@@ -588,11 +542,11 @@ add({ id: 'days', theme: 'lime', dur: 8500, energy: 2, html: () => {
       e.stopPropagation(); if (el.dataset.done) return; el.dataset.done = 1; const ok = b.dataset.right === 'true';
       el.querySelectorAll('.opt').forEach(x => { if (x.dataset.right === 'true') { x.classList.add('right'); x.querySelector('.mark').textContent = '✓'; } else x.classList.add('wrong'); });
       el.querySelector('#quizMsg').textContent = t(ok ? 'quiz.right' : 'quiz.wrong');
-      ok ? Music.right() : Music.wrong(); Player.resumeAfter(2400); }; }); delete el.dataset.done; el.querySelector('#quizMsg').textContent = ''; } });
+      Music.act('answer'); Player.resumeAfter(2400); }; }); delete el.dataset.done; el.querySelector('#quizMsg').textContent = ''; } });
 }
 
 // 5. Hours reveal
-add({ id: 'hours', theme: 'pink', dur: 8000, energy: 3, cue: 'impact', html: () => `
+add({ id: 'hours', theme: 'pink', dur: 8000, music: 'drop', html: () => `
   ${shapes([{k:'circle',x:30,y:26,w:100,c:'#FF9ECB',t:16}])}
   <div class="content">
     <div class="spacer"></div>
@@ -627,7 +581,7 @@ function addCrewSlides() {
   const top = crew[0];
 
   const maxH = top.hours || 1;
-  add({ id: 'crew', theme: 'cream', dur: 9500, energy: 3, html: () => `
+  add({ id: 'crew', theme: 'cream', dur: 9500, html: () => `
     <div class="content">
       <div class="h1 a" style="--d:.1s">${th('crew.title', { n: crew.length, agent: oneLine(top.product) })}</div>
       ${meters(crew.slice(0, 6).map((a, i) => ({ label: a.product, value: hShort(a.hours), part: (a.hours || 0) / maxH, color: i ? '#161412' : agentColor(a) })), 'rgba(22,20,18,.1)')}
@@ -640,7 +594,7 @@ function addCrewSlides() {
   const monthSum = months.map((ms, m) => D.monthly?.[`${YEAR}-${String(m + 1).padStart(2, '0')}`]?.hours ?? (D.monthly ? 0 : ms.reduce((s, x) => s + x.h, 0)));
   const maxM = Math.max(1, ...monthSum);
   const peakM = monthSum.indexOf(Math.max(...monthSum));
-  add({ id: 'timeline', theme: 'night', dur: 10000, energy: 3, html: () => `
+  add({ id: 'timeline', theme: 'night', dur: 10000, html: () => `
     <div class="content">
       <div class="h1 a" style="--d:.1s">${th('timeline.busiest', { month: monthLong(peakM), hours: hTxt(monthSum[peakM]) }, { month: s => `<span style="color:#FF7AB8">${s}</span>` })}</div>
       <div class="tlwrap mt3">
@@ -654,7 +608,7 @@ function addCrewSlides() {
   if (WHERE.filter(w => (w.share || 0) >= 0.005).length >= 2) {
     const ws = [...WHERE].sort((a, b) => (b.share || 0) - (a.share || 0)); const maxS = ws[0].share || 1;
     const wLabel = w => w.via === 'direct' ? t('where.direct') : (w.label || launcherLabel(w.via));
-    add({ id: 'where', theme: 'sky', dur: 9000, energy: 3, html: () => `
+    add({ id: 'where', theme: 'sky', dur: 9000, html: () => `
       <div class="content">
         <div class="h1 a" style="--d:.1s">${th('where.title')}</div>
         ${meters(ws.slice(0, 6).map(w => ({ label: wLabel(w), value: pct(w.share || 0), part: (w.share || 0) / maxS, color: launcherColor(w.via) })), 'rgba(22,20,18,.12)')}
@@ -670,7 +624,7 @@ function addCrewSlides() {
     const tiles = [{ n: h, label: t('unit.hour', { n: h }) }];
     for (const k of STAT_ORDER) if ((stats[k] || 0) > 0 && tiles.length < 4) tiles.push({ n: stats[k], label: t('launcher.stat.' + k, { n: stats[k] }) });
     if (tiles.length < 4 && (L.prompts || 0) > 0) tiles.push({ n: L.prompts, label: t('unit.prompt', { n: L.prompts }) });
-    add({ id: 'launcher-' + L.id, theme: li % 2 ? 'forest' : 'violet', dur: 9000, energy: 4, cue: li ? undefined : 'impact', html: () => `
+    add({ id: 'launcher-' + L.id, theme: li % 2 ? 'forest' : 'violet', dur: 9000, music: li ? 'on' : 'drop', html: () => `
       <div class="content">
         <div class="h1 a" style="--d:.1s;font-size:${bigSize(label, 17)}cqw">${esc(label)}</div>
         ${L.firstDay ? `<div class="h3 a mt2" style="--d:.4s">${L.shareSince ? th('launcher.since', { date: dateLong(L.firstDay), share: pct(L.shareSince) }) : th('launcher.sinceDate', { date: dateLong(L.firstDay) })}</div>` : ''}
@@ -683,7 +637,7 @@ function addCrewSlides() {
   const big = crew.filter(a => (a.hours || 0) >= 20).slice(0, 5);
   big.forEach((a, i) => {
     const h = Math.round(a.hours || 0), dark = { bg: '#161412', fg: '#FFF6EA' }, light = { bg: '#FFF6EA', fg: '#161412' };
-    add({ id: 'agent-' + a.id, theme: THEMES[i % THEMES.length], dur: 8000, energy: 3, html: () => `
+    add({ id: 'agent-' + a.id, theme: THEMES[i % THEMES.length], dur: 8000, html: () => `
       <div class="content">
         <div class="h1 a" style="--d:.1s;font-size:${bigSize(a.product, 17)}cqw">${esc(a.product)}</div>
         ${a.firstDay && a.lastDay ? `<div class="h3 a mt2" style="--d:.4s">${esc(dateRange(a.firstDay, a.lastDay))}</div>` : ''}
@@ -694,7 +648,7 @@ function addCrewSlides() {
 
   // the rest in one slide
   const rest = crew.filter(a => !big.includes(a)).slice(0, 6);
-  if (rest.length) add({ id: 'crew-rest', theme: 'sun', dur: 7000, energy: 2, html: () => `
+  if (rest.length) add({ id: 'crew-rest', theme: 'sun', dur: 7000, html: () => `
     <div class="content">
       <div class="h1 a" style="--d:.1s">${th('crew.restTitle')}</div>
       ${meters(rest.map(a => ({ label: a.product, value: hTxt(a.hours || 0), part: (a.hours || 0) / Math.max(1, rest[0].hours || 0), color: '#161412' })), 'rgba(22,20,18,.12)')}
@@ -708,7 +662,7 @@ addCrewSlides();
   const nBooks = Math.max(1, Math.min(36, Math.round(novels)));
   const bookColors = ['#161412','#E2653A','#6C4BFF','#FFF6EA','#FF7AB8','#C8F43A','#0F3B2D'];
   const words = (T.claudeWords || 0) >= 10000 ? t('words.compact', { v: short(T.claudeWords) }) : t('count.word', { n: T.claudeWords || 0 });
-  add({ id: 'words', theme: 'sky', dur: 8500, energy: 3, html: () => `
+  add({ id: 'words', theme: 'sky', dur: 8500, html: () => `
     <div class="content">
       <div class="big a" style="--d:.1s;font-size:${bigSize(fmt(T.prompts), 30)}cqw" data-count="${T.prompts || 0}">0</div>
       <div class="h1 a mt1" style="--d:.2s">${th('unit.prompt', { n: T.prompts || 0 })}</div>
@@ -727,7 +681,7 @@ if (topModel) {
   const by = D.modelsBy || (D.models.some(m => m.msgs > 0) ? 'replies' : D.models.some(m => m.tokens > 0) ? 'tokens' : null);
   // one word per line; a version stays with its word when the name is long: "Gemini 3 / Pro / Preview"
   const words = topModel.name.split(' '), nameLines = words.length < 3 ? words : topModel.name.replace(/ (?=[\d.]+( |$))/g, '\u00a0').split(' ');
-  add({ id: 'model', theme: 'sun', dur: 9000, energy: 4, cue: 'impact', html: () => `
+  add({ id: 'model', theme: 'sun', dur: 9000, music: 'drop', html: () => `
     ${shapes([{k:'star',x:46,y:4,w:66,c:'#FFFFFF',t:26,r:120,o:.55}])}
     <div class="content">
       <div class="h2 a" style="--d:.1s">${th('model.title')}</div>
@@ -740,7 +694,7 @@ if (topModel) {
 // 8. Top projects (names are hidden in private mode: "Project 1", "Project 2"…)
 if ((D.projects || []).length > 1) {
   const pr = D.projects.slice(0, 5), maxP = Math.max(1, ...pr.map(p => p.hours || 0));
-  add({ id: 'projects', theme: 'cream', dur: 8500, energy: 3, html: () => `
+  add({ id: 'projects', theme: 'cream', dur: 8500, html: () => `
     <div class="content">
       <div class="h1 a" style="--d:.1s">${th('projects.title')}</div>
       ${meters(pr.map((p, i) => ({ label: nameOf(p, i), value: hShort(p.hours), part: (p.hours || 0) / maxP, color: i ? '#161412' : '#E2653A' })), 'rgba(22,20,18,.1)')}
@@ -749,7 +703,7 @@ if ((D.projects || []).length > 1) {
 
 // 8b. The chat app (only with a chat export)
 if (CH && CH.conversations) {
-  add({ id: 'chat', theme: 'cream', dur: 9000, energy: 3, html: () => `
+  add({ id: 'chat', theme: 'cream', dur: 9000, html: () => `
     <div class="content">
       <div class="h1 a" style="--d:.1s">${th('chat.title')}</div>
       ${tileGrid([{ n: CH.conversations, label: t('unit.chat', { n: CH.conversations }), bg: '#161412', fg: '#FFF6EA' }, { n: CH.messages || 0, label: t('chat.messages', { n: CH.messages || 0 }), bg: '#E2653A', fg: '#161412' },
@@ -762,7 +716,7 @@ if (CH && CH.conversations) {
 {
   const list = (SKILLS.length ? SKILLS : SLASH).slice(0, 5);
   if (list.length) {
-    add({ id: 'skills', theme: 'forest', dur: 8500, energy: 3, html: () => `
+    add({ id: 'skills', theme: 'forest', dur: 8500, html: () => `
       <div class="content">
         <div class="h1 a" style="--d:.1s">${th(SKILLS.length ? 'skills.titleSkills' : 'skills.titleCommands')}</div>
         ${meters(list.map((s, i) => ({ label: '/' + s.name, dir: 'ltr', value: fmt(s.count), part: s.count / Math.max(1, list[0].count), color: i ? '#A3F0C4' : '#FFC53D' })), 'rgba(255,255,255,.12)')}
@@ -773,7 +727,7 @@ if (CH && CH.conversations) {
 // 10. Tools
 if ((D.tools || []).length) {
   const tl = D.tools.slice(0, 6); const max = tl[0].count || 1;
-  add({ id: 'tools', theme: 'ink', dur: 8000, energy: 3, html: () => `
+  add({ id: 'tools', theme: 'ink', dur: 8000, html: () => `
     <div class="content">
       <div class="h1 a" style="--d:.1s">${th('tools.title')}</div>
       ${meters(tl.map((x, i) => ({ label: toolLabel(x.name), value: short(x.count), part: x.count / max, color: i ? '#F3EEE3' : '#C8F43A' })), 'rgba(255,255,255,.1)')}
@@ -799,7 +753,7 @@ if ((D.useCases || []).length) {
       if (best) circles.push({ ...best, u, i }); else ok = false; });
     if (ok) break; }
   const top0 = Math.min(...circles.map(c => c.y - c.r)), bottom = Math.max(...circles.map(c => c.y + c.r));
-  add({ id: 'usecases', theme: 'pink', dur: 8500, energy: 3, html: () => `
+  add({ id: 'usecases', theme: 'pink', dur: 8500, html: () => `
     <div class="content">
       <div class="h1 a" style="--d:.1s">${th('usecases.title')}</div>
       <div class="spacer"></div>
@@ -811,7 +765,7 @@ if ((D.useCases || []).length) {
 // 12. Languages
 if ((D.langs || []).length) {
   const L = D.langs.slice(0, 6); const lc = ['#E2653A','#6C4BFF','#161412','#FF7AB8','#0F3B2D','#FFC53D'];
-  add({ id: 'langs', theme: 'sky', dur: 7000, energy: 2, html: () => `
+  add({ id: 'langs', theme: 'sky', dur: 7000, html: () => `
     <div class="content">
       <div class="h1 a" style="--d:.1s">${th('langs.title')}</div>
       <div class="a mt3" style="--d:.5s;display:flex;height:22cqw;border-radius:4.5cqw;overflow:hidden">${L.map((l, i) => `<div style="flex:${l.share};background:${lc[i]}"></div>`).join('')}</div>
@@ -826,7 +780,7 @@ if ((D.langs || []).length) {
   const labelKey = D.clock?.labelKey && resolve('clock.label.' + D.clock.labelKey) ? D.clock.labelKey : 'afternoon';
   const bars = H.map((v, h) => { const a = (h / 24) * Math.PI * 2 - Math.PI / 2; const r0 = 20, r1 = 20 + (v / mx) * 22;
     return `<line x1="${50 + r0*Math.cos(a)}" y1="${50 + r0*Math.sin(a)}" x2="${50 + r1*Math.cos(a)}" y2="${50 + r1*Math.sin(a)}" stroke="${h === ph ? '#FF7AB8' : '#F3EEE3'}" stroke-width="3.4" stroke-linecap="round" class="pop" style="--d:${(.6 + h*.04).toFixed(2)}s;transform-origin:50px 50px"/>`; }).join('');
-  add({ id: 'clock', theme: 'night', dur: 8000, energy: 2, html: () => `
+  add({ id: 'clock', theme: 'night', dur: 8000, html: () => `
     <div class="content">
       <div class="h1 a" style="--d:.1s">${th('clock.label.' + labelKey)}</div>
       <div class="spacer"></div>
@@ -845,7 +799,7 @@ if (D.biggestDay) {
   const b = D.biggestDay, lsMinutes = Math.round(D.longestSession?.minutes || 0);
   const lsTxt = lsMinutes >= 30 ? duration(lsMinutes) : null;
   const bh = Math.round(b.hours || 0);
-  add({ id: 'bigday', theme: 'orange', dur: 8500, energy: 3, html: () => `
+  add({ id: 'bigday', theme: 'orange', dur: 8500, html: () => `
     <div class="content">
       <div class="h1 a" style="--d:.1s">${th('bigday.title', { date: dateLong(b.date) })}</div>
       ${tileGrid([{ n: b.prompts || 0, label: t('unit.prompt', { n: b.prompts || 0 }), bg: '#161412', fg: '#FFF6EA' }, { n: b.sessions || 0, label: sessionUnit(b.sessions || 0), bg: '#FFF6EA', fg: '#161412' },
@@ -862,7 +816,7 @@ if (D.biggestDay) {
   const lead = all.slice(0, 3), extra = all.slice(3).sort((a, b) => (b.v > 999 ? 0 : b.v) - (a.v > 999 ? 0 : a.v));
   const tiles = lead.concat(extra).slice(0, 6);
   const tc = [['#161412','#C8F43A'],['#FFF6EA','#161412'],['#E2653A','#161412'],['#FF7AB8','#161412'],['#161412','#FFF6EA'],['#55C6F5','#161412']];
-  if (tiles.length >= 2) add({ id: 'receipts', theme: 'violet', dur: 9000, energy: 3, html: () => `
+  if (tiles.length >= 2) add({ id: 'receipts', theme: 'violet', dur: 9000, html: () => `
     <div class="content">
       <div class="h1 a" style="--d:.1s">${th('receipts.title')}</div>
       ${tileGrid(tiles.map((x, i) => ({ n: x.v, label: t('receipts.' + x.k, { n: x.v }), bg: tc[i][0], fg: tc[i][1] })))}
@@ -873,7 +827,7 @@ if (D.biggestDay) {
 const unpriced = D.unpriced || (T.unpricedTokens ? { tokens: T.unpricedTokens, models: [] } : null);
 const tokensTxt = n => (n || 0) >= 10000 ? t('value.tokensCompact', { v: short(n) }) : t('count.token', { n: n || 0 });
 if ((D.value?.usd || 0) > 0) {
-  add({ id: 'value', theme: 'ink', dur: 9000, energy: 4, cue: 'impact', html: () => `
+  add({ id: 'value', theme: 'ink', dur: 9000, music: 'drop', html: () => `
     <div class="content">
       <div class="h1 a" style="--d:.1s">${th('value.title')}</div>
       <div class="big a mt3" style="--d:.5s;color:#FFC53D;font-size:${Math.min(28, 128 / Math.max(1, vlen(usd(D.value.usd))))}cqw" data-count="${D.value.usd}" data-fmt="usd">${esc(usd(0))}</div>
@@ -886,7 +840,7 @@ if ((D.value?.usd || 0) > 0) {
 // 16b. Where the money went (all-agents carousel)
 if (LINEUP.length > 1 && (D.value?.usd || 0) > 0) {
   const byUsd = [...LINEUP].filter(a => (a.usd || 0) >= 1).sort((a, b) => b.usd - a.usd).slice(0, 6); const maxU = byUsd[0]?.usd || 1;
-  if (byUsd.length > 1) add({ id: 'value-split', theme: 'ink', dur: 8000, energy: 3, html: () => `
+  if (byUsd.length > 1) add({ id: 'value-split', theme: 'ink', dur: 8000, html: () => `
     <div class="content">
       <div class="h1 a" style="--d:.1s">${th('valueSplit.title')}</div>
       ${meters(byUsd.map(a => ({ label: a.product, value: usd(a.usd), part: a.usd / maxU, color: agentColor(a) })), 'rgba(255,255,255,.1)')}
@@ -897,7 +851,7 @@ if (LINEUP.length > 1 && (D.value?.usd || 0) > 0) {
 const TOP_PRODUCT = ALL ? 'Claude Code' : PRODUCT;
 if (D.value?.topPct != null) {
   const tp = D.value.topPct; const lit = Math.max(1, Math.round(tp * 10));
-  add({ id: 'toppct', theme: 'violet', dur: 9000, energy: 4, html: () => `
+  add({ id: 'toppct', theme: 'violet', dur: 9000, html: () => `
     <div class="content">
       <div class="big pop" style="--d:.2s;color:#C8F43A;white-space:nowrap;font-size:${bigSize(t('toppct.big', { pct: percent(tp) }), 40)}cqw">${th('toppct.big', { pct: percent(tp) })}</div>
       <div class="h2 a mt2" style="--d:.6s">${th('toppct.of', { product: TOP_PRODUCT })}</div>
@@ -912,7 +866,7 @@ if (D.value?.topPct != null) {
 {
   const p = personality;
   const c1 = p.colors?.[0] || '#6C4BFF', c2 = p.colors?.[1] || '#FF7AB8';
-  add({ id: 'persona', theme: 'ink', dur: 11000, energy: 4, cue: 'impact', bg: c1, html: () => `
+  add({ id: 'persona', theme: 'ink', dur: 11000, music: 'drop', bg: c1, html: () => `
     <div class="aura"><i style="width:90cqw;height:90cqw;left:-20cqw;top:-10cqw;background:${c1}"></i><i style="width:80cqw;height:80cqw;right:-25cqw;top:40cqh;background:${c2};animation-delay:-3s"></i><i style="width:60cqw;height:60cqw;left:10cqw;bottom:-20cqw;background:#161412;opacity:.6;animation-delay:-6s"></i></div>
     <div class="scrim"></div>
     <div class="content" style="color:#fff">
@@ -926,7 +880,7 @@ if (D.value?.topPct != null) {
 // 19. Summary share card
 const coverageStart = !ALL && D.coverage?.partial && (D.coverage.codeFirstDay || D.coverage.firstDay);
 const partialAgents = (D.coverage?.agents || []).filter(a => a && a.partial).map(a => a.product || a.id);
-add({ id: 'summary', theme: 'ink', dur: 0, energy: 1, html: () => `
+add({ id: 'summary', theme: 'ink', dur: 0, html: () => `
   <div class="content">
     <img class="cardimg pop" style="--d:.1s" id="cardImg" alt="${th('summary.cardAlt')}">
     <div class="swatches" id="swatches"></div>
@@ -1024,7 +978,7 @@ const Card = (() => {
 /* ============================== player ============================== */
 const Player = (() => {
   const stage = $('#stage'), host = $('#slides'), barsEl = $('#bars');
-  let idx = 0, last = 0, elapsed = 0, wait = 0, paused = false, raf = 0, holdTimer = 0, held = false, started = false;
+  let idx = 0, len = 0, last = 0, elapsed = 0, wait = 0, paused = false, raf = 0, holdTimer = 0, held = false, started = false;
   host.innerHTML = S.map((s, i) => `<section class="slide" data-i="${i}" inert style="background:${P[s.theme].bg};color:${P[s.theme].fg}">${s.html()}</section>`).join('');
   barsEl.innerHTML = S.map(() => '<div class="bar"><i></i></div>').join('');
   const slides = [...host.children], fills = [...barsEl.querySelectorAll('i')];
@@ -1052,7 +1006,7 @@ const Player = (() => {
     elapsed = 0; wait = 0;
     if (s.enter) s.enter(el);
     countUp(el); fillBars(el);
-    if (started) { Music.setEnergy(s.energy); s.cue === 'impact' ? Music.impact() : Music.cut(); }
+    if (started) Music.act(s.music); fit();
     $('#chrome').style.visibility = barsEl.style.visibility = idx === 0 ? 'hidden' : 'visible';
     announce({ id: s.id, index: idx, total: S.length });
   }
@@ -1069,15 +1023,17 @@ const Player = (() => {
     if (s.quiz) { if (wait > 0 && (wait -= dt) <= 0) next(); return; }
     if (!s.dur) return;
     elapsed += dt;
-    fills[idx].style.width = Math.min(100, elapsed / s.dur * 100) + '%';
-    if (elapsed >= s.dur) next();
+    fills[idx].style.width = Math.min(100, elapsed / len * 100) + '%';
+    if (elapsed >= len) next();
   }
   function next() { if (idx < S.length - 1) { show(idx + 1); } }
   function prev() { show(idx - 1 < 1 && started ? 1 : idx - 1); }
   // the button, a held finger and a hidden tab each stop the story; it goes on when none of them does
   function sync() { stage.classList.toggle('paused', paused || held); paused || held || document.hidden ? Music.suspend() : Music.resume(); }
   function setPaused(p) { paused = p; $('#btnPause').setAttribute('aria-label', t(p ? 'ui.resume' : 'ui.pause')); $('#icoPause').innerHTML = p ? '<path d="M7 4v16l13-8z"/>' : '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>'; sync(); }
-  function begin() { if (started) return; started = true; if (!MUTED_START) Music.start(); updateSound(); show(1); }
+  // the shown slide ends on a bar of the song; asked again when the song starts, which may be a moment after the slide
+  function fit() { const s = S[idx]; len = s.dur && elapsed + Music.fit(s.dur - elapsed); }
+  function begin() { if (started) return; started = true; if (!MUTED_START) Music.start().then(fit); updateSound(); show(1); }
   function updateSound() { $('#icoSound').style.opacity = Music.on ? 1 : .4; $('#btnSound').setAttribute('aria-label', t(Music.on ? 'ui.soundOff' : 'ui.soundOn')); }
 
   // input: tap the near third = back (left, or right in RTL), rest = next, press and hold = pause. Buttons keep their own clicks.
@@ -1120,8 +1076,9 @@ const Player = (() => {
   raf = requestAnimationFrame(loop);
   return { go: i => { if (!started) begin(); show(i); }, resumeAfter: ms => { wait = ms; }, get idx() { return idx; }, count: S.length };
 })();
-// for automated checks: window.wrapped.go(i), .ids, .card(i)
-window.wrapped = { go: i => Player.go(i), get idx() { return Player.idx; }, ids: S.map(s => s.id), card: (i) => Card.select(i) };
+// for automated checks: window.wrapped.go(i), .ids, .card(i), .music(act)
+window.wrapped = { go: i => Player.go(i), get idx() { return Player.idx; }, ids: S.map(s => s.id), card: (i) => Card.select(i), music: name => Music.act(name) };
 </script>
+<script id="wrapped-song" type="application/json">/*__WRAPPED_SONG__*/null</script>
 </body>
 </html>

@@ -59,5 +59,6 @@ Controls: tap right/left, hold to pause; arrows, space, `p`, `m` on desktop. `?m
 - `scripts/wrapped.mjs` — entry point: options, runs launchers then collectors, merges, writes JSON + HTML.
 - `scripts/collectors/*.mjs` — one reader per agent; `scripts/launchers/*.mjs` — one per launcher. Contract and tests: `CONTRACT.md`.
 - `scripts/lib/` — aggregation (`agg`, `build`, `via`), paths per OS, read-only IO and SQLite, prices, i18n, rendering.
-- `assets/template.html` — the story player, music and share card; data and translation are inlined, so the page is one file.
+- `assets/template.html` — the story player and share card; data, translation and music are inlined, so the page is one file (about 1.6 MB).
+- `assets/soundtrack.json` — the song, where its parts are, and its license (not MIT).
 - `locales/*.json` — UI strings. `data/prices.json` — API list prices with the date they were checked.

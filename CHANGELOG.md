@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0
+
+- A real soundtrack instead of generated notes: "Stylish Funk Smooth Party" by MiroMaxMusic (Pixabay Content License, see README).
+- The song follows the story. The intro opens it, the quiz waits in a quiet part, an answer starts the build, and on the slides with a big number (hours, the first launcher, the top model, the value, the personality) the chorus lands with the number.
+- Slides turn on a bar of the song.
+- The page is now about 1.6 MB instead of 0.1 MB; the music stands at its end, so the first slide shows before it has loaded.
+
 ## 1.0.3
 
 - Sounds no longer pile up. Chords follow each other without a jump, an accent starts on the beat, and while it sounds the melody, bass and drums wait; the next slide or accent cuts the previous one off, reverb included.

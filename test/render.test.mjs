@@ -41,7 +41,7 @@ for (const lang of ['en', 'ru', 'ja', 'ar']) {
     assert.equal(loc.lang, lang); assert.equal(loc.fallback, false);
     const { html } = renderHtml(SAMPLE, { locale: loc });
     assert.match(html, new RegExp(`<html lang="${lang}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}">`));
-    assert.ok(!/AIS/.test(html), 'no AIS in the page');
+    assert.ok(!/AIS/.test(html.replace(/"mp3": *"[^"]+"/, '')), 'no AIS in the page (the encoded song may spell anything)');
     for (const search of ['', '?demo=1']) {
       const page = runPage(html, search);
       assert.equal(page.lang, lang); assert.equal(page.dir, lang === 'ar' ? 'rtl' : 'ltr');

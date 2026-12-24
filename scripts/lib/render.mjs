@@ -12,6 +12,7 @@ import { ARCHETYPES, CLOCK_LABELS, TRAIT_LABELS } from './build.mjs';
 import { LEGACY_CATEGORY_KEYS } from './common.mjs';
 
 const TEMPLATE = path.join(ROOT, 'assets', 'template.html');
+const SONG = path.join(ROOT, 'assets', 'soundtrack.json'); // the music, its cues and its license; it is part of the page
 const invert = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [v, k]));
 
 // Old JSON (written before locales: English names instead of keys, D.bbInfo instead of D.where/D.launchers) → new shape.
@@ -74,7 +75,7 @@ export function renderHtml(data, { locale } = {}) {
   const html = tpl
     .replace('<html lang="en" dir="ltr">', `<html lang="${lang.replace(/[^A-Za-z0-9-]/g, '')}" dir="${isRtl(lang) ? 'rtl' : 'ltr'}">`)
     // one pass over the template: text inside the inserted data can never be taken for the other marker
-    .replace(/\/\*__WRAPPED_(DATA|LOCALE)__\*\/null/g, (_, k) => k === 'DATA' ? json(d) : json(payload));
+    .replace(/\/\*__WRAPPED_(DATA|LOCALE|SONG)__\*\/null/g, (_, k) => k === 'DATA' ? json(d) : k === 'LOCALE' ? json(payload) : fs.readFileSync(SONG, 'utf8').trim());
   return { html, lang, fallback: !!loc.fallback };
 }
 

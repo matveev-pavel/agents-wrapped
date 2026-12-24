@@ -3,9 +3,9 @@ import vm from 'node:vm';
 
 // Runs the page script against a fake DOM and returns the slide ids, the slides' HTML, the slide events and a way to
 // draw the share card (its texts are recorded).
-export function runPage(html, search = '', { readyState = 'complete', url = 'https://matveev.ai/wrapped/demo/', calm = false, AudioContext } = {}) {
+export function runPage(html, search = '', { readyState = 'complete', url = 'https://matveev.ai/wrapped/demo/', calm = false, AudioContext, OfflineAudioContext, song = null } = {}) {
   const block = id => html.match(new RegExp(`<script id="${id}" type="application/json">([\\s\\S]*?)</script>`))[1];
-  const code = html.slice(html.indexOf('<script>\n"use strict";') + '<script>'.length, html.lastIndexOf('</script>'));
+  const from = html.indexOf('<script>\n"use strict";') + '<script>'.length, code = html.slice(from, html.indexOf('</script>', from));
   const els = new Map();
   const mk = (id) => {
     const e = {
@@ -21,6 +21,7 @@ export function runPage(html, search = '', { readyState = 'complete', url = 'htt
   const byId = id => { if (!els.has(id)) els.set(id, mk(id)); return els.get(id); };
   byId('wrapped-data').textContent = block('wrapped-data');
   byId('wrapped-locale').textContent = block('wrapped-locale');
+  byId('wrapped-song').textContent = song ? JSON.stringify(song) : 'null'; // decoding 1 MB in every test would be slow
   const documentElement = { lang: '', dir: '', style: { setProperty() {} } };
   const cardTexts = [], events = [], ready = [], docOn = {}; let frame = null;
   const canvas = () => {
@@ -39,7 +40,7 @@ export function runPage(html, search = '', { readyState = 'complete', url = 'htt
   const ctx = {
     document, location: { search, protocol: new URL(url).protocol, hostname: new URL(url).hostname }, URL: FakeURL, URLSearchParams, CustomEvent, dispatchEvent: e => events.push(e), Intl, Math, Date, JSON, Promise, Object, Array, String, Number, Set, Map, RegExp,
     getComputedStyle: () => ({ getPropertyValue: () => '', animationDelay: '0s' }),
-    requestAnimationFrame: fn => { if (fn.name === 'loop') frame = fn; return 0; }, performance: { now: () => 0 }, setTimeout: fn => { timers.push(fn); return 0; }, AudioContext, Element: class {}, setInterval: () => 0, clearInterval() {}, clearTimeout() {},
+    requestAnimationFrame: fn => { if (fn.name === 'loop') frame = fn; return 0; }, performance: { now: () => 0 }, setTimeout: fn => { timers.push(fn); return 0; }, AudioContext, OfflineAudioContext, atob, Uint8Array, Element: class {}, setInterval: () => 0, clearInterval() {}, clearTimeout() {},
     navigator: {}, console, matchMedia: q => ({ matches: calm && /reduced-motion/.test(q) }),
   };
   ctx.window = ctx;
@@ -48,5 +49,5 @@ export function runPage(html, search = '', { readyState = 'complete', url = 'htt
   const plain = s => s.replace(/\u00a0/g, ' ');
   const card = async () => { cardTexts.length = 0; await ctx.wrapped.card(0); return cardTexts.map(plain); };
   return { ids: ctx.wrapped.ids, sections: byId('slides').children, slides: plain(byId('slides').innerHTML), rawSlides: byId('slides').innerHTML, title: document.title, lang: documentElement.lang, dir: documentElement.dir,
-    go: i => ctx.wrapped.go(i), card, events, el: byId, document, on: docOn, timers, frame: now => frame(now), get idx() { return ctx.wrapped.idx; }, domReady: () => ready.forEach(fn => fn()) };
+    go: i => ctx.wrapped.go(i), act: name => ctx.wrapped.music(name), card, events, el: byId, document, on: docOn, timers, frame: now => frame(now), get idx() { return ctx.wrapped.idx; }, domReady: () => ready.forEach(fn => fn()) };
 }

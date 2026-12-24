@@ -1,6 +1,6 @@
 # Agents Wrapped
 
-Your year with AI coding agents, told like Spotify Wrapped. One skill reads the history every agent already keeps on your computer — Claude Code, Codex, Gemini CLI, Cursor, Copilot, OpenCode and 15+ more — and turns it into one story: hours, agents, where the work happened, top models, skills and tools, the biggest day and a personality type, with its own music and a share card at the end. In any language.
+Your year with AI coding agents, told like Spotify Wrapped. One skill reads the history every agent already keeps on your computer — Claude Code, Codex, Gemini CLI, Cursor, Copilot, OpenCode and 15+ more — and turns it into one story: hours, agents, where the work happened, top models, skills and tools, the biggest day and a personality type, with music and a share card at the end. In any language.
 
 **Page and demo:** [demo on sample data](https://matveev.ai/wrapped/demo/en/) · [matveev.ai/wrapped](https://matveev.ai/wrapped) (the page is in Russian)
 
@@ -61,6 +61,10 @@ Every collector and launcher also has a fixture test that runs on macOS, Linux a
 
 English and Russian are built in. For any other language the agent running the skill translates `locales/en.json` into `~/agents-wrapped/locales/<code>.json`, checks it with `node scripts/wrapped.mjs --check-locale <code>`, and builds the page. A pull request with that file makes the language built in for everyone.
 
+## Music
+
+The soundtrack is "[Stylish Funk Smooth Party](https://pixabay.com/music/funk-stylish-funk-smooth-party-no-copyright-620664/)" by MiroMaxMusic, under the [Pixabay Content License](https://pixabay.com/service/license-summary/): free to use as a part of this page, no credit needed. It is cut and arranged to follow the slides (`assets/soundtrack.json`) and is **not** covered by the MIT license: don't take it out and pass it on as a track. To use another song, replace that file.
+
 ## Privacy
 
 Everything runs on your computer. The scripts read agent history files and never write to them, never use the network, and never upload anything. The page loads its fonts from Google Fonts when you open it.
@@ -81,8 +85,8 @@ Each agent is one file in `scripts/collectors/`, each launcher one file in `scri
 
 ## Credits
 
-Based on [claude-wrapped](https://github.com/nateherkai/claude-wrapped) by Nate Herk (MIT): the story, the music and the share card started there. Where many tools keep their data was cross-checked against [tokscale](https://github.com/junhoyeo/tokscale) (MIT). Not affiliated with Anthropic, OpenAI, Google, Spotify or any tool listed here.
+Based on [claude-wrapped](https://github.com/nateherkai/claude-wrapped) by Nate Herk (MIT): the story and the share card started there. Where many tools keep their data was cross-checked against [tokscale](https://github.com/junhoyeo/tokscale) (MIT). Not affiliated with Anthropic, OpenAI, Google, Spotify or any tool listed here.
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE). The music has a license of its own, see [Music](#music).
