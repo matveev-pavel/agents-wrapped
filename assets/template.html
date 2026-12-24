@@ -392,9 +392,12 @@ function shapes(list) {
   }).join('')}</div>`;
 }
 
-/* ============================== music (all generated live, no samples) ============================== */
+/* ============================== music (all generated live, no samples) ==============================
+   Sounds take turns. Chords follow each other without a jump; an accent starts on the beat, and while it sounds the
+   melody, bass and drums wait; the next slide or accent cuts the previous one off. */
 const Music = (() => {
-  let ctx, master, comp, verbIn, delayIn, noise, timer, step = 0, nextT = 0, energy = 0, muted = MUTED_START, started = false;
+  let ctx, master, verbIn, noise, timer, step = 0, nextT = 0, padBar = -1, energy = 0, level = 0, accent = null;
+  let muted = MUTED_START, started = false, halted = false;
   const BPM = 112, SPB = 60 / BPM / 4, VOL = 0.5;
   const f = n => 440 * Math.pow(2, (n - 69) / 12);
   const CH = [[53,57,60,64],[52,55,60,62],[50,53,57,60],[50,53,58,62]]; // Fmaj7, C(add9), Dm7, Bbmaj7
@@ -402,55 +405,73 @@ const Music = (() => {
   function init() {
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
     ctx = new AC();
-    comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4;
+    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4;
     master = ctx.createGain(); master.gain.value = 0; master.connect(comp); comp.connect(ctx.destination);
-    const conv = ctx.createConvolver(); const len = ctx.sampleRate * 2.6; const ib = ctx.createBuffer(2, len, ctx.sampleRate);
+    const conv = ctx.createConvolver(); const len = Math.round(ctx.sampleRate * 1.6); const ib = ctx.createBuffer(2, len, ctx.sampleRate);
     for (let c = 0; c < 2; c++) { const d = ib.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random()*2-1) * Math.pow(1 - i/len, 3); }
-    conv.buffer = ib; verbIn = ctx.createGain(); const vg = ctx.createGain(); vg.gain.value = .32; verbIn.connect(conv); conv.connect(vg); vg.connect(master);
-    const dl = ctx.createDelay(1); dl.delayTime.value = SPB * 3; const fb = ctx.createGain(); fb.gain.value = .3; const dg = ctx.createGain(); dg.gain.value = .22;
-    delayIn = ctx.createGain(); delayIn.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(dg); dg.connect(master);
+    conv.buffer = ib; verbIn = ctx.createGain(); const vg = ctx.createGain(); vg.gain.value = .26; verbIn.connect(conv); conv.connect(vg); vg.connect(master);
     noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const nd = noise.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random()*2-1;
     return true;
   }
+  // a voice plays into the music, or into an accent, which can be cut off as a whole
+  const out = (g, a, wet) => { g.connect(a ? a.dry : master); if (wet) g.connect(a ? a.wet : verbIn); };
+  const run = (src, a, t, end) => { src.start(t); src.stop(end); if (a) { a.src.push(src); a.end = Math.max(a.end, end); } };
   const env = (g, t, a, peak, dec) => { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + dec); };
-  function noiseSrc(t, dur) { const s = ctx.createBufferSource(); s.buffer = noise; s.start(t, Math.random()); s.stop(t + dur); return s; }
-  function kick(t, v = 1, long = 0) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(40, t + .13 + long*.2); env(g, t, .003, .9*v, .32 + long); o.connect(g); g.connect(master); o.start(t); o.stop(t + .5 + long); }
-  function clap(t) { const s = noiseSrc(t, .3), bp = ctx.createBiquadFilter(), g = ctx.createGain(); bp.type='bandpass'; bp.frequency.value=1600; bp.Q.value=.9; env(g, t, .002, .35, .16); s.connect(bp); bp.connect(g); g.connect(master); g.connect(verbIn); }
-  function hat(t, v = 1) { const s = noiseSrc(t, .1), hp = ctx.createBiquadFilter(), g = ctx.createGain(); hp.type='highpass'; hp.frequency.value=7500; env(g, t, .001, .12*v, .045); s.connect(hp); hp.connect(g); g.connect(master); }
-  function bass(t, n, dur) { const o = ctx.createOscillator(), lp = ctx.createBiquadFilter(), g = ctx.createGain(); o.type='sawtooth'; o.frequency.value=f(n); lp.type='lowpass'; lp.frequency.setValueAtTime(1300,t); lp.frequency.exponentialRampToValueAtTime(380,t+dur); env(g, t, .006, .2, dur); o.connect(lp); lp.connect(g); g.connect(master); o.start(t); o.stop(t+dur+.05); }
-  function pad(t, notes, dur, cut) { const lp = ctx.createBiquadFilter(), g = ctx.createGain(); lp.type='lowpass'; lp.frequency.value=cut; g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(.06,t+.7); g.gain.setValueAtTime(.06,t+dur-.3); g.gain.exponentialRampToValueAtTime(0.0001,t+dur+.6); lp.connect(g); g.connect(master); g.connect(verbIn);
-    notes.forEach(n => [-7, 7].forEach(dc => { const o = ctx.createOscillator(); o.type='sawtooth'; o.frequency.value=f(n); o.detune.value=dc; o.connect(lp); o.start(t); o.stop(t+dur+.7); })); }
-  function pluck(t, n, v = 1) { const o = ctx.createOscillator(), lp = ctx.createBiquadFilter(), g = ctx.createGain(); o.type='triangle'; o.frequency.value=f(n); lp.type='lowpass'; lp.frequency.setValueAtTime(4200,t); lp.frequency.exponentialRampToValueAtTime(700,t+.25); env(g, t, .004, .11*v, .26); o.connect(lp); lp.connect(g); g.connect(master); g.connect(delayIn); o.start(t); o.stop(t+.35); }
-  function bell(t, n, v = 1) { [1, 2.01, 3.98].forEach((m, i) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = f(n)*m; env(g, t, .004, (.07/(i+1))*v, 1.4/(i+1)); o.connect(g); g.connect(master); g.connect(verbIn); o.start(t); o.stop(t+1.6); }); }
+  const osc = (type, n) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f(n); return o; };
+  const filter = (type, freq) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = freq; return b; };
+  function hiss(t, dec, peak, type, freq, wet, a) { const s = ctx.createBufferSource(), b = filter(type, freq), g = ctx.createGain(); s.buffer = noise; env(g, t, .002, peak, dec); s.connect(b); b.connect(g); out(g, a, wet); run(s, a, t, t + dec + .05); }
+  const clap = t => hiss(t, .16, .35, 'bandpass', 1600, true);
+  const hat = (t, v = 1) => hiss(t, .045, .12*v, 'highpass', 7500);
+  function kick(t, a, long = 0) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(40, t + .13 + long*.2); env(g, t, .003, .9, .32 + long); o.connect(g); out(g, a); run(o, a, t, t + .4 + long); }
+  function bass(t, n, dur) { const o = osc('sawtooth', n), lp = filter('lowpass', 1300), g = ctx.createGain(); lp.frequency.setValueAtTime(1300,t); lp.frequency.exponentialRampToValueAtTime(380,t+dur); env(g, t, .006, .2, dur); o.connect(lp); lp.connect(g); out(g); run(o, null, t, t + dur + .05); }
+  function pad(t, notes, dur, cut) { const lp = filter('lowpass', cut), g = ctx.createGain(); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.06,t+Math.min(.18,dur/2)); g.gain.setValueAtTime(.06,t+dur); g.gain.linearRampToValueAtTime(0,t+dur+.18); lp.connect(g); out(g, null, true);
+    notes.forEach(n => [-7, 7].forEach(dc => { const o = osc('sawtooth', n); o.detune.value=dc; o.connect(lp); run(o, null, t, t + dur + .2); })); }
+  function pluck(t, n, v = 1, a) { const o = osc('triangle', n), lp = filter('lowpass', 4200), g = ctx.createGain(); lp.frequency.setValueAtTime(4200,t); lp.frequency.exponentialRampToValueAtTime(700,t+.25); env(g, t, .004, .11*v, .26); o.connect(lp); lp.connect(g); out(g, a, true); run(o, a, t, t + .3); }
+  function bell(t, n, v, a) { [1, 2.01, 3.98].forEach((m, i) => { const o = osc('sine', n), g = ctx.createGain(); o.frequency.value = f(n)*m; env(g, t, .004, (.07/(i+1))*v, 1/(i+1)); o.connect(g); out(g, a, true); run(o, a, t, t + .05 + 1/(i+1)); }); }
   function schedule(s, t) {
-    const bar = Math.floor(s/16) % 4, i = s % 16, E = energy;
+    const i = s % 16, bar = Math.floor(s/16); if (i % 4 === 0) level = energy; // a new slide changes the band on the beat
+    const E = level, ch = CH[bar % 4];
     if (E <= 0) return;
-    if (i === 0) pad(t, CH[bar], 16*SPB, 500 + E*650);
-    if (i % 2 === 0) { const ch = CH[bar]; pluck(t, ch[(i/2) % ch.length] + 12, E >= 3 ? .9 : .55); }
-    if (E >= 2 && (i === 0 || i === 8 || (E >= 3 && (i === 4 || i === 12)))) kick(t);
-    if (E >= 3 && (i === 4 || i === 12)) clap(t);
+    if (bar !== padBar) { padBar = bar; pad(t, ch, (16 - i)*SPB, 500 + E*650); }
     if (E >= 2 && i % 4 === 2) hat(t);
     if (E >= 4 && i % 2 === 1) hat(t, .45);
-    if (E >= 2 && [0,3,6,8,11,14].includes(i)) bass(t, BASS[bar], SPB*1.7);
+    if (accent && s >= accent.from && s < accent.to) return;
+    if (i % 2 === 0) pluck(t, ch[(i/2) % ch.length] + 12, E >= 3 ? .9 : .55);
+    if (E >= 2 && (i === 0 || i === 8 || (E >= 3 && (i === 4 || i === 12)))) kick(t);
+    if (E >= 3 && (i === 4 || i === 12)) clap(t);
+    if (E >= 2 && [0,3,6,8,11,14].includes(i)) bass(t, BASS[bar % 4], SPB*1.7);
   }
-  function tick() { if (!ctx) return; while (nextT < ctx.currentTime + .14) { schedule(step, nextT); nextT += SPB; step++; } }
+  // steps missed while the page was busy are skipped: played late, they would all sound at once
+  function catchUp() { const late = Math.ceil((ctx.currentTime - nextT) / SPB); if (late > 0) { step += late; nextT += late*SPB; } }
+  function tick() { if (!ctx) return; catchUp(); while (nextT < ctx.currentTime + .14) { schedule(step, nextT); nextT += SPB; step++; } }
+  function cut() {
+    const a = accent, t = ctx?.currentTime; accent = null; if (!a || t >= a.end) return;
+    [a.dry, a.wet].forEach(g => { g.gain.setValueAtTime(1, t); g.gain.linearRampToValueAtTime(0, t + .08); });
+    a.src.forEach(s => { try { s.stop(t + .09); } catch {} });
+  }
+  // from the next eighth note that is not scheduled yet, for `steps` steps
+  function play(steps, voices) {
+    if (!ctx || muted) return; cut(); catchUp();
+    const from = step + step % 2, dry = ctx.createGain(), wet = ctx.createGain(); dry.connect(master); wet.connect(verbIn);
+    accent = { from, to: from + steps, dry, wet, src: [], end: 0 }; voices(nextT + (from - step)*SPB, accent);
+  }
   return {
     get on() { return started && !muted; },
     get muted() { return muted; },
     start() {
       if (!started) { if (!init()) return; started = true; nextT = ctx.currentTime + .08; timer = setInterval(tick, 25); }
-      ctx.resume(); this.applyVol();
+      if (halted) ctx.suspend(); else ctx.resume(); // turning the sound on does not end a pause
+      this.applyVol();
     },
     applyVol() { if (!ctx) return; const t = ctx.currentTime; master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t); master.gain.linearRampToValueAtTime(muted ? 0 : VOL, t + .4); },
     toggle() { muted = !muted; if (muted) this.applyVol(); else this.start(); return muted; },
-    suspend() { ctx && ctx.suspend(); }, resume() { ctx && started && ctx.resume(); },
+    suspend() { halted = true; ctx && ctx.suspend(); }, resume() { halted = false; ctx && started && ctx.resume(); },
     setEnergy(e) { energy = e; },
-    riser(dur) { if (!ctx) return; const t = ctx.currentTime + .02; const s = noiseSrc(t, dur), bp = ctx.createBiquadFilter(), g = ctx.createGain(); bp.type='bandpass'; bp.Q.value=3; bp.frequency.setValueAtTime(300,t); bp.frequency.exponentialRampToValueAtTime(6000,t+dur); g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(.22,t+dur); g.gain.linearRampToValueAtTime(0,t+dur+.05); s.connect(bp); bp.connect(g); g.connect(master);
-      for (let k = 0; k < dur / .25; k++) { const tt = t + dur - (k * k * .02 + k * .05); if (tt > t) hat(tt, .6); } },
-    impact() { if (!ctx) return; const t = ctx.currentTime + .02; kick(t, 1.3, .8); const s = noiseSrc(t, 2), hp = ctx.createBiquadFilter(), g = ctx.createGain(); hp.type='highpass'; hp.frequency.value=2500; env(g, t, .002, .22, 1.6); s.connect(hp); hp.connect(g); g.connect(master); g.connect(verbIn);
-      [65,69,72,77].forEach((n, i) => bell(t + i*.07, n, .9)); step = Math.ceil(step/16)*16; nextT = Math.max(nextT, t + .05); },
-    sparkle() { if (!ctx) return; const t = ctx.currentTime + .02; [72,76,79,84].forEach((n,i) => bell(t + i*.09, n, .7)); },
-    tap() { if (!ctx || muted) return; const t = ctx.currentTime; const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = 1800; env(g, t, .001, .03, .03); o.connect(g); g.connect(master); o.start(t); o.stop(t + .06); },
+    cut,
+    // C, D and G belong to or color every chord above, so an accent fits wherever it lands
+    impact() { play(8, (t, a) => { kick(t, a, .4); hiss(t, .8, .2, 'highpass', 2500, true, a); [72,79,84].forEach((n, i) => bell(t + i*SPB/2, n, .9, a)); }); },
+    right() { play(8, (t, a) => [72,74,79,84].forEach((n, i) => bell(t + i*SPB, n, .7, a))); },
+    wrong() { play(4, (t, a) => [60,55].forEach((n, i) => pluck(t + i*SPB*2, n, 1, a))); },
   };
 })();
 
@@ -531,7 +552,7 @@ add({ id: 'days', theme: 'lime', dur: 8500, energy: 2, html: () => {
       e.stopPropagation(); if (el.dataset.done) return; el.dataset.done = 1; const ok = b.dataset.right === 'true';
       el.querySelectorAll('.opt').forEach(x => { if (x.dataset.right === 'true') { x.classList.add('right'); x.querySelector('.mark').textContent = '✓'; } else x.classList.add('wrong'); });
       el.querySelector('#quizMsg').textContent = t(ok ? 'quiz.right' : 'quiz.wrong');
-      ok ? Music.sparkle() : Music.tap(); Player.resumeAfter(2400); }; }); delete el.dataset.done; el.querySelector('#quizMsg').textContent = ''; } });
+      ok ? Music.right() : Music.wrong(); Player.resumeAfter(2400); }; }); delete el.dataset.done; el.querySelector('#quizMsg').textContent = ''; } });
 }
 
 // 5. Hours reveal
@@ -954,7 +975,7 @@ const Card = (() => {
     mount(el) {
       const sw = el.querySelector('#swatches');
       sw.innerHTML = THEMES.map((z, i) => `<button style="background:${z.bg}" class="${i === theme ? 'on' : ''}" data-i="${i}" aria-label="${th('ui.themeAria', { theme: t('card.theme.' + z.key) })}"></button>`).join('');
-      sw.querySelectorAll('button').forEach(b => b.onclick = e => { e.stopPropagation(); theme = +b.dataset.i; sw.querySelectorAll('button').forEach(z => z.classList.toggle('on', z === b)); render(el); Music.tap(); });
+      sw.querySelectorAll('button').forEach(b => b.onclick = e => { e.stopPropagation(); theme = +b.dataset.i; sw.querySelectorAll('button').forEach(z => z.classList.toggle('on', z === b)); render(el); });
       el.querySelector('#saveBtn').onclick = e => { e.stopPropagation(); if (!blob) return; const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fileName; a.click(); };
       el.querySelector('#shareBtn').onclick = async e => { e.stopPropagation(); if (!blob) return; const file = new File([blob], fileName, { type: 'image/png' });
         if (navigator.canShare && navigator.canShare({ files: [file] })) { try { const title = ct('shareTitle', { withBrand: withBrand() }); await navigator.share({ files: [file], title, text: title }); } catch {} }
@@ -995,7 +1016,7 @@ const Player = (() => {
     elapsed = 0; t0 = performance.now(); waitUntil = 0;
     if (s.enter) s.enter(el);
     countUp(el); fillBars(el);
-    if (started) { Music.setEnergy(s.energy); if (s.cue === 'riser') Music.riser(s.dur / 1000 - .2); if (s.cue === 'impact') Music.impact(); }
+    if (started) { Music.setEnergy(s.energy); s.cue === 'impact' ? Music.impact() : Music.cut(); }
     $('#chrome').style.visibility = barsEl.style.visibility = idx === 0 ? 'hidden' : 'visible';
     announce({ id: s.id, index: idx, total: S.length });
   }
@@ -1034,7 +1055,7 @@ const Player = (() => {
     if (!downAt) return; const d = downAt; downAt = null;
     if (release()) return;
     const r = stage.getBoundingClientRect(); const back = RTL ? r.right - d.x < r.width * .3 : d.x - r.left < r.width * .3;
-    Music.tap(); back ? prev() : next();
+    back ? prev() : next();
   });
   stage.addEventListener('pointerleave', () => { clearTimeout(holdTimer); downAt = null; release(); });
   $('#navPrev').onclick = () => started && prev(); $('#navNext').onclick = () => started ? next() : begin();

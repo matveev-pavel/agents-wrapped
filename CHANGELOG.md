@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.3
+
+- Sounds no longer pile up. Chords follow each other without a jump, an accent starts on the beat, and while it sounds the melody, bass and drums wait; the next slide or accent cuts the previous one off.
+- Accents and the quiz sounds use notes that fit every chord of the loop. The click on every swipe is gone.
+- After the page was busy for a moment, the missed notes are skipped instead of sounding all at once.
+- Turning the sound on during a pause no longer starts the music before the story goes on.
+
 ## 1.0.2
 
 - One fact per slide. The small captions above titles, side remarks under numbers, the running title and the four teaser slides are gone; the story is shorter (29 slides instead of 33 on the sample data).
