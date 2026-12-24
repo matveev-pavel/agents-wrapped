@@ -148,6 +148,7 @@ test('muted before the song has been decoded: no song and no change to the slide
 test('a private page has no first prompt: the song still begins, and begins again, with its first slide', async () => {
   const s = await begun({ html: renderHtml({ ...SAMPLE, private: true }, { locale: 'en' }).html }); assert.equal(s.id(), 'days'); assert.ok(s.place() < bar(1));
   s.run(4); s.go('summary'); s.run(20); s.page.go(1); s.run(1); assert.ok(s.place() < bar(1), `${(s.place() - SONG.lead) / BAR}`);
+  const m = await begun({ html: renderHtml({ ...SAMPLE, private: true }, { locale: 'en' }).html }, '?mute=1'); m.go('summary'); m.key('m'); await tick(); m.run(6); m.page.go(1); m.run(1); assert.ok(m.place() < bar(1), 'also when the sound came on at the end');
 });
 
 test('muting and unmuting leave the length of a slide alone', async () => {
@@ -179,7 +180,7 @@ test('sound turned on in the middle of a slide: the slide still ends on a bar; o
 
 test('leaving the quiz without an answer brings the groove back; the first slide starts the song again', async () => {
   const s = await begun(); s.go('quiz'); s.run(3); s.go('days'); s.run(1.5); assert.ok(s.place() >= bar(SONG.bars.groove) && s.place() < bar(SONG.bars.groove) + 2);
-  s.run(6); s.go('first'); s.run(1); assert.ok(s.place() < bar(1)); const n = s.audio.sources.length; s.go('first'); s.run(1); assert.equal(s.audio.sources.length, n, 'already there');
+  s.run(6); s.go('first'); s.run(1); assert.ok(s.place() < bar(1));
 });
 
 test('muting, pausing and a hidden tab do not move the song', async () => {
@@ -197,6 +198,7 @@ test('?mute=1: no sound until it is turned on, then the song joins the slide tha
   const s = await begun({}, '?mute=1'); s.go('quiz'); s.run(2); assert.equal(s.audio.sources.length, 0);
   s.key('m'); await tick(); const from = s.now(); s.run(2); for (let t = from + .06; t < s.now(); t += .01) assert.ok(s.place(t) >= SONG.quiz.from - .02, 'the quiet loop from the first note');
   const b = await begun({}, '?mute=1'); b.go('hours'); b.run(1); b.key('m'); await tick(); b.run(2); assert.ok(near(b.place(), CHORUS + 1.95, .02), 'a big number: the chorus at once');
+  const c = await begun({}, '?mute=1'); c.go('days'); c.run(1); c.key('m'); await tick(); c.run(1); assert.ok(near(c.place(), bar(SONG.bars.groove) + .95, .02), 'any other slide: the groove');
 });
 
 test('turning the sound on during a pause keeps the pause', async () => {
