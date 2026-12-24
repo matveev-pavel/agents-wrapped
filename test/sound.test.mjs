@@ -103,7 +103,9 @@ test('a big number brings the chorus in one to two and a half seconds, on a beat
 
 test('the song only moves from beat to beat, with one short crossfade, and never plays twice', async () => {
   const s = await begun(); let seed = 5; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, ids = s.page.ids.filter(x => x !== 'cover');
-  for (let i = 0; i < 120; i++) { if (rnd() < .2) s.page.act('answer'); else s.go(ids[Math.floor(rnd() * ids.length)]); s.run(rnd() < .5 ? rnd() * .1 : rnd() * 3); }
+  let paused = false; const flip = () => { s.key('p'); paused = !paused; };
+  for (let i = 0; i < 160; i++) { if (rnd() < .2) s.page.act('answer'); else s.go(ids[Math.floor(rnd() * ids.length)]); if (rnd() < .3) flip(); if (rnd() < .1) s.key('m'); s.run(rnd() < .5 ? rnd() * .1 : rnd() * 3); }
+  if (paused) flip(); s.run(1);
   const end = s.now(); let old = null;
   for (let t = .2; t < end; t += .003) {
     const h = s.audio.heard(t); assert.ok(h.length >= 1, `silence at ${t.toFixed(3)}`); assert.ok(h.length === 1 || h.length === 2 && h.reduce((a, x) => a + x.v, 0) < 1.05, `two parts at ${t.toFixed(3)}`);
@@ -113,9 +115,31 @@ test('the song only moves from beat to beat, with one short crossfade, and never
 
 test('the slide after an answer turns on a bar, one bar before the chorus', async () => {
   for (const wait of [1, 1.3, 1.77, 2.6]) {
-    const s = await begun(); s.go('quiz'); s.run(wait); s.page.act('answer'); s.page.resumeAfter(2400); const t = s.now(); while (s.id() === 'quiz') s.run(.01);
+    const s = await begun(); s.go('quiz'); s.run(wait); s.page.act('answer'); s.page.answered(); const t = s.now(); while (s.id() === 'quiz') s.run(.01);
     assert.ok(s.now() - t > 1.3 && s.now() - t < 3.5, `${s.now() - t}`); assert.ok(near(s.place(), CHORUS - BAR, .03), `${(s.place() - SONG.lead) / BAR}`);
     s.run(1); assert.equal(cuts(s, s.now() - .9, s.now()).length, 0, 'the big number leaves the build alone');
+  }
+});
+
+test('sound turned on after an answer: the build is heard to its end and the slide still turns a bar before the chorus', async () => {
+  for (const wait of [.2, 1, 2]) {
+    const s = await begun({}, '?mute=1'); s.go('quiz'); s.run(1); s.page.act('answer'); s.page.answered(); s.run(wait); s.key('m'); await tick(); s.run(.7); const from = s.now(); while (s.id() === 'quiz') s.run(.01);
+    assert.ok(near(s.place(), CHORUS - BAR, .03), `${(s.place() - SONG.lead) / BAR}`); s.run(1); assert.equal(cuts(s, from, s.now()).length, 0);
+  }
+});
+
+test('muting and unmuting leave the length of a slide alone', async () => {
+  const plain = await begun(); while (plain.id() === 'first') plain.run(.01); const end = plain.now();
+  for (const [off, on] of [[1, 2], [end - .3, end - .2], [end - .2, end + 9], [end - .1, end - .05]]) {
+    const s = await begun(); s.run(off - s.now()); s.key('m'); await tick(); while (s.id() === 'first' && s.now() < on - 1e-6) s.run(.01); if (s.id() === 'first') { s.key('m'); await tick(); } while (s.id() === 'first') s.run(.01);
+    assert.ok(near(s.now(), end, .015), `muted ${off.toFixed(2)}-${on.toFixed(2)}: ${s.now().toFixed(2)} instead of ${end.toFixed(2)}`);
+  }
+});
+
+test('a change taken back while the song is still fading in: it goes on fading in', async () => {
+  for (const pause of [.042, .045, .049]) {
+    const s = await story(); s.page.el('startBtn').onclick({ stopPropagation() {} }); await tick(); s.audio.ctx.currentTime = pause; s.key('p'); s.go('hours'); s.go('crew'); s.key('p'); s.run(1);
+    const h = s.audio.heard(s.now()); assert.equal(h.length, 1, `paused at ${pause}`); assert.ok(near(h[0].v, 1));
   }
 });
 

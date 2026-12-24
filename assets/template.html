@@ -427,7 +427,7 @@ const Music = (() => {
   }
   function settle() { if (next && ctx.currentTime >= next.at - FADE) { now.src.stop(next.at); now = next; next = null; } }
   // a change that was planned for the last slide and has not come yet is taken back
-  function unplan() { if (next) { next.src.stop(); next.gain.disconnect(); next = null; now.gain.gain.cancelScheduledValues(ctx.currentTime); } }
+  function unplan() { if (next) { next.src.stop(); next.gain.disconnect(); now.gain.gain.cancelScheduledValues(next.at - FADE); next = null; } }
   // to another place of the song on the next beat
   function go(from, loop) {
     const t = ctx.currentTime + .06, at = t + toNext(now, t, BEAT);
@@ -444,6 +444,7 @@ const Music = (() => {
   };
   return {
     get on() { return started && !muted; }, get muted() { return muted; },
+    // resolves to true when the song has just begun
     async start() {
       if (!started) {
         const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
@@ -451,7 +452,7 @@ const Music = (() => {
       }
       if (halted) ctx.suspend(); else ctx.resume(); // turning the sound on does not end a pause
       this.applyVol(); await ready;
-      if (!now && buffer) { now = part(ctx.currentTime + .05, bar(0), story()); this.act(act); }
+      if (!now && buffer) { now = part(ctx.currentTime + .05, bar(0), story()); this.act(act); return true; }
     },
     applyVol() {
       if (!ctx) return; const t = ctx.currentTime, g = master.gain, to = muted ? 0 : VOL; g.cancelScheduledValues(t);
@@ -459,12 +460,12 @@ const Music = (() => {
       else { g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(to, t + .3); }
     },
     // before the story starts only the choice is remembered
-    async toggle(play) { muted = !muted; if (muted) this.applyVol(); else if (play) await this.start(); },
+    async toggle(play) { muted = !muted; if (muted) this.applyVol(); else if (play) return this.start(); },
     suspend() { halted = true; if (!ctx) return; ctx.suspend(); if (muted) this.applyVol(); }, resume() { halted = false; if (ctx) ctx.resume(); },
     // what the story does now: a key of ACTS
     act(name) { act = name; if (now) { settle(); unplan(); ACTS[name](); } },
     // the length of a slide in ms, moved by up to half a bar so that it ends on a bar
-    fit(ms) { if (!now || !ms) return ms; const d = toNext(last(), ctx.currentTime + ms / 1000, BAR), x = ms + 1000 * (d > BAR / 2 ? d - BAR : d); return x > 500 ? x : x + 1000 * BAR; },
+    fit(ms) { if (!now || !ms) return ms; const d = toNext(last(), ctx.currentTime + ms / 1000, BAR); let x = ms + 1000 * (d > BAR / 2 ? d - BAR : d); while (x < 500) x += 1000 * BAR; return x; },
   };
 })();
 
@@ -545,7 +546,7 @@ add({ id: 'days', theme: 'lime', dur: 8500, html: () => {
       e.stopPropagation(); if (el.dataset.done) return; el.dataset.done = 1; const ok = b.dataset.right === 'true';
       el.querySelectorAll('.opt').forEach(x => { if (x.dataset.right === 'true') { x.classList.add('right'); x.querySelector('.mark').textContent = '✓'; } else x.classList.add('wrong'); });
       el.querySelector('#quizMsg').textContent = t(ok ? 'quiz.right' : 'quiz.wrong');
-      Music.act('answer'); Player.resumeAfter(Music.fit(2400)); }; }); delete el.dataset.done; el.querySelector('#quizMsg').textContent = ''; } });
+      Music.act('answer'); Player.answered(); }; }); delete el.dataset.done; el.querySelector('#quizMsg').textContent = ''; } });
 }
 
 // 5. Hours reveal
@@ -981,6 +982,7 @@ const Card = (() => {
 /* ============================== player ============================== */
 const Player = (() => {
   const stage = $('#stage'), host = $('#slides'), barsEl = $('#bars');
+  const ANSWERED = 2400; // ms the quiz stays after an answer
   let idx = 0, len = 0, last = 0, elapsed = 0, wait = 0, paused = false, raf = 0, holdTimer = 0, held = false, started = false;
   host.innerHTML = S.map((s, i) => `<section class="slide" data-i="${i}" inert style="background:${P[s.theme].bg};color:${P[s.theme].fg}">${s.html()}</section>`).join('');
   barsEl.innerHTML = S.map(() => '<div class="bar"><i></i></div>').join('');
@@ -1034,10 +1036,11 @@ const Player = (() => {
   // the button, a held finger and a hidden tab each stop the story; it goes on when none of them does
   function sync() { stage.classList.toggle('paused', paused || held); paused || held || document.hidden ? Music.suspend() : Music.resume(); }
   function setPaused(p) { paused = p; $('#btnPause').setAttribute('aria-label', t(p ? 'ui.resume' : 'ui.pause')); $('#icoPause').innerHTML = p ? '<path d="M7 4v16l13-8z"/>' : '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>'; sync(); }
-  // the shown slide ends on a bar of the song; asked again when the song starts, which may be a moment after the slide
-  function fit() { const s = S[idx]; len = s.dur && elapsed + Music.fit(s.dur - elapsed); }
-  function begin() { if (started) return; started = true; if (!Music.muted) Music.start().then(fit); updateSound(); show(1); }
-  function toggleSound() { Music.toggle(started).then(fit); updateSound(); }
+  // the shown slide ends on a bar of the song; asked again when the song has begun, which may be some time after the slide
+  function fit() { const s = S[idx]; len = s.dur && elapsed + Music.fit(s.dur - elapsed); if (wait > 0) wait = Music.fit(ANSWERED); }
+  const songBegan = yes => { if (yes) fit(); };
+  function begin() { if (started) return; started = true; if (!Music.muted) Music.start().then(songBegan); updateSound(); show(1); }
+  function toggleSound() { Music.toggle(started).then(songBegan); updateSound(); }
   function updateSound() { $('#icoSound').style.opacity = Music.on ? 1 : .4; $('#btnSound').setAttribute('aria-label', t(Music.on ? 'ui.soundOff' : 'ui.soundOn')); }
 
   // input: tap the near third = back (left, or right in RTL), rest = next, press and hold = pause. Buttons keep their own clicks.
@@ -1078,10 +1081,10 @@ const Player = (() => {
   show(0);
   document.getElementById('startBtn').onclick = e => { e.stopPropagation(); begin(); };
   raf = requestAnimationFrame(loop);
-  return { go: i => { if (!started) begin(); show(i); }, resumeAfter: ms => { wait = ms; }, get idx() { return idx; }, count: S.length };
+  return { go: i => { if (!started) begin(); show(i); }, answered: () => { wait = Music.fit(ANSWERED); }, get idx() { return idx; }, count: S.length };
 })();
-// for automated checks: window.wrapped.go(i), .ids, .card(i), .music(act), .answered(ms)
-window.wrapped = { go: i => Player.go(i), get idx() { return Player.idx; }, ids: S.map(s => s.id), card: (i) => Card.select(i), music: name => Music.act(name), answered: ms => Player.resumeAfter(Music.fit(ms)) };
+// for automated checks: window.wrapped.go(i), .ids, .card(i), .music(act), .answered()
+window.wrapped = { go: i => Player.go(i), get idx() { return Player.idx; }, ids: S.map(s => s.id), card: (i) => Card.select(i), music: name => Music.act(name), answered: () => Player.answered() };
 </script>
 <script id="wrapped-song" type="application/json">/*__WRAPPED_SONG__*/null</script>
 </body>
