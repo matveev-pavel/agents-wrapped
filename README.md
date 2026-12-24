@@ -93,11 +93,11 @@ The share is rounded up to one of 0.1, 0.5, 1, 2, 3, 5, 10, 15, 20, 25, 30, 40 o
 | Source | What it gives | Used for |
 |---|---|---|
 | Anthropic, [Claude Code costs](https://code.claude.com/docs/en/costs) | Enterprise deployments: about $13 per developer per active day on average, below $30 for 90 % of users | The level: P90 = $30 |
-| Jellyfish, [State of AI in Software Engineering, H1 2026](https://jellyfish.co/state-of-ai-software-engineering/) | Claude Code, May 2026. Weekly tokens per user: P50 23M, P90 173M (σ 1.57). Monthly spend per user: mean $248 = 3.5 × median, P99 $2,452 = 35 × median (σ 1.53–1.58) | The spread |
+| Jellyfish, [State of AI in Software Engineering, H1 2026](https://jellyfish.co/state-of-ai-software-engineering/) | May 2026. Weekly Claude Code tokens per user: P50 23M, P90 173M (σ 1.57). Monthly spend per user, where the report doesn't say which tools it covers: mean $248 = 3.5 × median, P99 $2,452 = 35 × median (σ 1.53–1.58) | The spread |
 | Cursor, [The asymmetry of token consumption](https://cursor.com/insights/the-asymmetry-of-token-consumption), 1 September 2026 | Over four weeks the top 1 % used 22.8 % of tokens, the top 10 % used 63.6 % (σ 1.58–1.63) | The spread |
 | [Viberank](https://www.viberank.app/data), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), retrieved 2026-12-24 | 1,451 developers, spend per month: P50 $1,667, P90 $10,747, P99 $48,636 (σ 1.45) | The spread only, not the level |
 
-The two Anthropic figures don't fix σ: with P90 = $30, any σ from 1.0 to 1.6 gives a mean of $13–14. So σ comes from the other three, which measure weeks or months. A single active day spreads less: in 468 weeks of Viberank users who only used Claude Code, σ was 2.00 for a week and 1.68 for an active day, a ratio of 0.84. 1.55 × 0.84 ≈ 1.3.
+The two Anthropic figures don't fix σ: with P90 = $30, any σ from 1.0 to 1.6 gives a mean of $13–14. So σ comes from the other three, which measure weeks or months. The slide needs the spread between people in their average cost per active day, which is smaller, because heavy users are also active on more days. In 468 user-weeks on Viberank with Claude Code only, σ was 2.00 for the cost of a week and 1.68 for that week's average per active day, a ratio of 0.84. Applied to the other sources as an approximation: 1.55 × 0.84 ≈ 1.3.
 
 Limits:
 
