@@ -423,14 +423,15 @@ const Music = (() => {
     const i = bus.line.findIndex(p => p.t > t), b = bus.line[i], a = bus.line[(i < 0 ? bus.line.length : i) - 1];
     return i < 0 ? a.v : a.v + (b.v - a.v) * (t - a.t) / (b.t - a.t);
   }
-  // to `v` in `dur` seconds from the moment `t`; what was planned after `t` is dropped
-  function glide(bus, t, dur, v) {
-    const now = ctx.currentTime, g = bus.dry.gain, here = { t: now, v: volume(bus, now) };
-    bus.line = [here, ...bus.line.filter(p => p.t > now && p.t < t), { t, v: volume(bus, t) }, { t: t + dur, v }];
+  // to `v` between the moments `t` and `end`; what was planned after `t` is dropped
+  function glide(bus, t, end, v) {
+    const now = ctx.currentTime, g = bus.dry.gain, here = { t: now, v: volume(bus, now) }; t = Math.max(t, now); end = Math.max(end, t + .002); // the clock may run on during a call
+    bus.line = [here, ...bus.line.filter(p => p.t > now && p.t < t), { t, v: volume(bus, t) }, { t: end, v }];
     g.cancelScheduledValues(now); g.setValueAtTime(here.v, now); bus.line.forEach(p => { if (p.t > now) g.linearRampToValueAtTime(p.v, p.t); });
   }
   const out = (g, bus, wet) => { g.connect(bus.dry); if (wet) g.connect(bus.wet); };
-  const run = (src, bus, t, end) => { src.start(t); src.stop(end); if (bus.src) { bus.src.push(src); bus.end = Math.max(bus.end, end); } };
+  // a note whose moment has passed is dropped: it would sound at once, on top of the next one
+  const run = (src, bus, t, end) => { if (ctx.currentTime > t + .02) return false; src.start(t); src.stop(end); if (bus.src) { bus.src.push(src); bus.end = Math.max(bus.end, end); } return true; };
   const env = (g, t, a, peak, dec) => { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + dec); };
   const osc = (type, n) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f(n); return o; };
   const filter = (type, freq) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = freq; return b; };
@@ -440,13 +441,13 @@ const Music = (() => {
   function kick(t, a, long = 0) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(40, t + .13 + long*.2); env(g, t, .003, .9, .32 + long); o.connect(g); out(g, a); run(o, a, t, t + .4 + long); }
   function bass(t, a, n, dur) { const o = osc('sawtooth', n), lp = filter('lowpass', 1300), g = ctx.createGain(); lp.frequency.setValueAtTime(1300,t); lp.frequency.exponentialRampToValueAtTime(380,t+dur); env(g, t, .006, .2, dur); o.connect(lp); lp.connect(g); out(g, a); run(o, a, t, t + dur + .05); }
   function pad(t, a, notes, dur, cut) { const lp = filter('lowpass', cut), g = ctx.createGain(); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.06,t+Math.min(.18,dur/2)); g.gain.setValueAtTime(.06,t+dur); g.gain.linearRampToValueAtTime(0,t+dur+.18); lp.connect(g); out(g, a, true);
-    notes.forEach(n => [-7, 7].forEach(dc => { const o = osc('sawtooth', n); o.detune.value=dc; o.connect(lp); run(o, a, t, t + dur + .2); })); }
+    return notes.map(n => [-7, 7].map(dc => { const o = osc('sawtooth', n); o.detune.value=dc; o.connect(lp); return run(o, a, t, t + dur + .2); })).flat().includes(true); }
   function pluck(t, a, n, v = 1) { const o = osc('triangle', n), lp = filter('lowpass', 4200), g = ctx.createGain(); lp.frequency.setValueAtTime(4200,t); lp.frequency.exponentialRampToValueAtTime(700,t+.25); env(g, t, .004, .11*v, .26); o.connect(lp); lp.connect(g); out(g, a, true); run(o, a, t, t + .3); }
   function bell(t, a, n, v) { [1, 2.01, 3.98].forEach((m, i) => { const o = osc('sine', n), g = ctx.createGain(); o.frequency.value = f(n)*m; env(g, t, .004, (.07/(i+1))*v, 1/(i+1)); o.connect(g); out(g, a, true); run(o, a, t, t + .05 + 1/(i+1)); }); }
   function schedule(s, t) {
     const i = s % 16, bar = Math.floor(s/16); if (i % 4 === 0) level = energy; // a new slide changes the band on the beat
     if (level <= 0) return;
-    if (bar !== padBar) { padBar = bar; pad(t, { dry: master, wet: verbIn }, CH[bar % 4], (16 - i)*SPB, 500 + level*650); }
+    if (bar !== padBar && pad(t, { dry: master, wet: verbIn }, CH[bar % 4], (16 - i)*SPB, 500 + level*650)) padBar = bar;
     if (accent && s >= accent.from) { if (s < accent.to) return; if (band === accent.band) { band.dry.disconnect(); band = null; } } // the accent has the floor
     if (t >= quiet) beat(s, t); // or an accent that was cut off is still fading
   }
@@ -467,15 +468,15 @@ const Music = (() => {
   function cut() {
     const a = accent; accent = null; if (!a) return; const t = ctx.currentTime;
     if (t < a.start) { // it never sounds, and the band plays on, with the steps that were already left out for it
-      a.src.forEach(s => s.stop(t)); a.dry.disconnect(); glide(a.band, t, .02, 1);
+      a.src.forEach(s => s.stop(t)); a.dry.disconnect(); glide(a.band, t, t + .02, 1);
       for (let s = a.from; s < step; s++) { const at = nextT - (step - s)*SPB; if (at > t) beat(s, at); }
       return;
     }
     if (band === a.band) band = null;
     const end = () => { a.dry.disconnect(); a.band.dry.disconnect(); };
     if (halted || t >= a.back) return end(); // on pause the clock stands still: a fade would be heard when the story goes on
-    const dur = Math.min(CUT, a.back - t); quiet = t + dur; // never past the moment the band is back
-    glide(a, t, dur, 0); a.src.forEach(s => s.stop(t + dur)); setTimeout(end, 200);
+    quiet = Math.min(t + CUT, a.back); // never past the moment the band is back
+    glide(a, t, quiet, 0); a.src.forEach(s => s.stop(quiet)); setTimeout(end, 200);
   }
   // on the next eighth note that is not scheduled yet, once the previous accent is gone
   function play(voices) {
@@ -485,7 +486,7 @@ const Music = (() => {
     const steps = Math.ceil((a.end - t) / SPB / 2) * 2, back = t + steps*SPB; // the band is back when the accent and its reverb are gone
     if (!band) band = newBus();
     Object.assign(a, { from, start: t, to: from + steps, back, band });
-    glide(band, t - DUCK, DUCK, 0); glide(a, back - TAIL, TAIL, 0); accent = a;
+    glide(band, t - DUCK, t, 0); glide(a, back - TAIL, back, 0); accent = a;
   }
   return {
     get on() { return started && !muted; },

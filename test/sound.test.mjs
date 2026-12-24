@@ -13,15 +13,16 @@ const STEP = 60 / 112 / 4, near = (a, b) => Math.abs(a - b) < 1e-6;
 
 // A context that remembers its sources, the gain curves and what is connected to what.
 function fakeContext() {
-  const sources = [], ctx = { currentTime: 0, sampleRate: 8000, state: 'running', destination: { to: [], speakers: true } };
-  const param = base => { let events = []; const add = (k, v, t) => { assert.ok(t >= ctx.currentTime - 1e-6, 'nothing is scheduled in the past'); events.push({ k, v, t }); };
-    return { get value() { return this.at(ctx.currentTime); }, set value(v) { base = v; }, setValueAtTime: (v, t) => add('set', v, t), linearRampToValueAtTime: (v, t) => add('ramp', v, t), exponentialRampToValueAtTime: (v, t) => { assert.ok(v > 0); add('ramp', v, t); },
+  let clock = 0, creep = null; // creep(): how far the clock runs on between two looks at it within one call
+  const sources = [], ctx = { get currentTime() { if (creep) clock += creep(); return clock; }, set currentTime(t) { clock = Math.max(clock, t); }, set creep(fn) { creep = fn; }, sampleRate: 8000, state: 'running', destination: { to: [], speakers: true } };
+  const param = base => { let events = []; const add = (k, v, t) => { assert.ok(t >= clock - (creep ? .3 : 1e-6), 'nothing is scheduled in the past'); events.push({ k, v, t }); };
+    return { get value() { return this.at(clock); }, set value(v) { base = v; }, setValueAtTime: (v, t) => add('set', v, t), linearRampToValueAtTime: (v, t) => add('ramp', v, t), exponentialRampToValueAtTime: (v, t) => { assert.ok(v > 0); add('ramp', v, t); },
       cancelScheduledValues(t) { // what has been played stays as it was; from now on the last value set before counts
         const now = this.at(t), kept = events.filter(e => e.t < t); events = [...kept, { k: 'ramp', v: now, t }, { k: 'set', v: kept.length ? kept.at(-1).v : base, t }]; },
       at(t) { let v = base, from = 0; for (const e of [...events].sort((a, b) => a.t - b.t)) { if (e.t <= t) { v = e.v; from = e.t; } else { if (e.k === 'ramp') v += (e.v - v) * (t - from) / (e.t - from); break; } } return v; } }; };
-  const node = extra => { const n = { to: [], gain: param(1), frequency: param(440), Q: param(1), detune: param(0), threshold: param(0), ratio: param(1), connect(x) { n.to.push(x); }, off: Infinity, disconnect() { n.off = Math.min(n.off, ctx.currentTime); }, ...extra }; return n; };
-  const source = kind => () => { const s = node({ kind, start(t) { assert.ok(t >= ctx.currentTime - 1e-6, 'nothing starts in the past'); s.from = t; s.note = Math.round(69 + 12 * Math.log2(s.frequency.value / 440)); },
-    stop(t) { if (s.until == null || ctx.currentTime < s.until) s.until = t; } }); sources.push(s); return s; }; // once it has ended, stop() does nothing
+  const node = extra => { const n = { to: [], gain: param(1), frequency: param(440), Q: param(1), detune: param(0), threshold: param(0), ratio: param(1), connect(x) { n.to.push(x); }, off: Infinity, disconnect() { n.off = Math.min(n.off, clock); }, ...extra }; return n; };
+  const source = kind => () => { const s = node({ kind, start(t) { assert.ok(t >= clock - (creep ? .021 : 1e-6), 'nothing starts in the past'); s.from = t; s.note = Math.round(69 + 12 * Math.log2(s.frequency.value / 440)); },
+    stop(t) { if (s.until == null || clock < s.until) s.until = t; } }); sources.push(s); return s; }; // once it has ended, stop() does nothing
   Object.assign(ctx, { sources, createGain: () => node({ isGain: true }), createConvolver: () => node(), createDynamicsCompressor: () => node(), createBiquadFilter: () => node(),
     createBuffer: (c, n) => ({ getChannelData: () => new Float32Array(n) }), createOscillator: source('osc'), createBufferSource: source('noise'),
     suspend() { ctx.state = 'suspended'; }, resume() { ctx.state = 'running'; } });
@@ -117,27 +118,40 @@ test('an accent that was taken back before it started leaves no gap in the band'
   for (const at of [1.01, 1.05, 1.09, 1.2, 1.3]) assert.deepEqual(notes(at), notes(0), `accent at ${at}`);
 });
 
-test('nothing is scheduled in the past, even when the page stalls in the middle of a timer call', () => {
-  const p = on(4); p.at(2); const n = p.sources.length, start = p.ctx.currentTime + .12; let jumped = 0;
-  // the clock jumps between two steps: when the timer loop looks at it again after the first one
-  Object.defineProperty(p.ctx, 'currentTime', { set() {}, get() {
-    if (!jumped && p.sources.length > n && /at (tick|catchUp) /.test(new Error().stack.split('\n')[2])) jumped = .275;
-    return start + jumped; } });
-  p.stall(start); // the fake context checks every start
-  assert.ok(jumped && p.sources.length > n);
+test('no note starts late, wherever in a timer call the page stalls', () => {
+  for (let k = 1; k < 60; k++) {
+    const p = on(4); p.at(2); const n = p.sources.length; let looks = 0;
+    p.ctx.creep = () => (++looks === k ? .275 : 0); p.stall(p.ctx.currentTime + .12); // the fake context checks every start
+    p.ctx.creep = null; p.at(4);
+    const onsets = p.sources.slice(n).filter(s => s.from != null && !isChord(s)).map(s => s.from);
+    assert.ok(onsets.length > 20, 'the band goes on');
+    for (let t = 2.7; t < 3.9; t += .05) assert.ok(p.sources.some(s => isChord(s) && heard(s, t)), `stall ${k}: no chord at ${t.toFixed(2)}`);
+  }
+});
+
+test('accents replaced one after another while the band is fading out: its volume never jumps, also when the clock runs on during a call', () => {
+  for (const at of [1.124, 1.136, 1.148]) for (let k = 1; k < 16; k++) {
+    const p = on(4); p.at(1); const first = p.accent('impact'); p.at(at);
+    const band = bus(p.sources.filter(s => !first.includes(s) && !isChord(s)).at(-1)).gain; let looks = 0;
+    p.ctx.creep = () => (++looks === k ? 128 / 48000 : 0);
+    for (const next of [() => p.accent('impact'), () => p.Music.cut(), () => p.accent('right')]) { next(); p.ctx.currentTime += .004; }
+    p.ctx.creep = null; p.at(2);
+    for (let t = at - .001; t < at + .08; t += .0005) assert.ok(Math.abs(band.at(t) - band.at(t + .0005)) < .04, `at ${at}, look ${k}: a jump at ${t.toFixed(4)}`);
+  }
 });
 
 test('whatever the viewer does, and however fast: one accent at a time, never with the band, no jumps, full volume in the end', () => {
   let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   for (let run = 0; run < 40; run++) {
     const p = on(4), accents = [], gaps = run % 2 ? [.004, .03] : [.01, .5]; let t = 1; p.at(t);
+    if (run % 4 > 1) p.ctx.creep = () => (rnd() < (run % 8 > 3 ? .3 : .05) ? 128 / 48000 : 0); // real clocks run on by one audio block at a time
     for (let i = 0; i < 14; i++) {
       const what = ['impact', 'impact', 'right', 'wrong', 'cut'][Math.floor(rnd() * 5)];
       if (what === 'cut') p.Music.cut(); else accents.push(p.accent(what));
       if (rnd() < .3) p.stall(t);
       t += gaps[0] + rnd() * (gaps[1] - gaps[0]); if (rnd() < .3) p.lag(t); else p.at(t);
     }
-    p.Music.cut(); const end = t; p.at(end + 1);
+    p.Music.cut(); p.ctx.creep = null; const end = Math.max(t, p.ctx.currentTime); p.at(end + 1);
     const own = accents.flat(), band = p.sources.filter(s => !own.includes(s) && !isChord(s)), all = [...own, ...band];
     for (let x = 1; x < end + .3; x += .002) {
       const on = accents.filter(a => a.some(s => rings(s, x))).length;
