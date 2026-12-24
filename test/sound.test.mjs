@@ -76,7 +76,7 @@ test('an accent starts on an eighth note; while it sounds only the chord goes on
 
 test('the next slide cuts an accent off, together with its reverb', () => {
   const p = on(3); p.at(1); const first = p.accent('impact'); p.at(1.5); assert.ok(first.some(s => heard(s, 1.5)));
-  p.Music.cut(); assert.ok(first.every(s => way(s, 1.56) === 0), 'no way out for the tail');
+  p.Music.cut(); for (let t = 1.551; t < 4; t += .05) assert.ok(first.every(s => way(s, t) < 1e-6), `no way out for the tail at ${t.toFixed(2)}`);
   const never = p.accent('impact'); p.Music.cut(); p.at(1.6);
   for (let t = 1.5; t < 4; t += .01) assert.ok(!never.some(s => heard(s, t)), 'cut before it started');
   p.at(4); const band = p.sources.filter(s => !isChord(s) && s.from > 1.6 && !never.includes(s));
