@@ -417,8 +417,18 @@ const Music = (() => {
   // a reverb that ends in `to`: returns its input
   function room(to) { const g = gain(to), conv = ctx.createConvolver(); g.gain.value = .26; conv.buffer = echo; conv.connect(g); return conv; }
   // The band and each accent play into a bus with a reverb of its own, so a bus that fades takes its tail along.
-  const newBus = () => { const dry = gain(master); return { dry, wet: room(dry) }; };
-  const fade = (bus, t, dur, level = 1) => { bus.dry.gain.setValueAtTime(level, t); bus.dry.gain.linearRampToValueAtTime(0, t + dur); };
+  // Its volume is a line of points: a new glide starts from where the last one has got to, so the volume never jumps.
+  const newBus = () => { const dry = gain(master); return { dry, wet: room(dry), line: [{ t: 0, v: 1 }] }; };
+  function volume(bus, t) {
+    const i = bus.line.findIndex(p => p.t > t), b = bus.line[i], a = bus.line[(i < 0 ? bus.line.length : i) - 1];
+    return i < 0 ? a.v : a.v + (b.v - a.v) * (t - a.t) / (b.t - a.t);
+  }
+  // to `v` in `dur` seconds from the moment `t`; what was planned after `t` is dropped
+  function glide(bus, t, dur, v) {
+    const now = ctx.currentTime, g = bus.dry.gain, here = { t: now, v: volume(bus, now) };
+    bus.line = [here, ...bus.line.filter(p => p.t > now && p.t < t), { t, v: volume(bus, t) }, { t: t + dur, v }];
+    g.cancelScheduledValues(now); g.setValueAtTime(here.v, now); bus.line.forEach(p => { if (p.t > now) g.linearRampToValueAtTime(p.v, p.t); });
+  }
   const out = (g, bus, wet) => { g.connect(bus.dry); if (wet) g.connect(bus.wet); };
   const run = (src, bus, t, end) => { src.start(t); src.stop(end); if (bus.src) { bus.src.push(src); bus.end = Math.max(bus.end, end); } };
   const env = (g, t, a, peak, dec) => { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + dec); };
@@ -454,18 +464,13 @@ const Music = (() => {
   function tick() { if (!ctx) return; catchUp(); while (nextT < ctx.currentTime + .14) { schedule(step, nextT); nextT += SPB; step++; } }
   const DUCK = .03, CUT = .05, TAIL = .15; // seconds to fade: the band before an accent, an accent cut off, an accent that ends by itself
   function cut() {
-    const a = accent; accent = null; if (!a) return; const t = ctx.currentTime, hush = a.band.dry.gain;
-    if (t < a.start) { // it has not sounded yet, so it never does, and the band plays on, from where its fade has got to
-      a.src.forEach(s => s.stop(t)); a.dry.disconnect(); hush.cancelScheduledValues(t);
-      const level = (a.start - t) / DUCK; if (level < 1) { hush.setValueAtTime(level, t); hush.linearRampToValueAtTime(1, t + .02); }
-      return;
-    }
+    const a = accent; accent = null; if (!a) return; const t = ctx.currentTime;
+    if (t < a.start) { a.src.forEach(s => s.stop(t)); a.dry.disconnect(); return glide(a.band, t, .02, 1); } // it never sounds, and the band plays on
     if (band === a.band) band = null;
     const end = () => { a.dry.disconnect(); a.band.dry.disconnect(); };
     if (halted || t >= a.back) return end(); // on pause the clock stands still: a fade would be heard when the story goes on
     const dur = Math.min(CUT, a.back - t); quiet = t + dur; // never past the moment the band is back
-    a.dry.gain.cancelScheduledValues(t); fade(a, t, dur, Math.min(1, (a.back - t) / TAIL));
-    a.src.forEach(s => s.stop(t + dur)); setTimeout(end, 200);
+    glide(a, t, dur, 0); a.src.forEach(s => s.stop(t + dur)); setTimeout(end, 200);
   }
   // on the next eighth note that is not scheduled yet, once the previous accent is gone
   function play(voices) {
@@ -475,7 +480,7 @@ const Music = (() => {
     const steps = Math.ceil((a.end - t) / SPB / 2) * 2, back = t + steps*SPB; // the band is back when the accent and its reverb are gone
     if (!band) band = newBus();
     Object.assign(a, { from, start: t, to: from + steps, back, band });
-    fade(band, t - DUCK, DUCK); fade(a, back - TAIL, TAIL); accent = a;
+    glide(band, t - DUCK, DUCK, 0); glide(a, back - TAIL, TAIL, 0); accent = a;
   }
   return {
     get on() { return started && !muted; },

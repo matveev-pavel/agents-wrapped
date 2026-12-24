@@ -110,6 +110,28 @@ test('an accent cut off at any moment never meets the band, and no level jumps',
   }
 });
 
+test('whatever the viewer does, and however fast: one accent at a time, never with the band, no jumps, full volume in the end', () => {
+  let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  for (let run = 0; run < 40; run++) {
+    const p = on(4), accents = [], gaps = run % 2 ? [.004, .03] : [.01, .5]; let t = 1; p.at(t);
+    for (let i = 0; i < 14; i++) {
+      const what = ['impact', 'impact', 'right', 'wrong', 'cut'][Math.floor(rnd() * 5)];
+      if (what === 'cut') p.Music.cut(); else accents.push(p.accent(what));
+      if (rnd() < .3) p.stall(t);
+      t += gaps[0] + rnd() * (gaps[1] - gaps[0]); if (rnd() < .3) p.lag(t); else p.at(t);
+    }
+    p.Music.cut(); const end = t; p.at(end + 1);
+    const own = accents.flat(), band = p.sources.filter(s => !own.includes(s) && !isChord(s)), all = [...own, ...band];
+    for (let x = 1; x < end + .3; x += .002) {
+      const on = accents.filter(a => a.some(s => rings(s, x))).length;
+      assert.ok(on <= 1, `run ${run}: ${on} accents at ${x.toFixed(3)}`);
+      assert.ok(!on || !band.some(s => heard(s, x)), `run ${run}: an accent and the band at ${x.toFixed(3)}`);
+      for (const s of all) if (s.from < x && s.until > x + .002) assert.ok(Math.abs(way(s, x) - way(s, x + .002)) < .06, `run ${run}: a jump at ${x.toFixed(3)}`);
+    }
+    assert.ok(Math.max(...band.filter(s => heard(s, end + .9)).map(s => way(s, end + .9))) > .499, `run ${run}: the band is back in full`);
+  }
+});
+
 test('steps missed while the page was busy are skipped, not played at once', () => {
   const p = on(4); p.at(2); const n = p.sources.length; p.stall(5);
   assert.ok(p.sources.length - n <= 24, `${p.sources.length - n} sources after a stall`);
