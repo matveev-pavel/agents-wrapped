@@ -416,10 +416,9 @@ const Music = (() => {
   const gain = to => { const g = ctx.createGain(); g.connect(to); return g; };
   // a reverb that ends in `to`: returns its input
   function room(to) { const g = gain(to), conv = ctx.createConvolver(); g.gain.value = .26; conv.buffer = echo; conv.connect(g); return conv; }
-  // Voices play into a bus, and a bus is faded as a whole. An accent has a reverb of its own, so its tail goes with it.
-  const newBand = () => { const dry = gain(master), wet = gain(verbIn); return { dry, wet, fades: [dry, wet] }; };
-  const newAccent = () => { const dry = gain(master); return { dry, wet: room(dry), fades: [dry], src: [], end: 0 }; };
-  const fade = (bus, t, dur) => bus.fades.forEach(g => { g.gain.setValueAtTime(1, t); g.gain.linearRampToValueAtTime(0, t + dur); });
+  // The band and each accent play into a bus with a reverb of its own, so a bus that fades takes its tail along.
+  const newBus = () => { const dry = gain(master); return { dry, wet: room(dry) }; };
+  const fade = (bus, t, dur) => { bus.dry.gain.setValueAtTime(1, t); bus.dry.gain.linearRampToValueAtTime(0, t + dur); };
   const out = (g, bus, wet) => { g.connect(bus.dry); if (wet) g.connect(bus.wet); };
   const run = (src, bus, t, end) => { src.start(t); src.stop(end); if (bus.src) { bus.src.push(src); bus.end = Math.max(bus.end, end); } };
   const env = (g, t, a, peak, dec) => { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + dec); };
@@ -439,8 +438,8 @@ const Music = (() => {
     const E = level, ch = CH[bar % 4];
     if (E <= 0) return;
     if (bar !== padBar) { padBar = bar; pad(t, { dry: master, wet: verbIn }, ch, (16 - i)*SPB, 500 + E*650); }
-    if (accent && s >= accent.from) { if (s < accent.to) return; if (band === accent.band) band = null; } // the accent has the floor
-    const B = band ||= newBand();
+    if (accent && s >= accent.from) { if (s < accent.to) return; if (band === accent.band) { band.dry.disconnect(); band = null; } } // the accent has the floor
+    const B = band ||= newBus();
     if (i % 2 === 0) pluck(t, B, ch[(i/2) % ch.length] + 12, E >= 3 ? .9 : .55);
     if (E >= 2 && (i === 0 || i === 8 || (E >= 3 && (i === 4 || i === 12)))) kick(t, B);
     if (E >= 3 && (i === 4 || i === 12)) clap(t, B);
@@ -455,15 +454,19 @@ const Music = (() => {
   function cut() {
     const a = accent; accent = null; if (!a) return; const t = ctx.currentTime;
     if (t < a.start) { // it has not sounded yet, so it never does, and the band plays on
-      a.src.forEach(s => s.stop(t)); a.dry.disconnect(); a.band.fades.forEach(g => g.gain.cancelScheduledValues(t));
-    } else { fade(a, t, CUT); a.src.forEach(s => s.stop(t + CUT)); setTimeout(() => a.dry.disconnect(), 200); if (band === a.band) band = null; }
+      a.src.forEach(s => s.stop(t)); a.dry.disconnect(); a.band.dry.gain.cancelScheduledValues(t); return;
+    }
+    if (band === a.band) band = null;
+    const end = () => { a.dry.disconnect(); a.band.dry.disconnect(); };
+    if (halted) return end();
+    fade(a, t, CUT); a.src.forEach(s => s.stop(t + CUT)); setTimeout(end, 200);
   }
   // on the next eighth note that is not scheduled yet, once the previous accent is gone
   function play(voices) {
     cut(); if (!ctx || muted) return; catchUp();
     let from = step + step % 2, t = nextT + (from - step)*SPB; while (t < ctx.currentTime + CUT) { from += 2; t += 2*SPB; }
-    const a = newAccent(); voices(t, a);
-    Object.assign(a, { from, start: t, to: from + Math.ceil((a.end - t) / SPB / 2) * 2, band: band ||= newBand() });
+    const a = { ...newBus(), src: [], end: 0 }; voices(t, a);
+    Object.assign(a, { from, start: t, to: from + Math.ceil((a.end - t) / SPB / 2) * 2, band: band ||= newBus() });
     fade(band, t, .03); accent = a;
   }
   return {
@@ -474,9 +477,11 @@ const Music = (() => {
       if (halted) ctx.suspend(); else ctx.resume(); // turning the sound on does not end a pause
       this.applyVol();
     },
-    applyVol() { if (!ctx) return; const t = ctx.currentTime; master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t); master.gain.linearRampToValueAtTime(muted ? 0 : VOL, t + .4); },
+    applyVol() { if (!ctx) return; const t = ctx.currentTime; master.gain.cancelScheduledValues(t); const to = muted ? 0 : VOL;
+      if (halted) master.gain.setValueAtTime(to, t); // on pause its clock stands still: a fade would be heard when the story goes on
+      else { master.gain.setValueAtTime(master.gain.value, t); master.gain.linearRampToValueAtTime(to, t + .4); } },
     toggle() { muted = !muted; if (muted) this.applyVol(); else this.start(); return muted; },
-    suspend() { halted = true; ctx && ctx.suspend(); }, resume() { halted = false; ctx && started && ctx.resume(); },
+    suspend() { halted = true; if (!ctx) return; ctx.suspend(); if (muted) this.applyVol(); }, resume() { halted = false; ctx && started && ctx.resume(); },
     setEnergy(e) { energy = e; },
     cut,
     // C, D and G belong to or color every chord above, so an accent fits wherever it lands
@@ -1039,7 +1044,7 @@ const Player = (() => {
   }
   function loop(now) {
     raf = requestAnimationFrame(loop);
-    const s = S[idx], dt = Math.min(now - last, 250); last = now; // no frames come to a hidden tab: that time is not counted
+    const s = S[idx], dt = last ? Math.min(now - last, 250) : 0; last = now;
     if (paused || held || !started) return;
     if (s.quiz) { if (wait > 0 && (wait -= dt) <= 0) next(); return; }
     if (!s.dur) return;
@@ -1056,21 +1061,21 @@ const Player = (() => {
   function updateSound() { $('#icoSound').style.opacity = Music.on ? 1 : .4; $('#btnSound').setAttribute('aria-label', t(Music.on ? 'ui.soundOff' : 'ui.soundOn')); }
 
   // input: tap the near third = back (left, or right in RTL), rest = next, press and hold = pause. Buttons keep their own clicks.
-  let downAt = null;
-  const release = () => { if (held) { held = false; stage.classList.toggle('paused', paused); syncSound(); return true; } return false; };
+  // One pointer at a time: a second finger is ignored until the first one is up.
+  let down = null;
+  const letGo = () => { clearTimeout(holdTimer); const wasHeld = held; down = null; held = false; if (wasHeld) { stage.classList.toggle('paused', paused); syncSound(); } return wasHeld; };
   stage.addEventListener('pointerdown', e => {
-    if (e.target.closest('button, a[href]') || !started) { downAt = null; return; }
-    downAt = { x: e.clientX }; held = false; clearTimeout(holdTimer);
+    if (down && !e.isPrimary) return;
+    letGo(); if (e.target.closest('button, a[href]') || !started) return;
+    down = { id: e.pointerId, x: e.clientX };
     holdTimer = setTimeout(() => { held = true; stage.classList.add('paused'); syncSound(); }, 260);
   });
   stage.addEventListener('pointerup', e => {
-    clearTimeout(holdTimer);
-    if (!downAt) return; const d = downAt; downAt = null;
-    if (release()) return;
-    const r = stage.getBoundingClientRect(); const back = RTL ? r.right - d.x < r.width * .3 : d.x - r.left < r.width * .3;
+    if (e.pointerId !== down?.id) return; const { x } = down; if (letGo()) return;
+    const r = stage.getBoundingClientRect(); const back = RTL ? r.right - x < r.width * .3 : x - r.left < r.width * .3;
     back ? prev() : next();
   });
-  stage.addEventListener('pointerleave', () => { clearTimeout(holdTimer); downAt = null; release(); });
+  ['pointerleave', 'pointercancel'].forEach(type => stage.addEventListener(type, e => { if (e.pointerId === down?.id) letGo(); }));
   $('#navPrev').onclick = () => started && prev(); $('#navNext').onclick = () => started ? next() : begin();
   $('#btnPause').onclick = e => { e.stopPropagation(); setPaused(!paused); };
   $('#btnSound').onclick = e => { e.stopPropagation(); Music.toggle(); updateSound(); };
@@ -1084,7 +1089,7 @@ const Player = (() => {
     if (e.key === 'p') setPaused(!paused);
     if (e.key === 'm') { Music.toggle(); updateSound(); }
   });
-  document.addEventListener('visibilitychange', syncSound);
+  document.addEventListener('visibilitychange', () => { last = 0; syncSound(); }); // no frames come to a hidden tab: that time is not counted
 
   // navigation buttons: labels from the dictionary; in RTL "next" sits on the left
   $('#navPrev').setAttribute('aria-label', t('ui.prev')); $('#navNext').setAttribute('aria-label', t('ui.next'));

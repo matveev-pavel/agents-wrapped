@@ -14,10 +14,10 @@ const STEP = 60 / 112 / 4, near = (a, b) => Math.abs(a - b) < 1e-6;
 // A context that remembers its sources, the gain curves and what is connected to what.
 function fakeContext() {
   const sources = [], ctx = { currentTime: 0, sampleRate: 8000, state: 'running', destination: { to: [] } };
-  const param = value => { let events = []; const add = (k, v, t) => { assert.ok(t >= ctx.currentTime - 1e-6, 'nothing is scheduled in the past'); events.push({ k, v, t }); };
-    return { value, setValueAtTime: (v, t) => add('set', v, t), linearRampToValueAtTime: (v, t) => add('ramp', v, t), exponentialRampToValueAtTime: (v, t) => { assert.ok(v > 0); add('ramp', v, t); },
+  const param = base => { let events = []; const add = (k, v, t) => { assert.ok(t >= ctx.currentTime - 1e-6, 'nothing is scheduled in the past'); events.push({ k, v, t }); };
+    return { get value() { return this.at(ctx.currentTime); }, set value(v) { base = v; }, setValueAtTime: (v, t) => add('set', v, t), linearRampToValueAtTime: (v, t) => add('ramp', v, t), exponentialRampToValueAtTime: (v, t) => { assert.ok(v > 0); add('ramp', v, t); },
       cancelScheduledValues: t => { events = events.filter(e => e.t < t); },
-      at(t) { let v = this.value, from = 0; for (const e of [...events].sort((a, b) => a.t - b.t)) { if (e.t <= t) { v = e.v; from = e.t; } else { if (e.k === 'ramp') v += (e.v - v) * (t - from) / (e.t - from); break; } } return v; } }; };
+      at(t) { let v = base, from = 0; for (const e of [...events].sort((a, b) => a.t - b.t)) { if (e.t <= t) { v = e.v; from = e.t; } else { if (e.k === 'ramp') v += (e.v - v) * (t - from) / (e.t - from); break; } } return v; } }; };
   const node = extra => { const n = { to: [], gain: param(1), frequency: param(440), Q: param(1), detune: param(0), threshold: param(0), ratio: param(1), connect(x) { n.to.push(x); }, disconnect() { n.to = []; }, ...extra }; return n; };
   const source = kind => () => { const s = node({ kind, start(t) { assert.ok(t >= ctx.currentTime - 1e-6, 'nothing starts in the past'); s.from = t; s.note = Math.round(69 + 12 * Math.log2(s.frequency.value / 440)); },
     stop(t) { if (s.until == null || ctx.currentTime < s.until) s.until = t; } }); sources.push(s); return s; }; // once it has ended, stop() does nothing
@@ -65,6 +65,7 @@ test('an accent starts on an eighth note; while it sounds only the chord goes on
     p.at(from + 4);
     const band = p.sources.filter(s => !own.includes(s) && !isChord(s));
     for (let x = from + .031; x < end; x += .01) assert.ok(!band.some(s => heard(s, x)), `${name} at ${t}: the band is heard ${(x - from).toFixed(2)} s into the accent`);
+    assert.ok(band.filter(s => s.from < from).every(s => way(s, from + .031) === 0), 'its reverb tail is gone too');
     assert.ok(band.some(s => heard(s, end + .3)), 'the band is back');
     assert.ok(band.some(s => heard(s, from - .05)), 'and it played until the accent');
   }
@@ -108,6 +109,16 @@ test('mute: no accents are made, and a slide change ends the one that was soundi
   assert.equal(p.accent('impact').length, 0); assert.ok(quiz.every(s => way(s, 1.46) === 0));
 });
 
+test('mute and slide changes made on pause take effect at once, not when the clock goes on', () => {
+  const volume = p => { let g = p.sources[0]; while (g.to.length && !(g.isGain && g.to[0].to[0] === p.ctx.destination)) g = g.to[0]; return g.gain.at(p.ctx.currentTime); };
+  const p = on(3); p.at(2); assert.equal(volume(p), .5);
+  p.Music.suspend(); p.Music.toggle(); assert.equal(volume(p), 0, 'muted on pause');
+  p.Music.toggle(); assert.equal(volume(p), .5); p.Music.resume(); p.Music.toggle(); assert.ok(volume(p) > 0, 'fades while it plays');
+  p.Music.suspend(); assert.equal(volume(p), 0, 'paused right after mute');
+  const q = on(3); q.at(1); const accent = q.accent('impact'); q.at(1.6); q.Music.suspend(); q.Music.cut();
+  assert.ok(accent.every(s => way(s, 1.6) === 0), 'no trace of the old accent');
+});
+
 test('turning the sound on during a pause keeps the pause', () => {
   const p = player({ muted: true }); p.Music.suspend(); p.Music.toggle();
   assert.equal(p.ctx.state, 'suspended'); p.Music.resume(); assert.equal(p.ctx.state, 'running');
@@ -120,10 +131,13 @@ test('the button, a held finger and a hidden tab each stop the sound; it goes on
   const { ctx, page, key } = story(), stage = page.el('stage');
   const hide = v => { page.document.hidden = v; page.on.visibilitychange(); };
   assert.equal(ctx.state, 'running');
-  page.timers.length = 0; stage.on.pointerdown({ target: { closest: () => null }, clientX: 50 }); page.timers.at(-1)(); assert.equal(ctx.state, 'suspended');
+  const finger = (pointerId, isPrimary = true) => ({ pointerId, isPrimary, target: { closest: () => null }, clientX: 90 });
+  page.timers.length = 0; stage.on.pointerdown(finger(1)); page.timers.at(-1)(); assert.equal(ctx.state, 'suspended');
   key('p'); key('p'); assert.equal(ctx.state, 'suspended', 'still held');
   hide(true); hide(false); assert.equal(ctx.state, 'suspended', 'still held');
-  stage.on.pointerup({}); assert.equal(ctx.state, 'running');
+  const at = page.idx; stage.on.pointerdown(finger(2, false)); stage.on.pointerup(finger(2, false)); assert.equal(ctx.state, 'suspended', 'the first finger still holds');
+  stage.on.pointerup(finger(1)); assert.equal(ctx.state, 'running'); assert.equal(page.idx, at, 'a hold does not turn the slide');
+  stage.on.pointerdown(finger(3)); stage.on.pointerup(finger(3)); assert.equal(page.idx, at + 1, 'a tap does');
   key('p'); hide(true); hide(false); assert.equal(ctx.state, 'suspended', 'still paused'); key('p'); assert.equal(ctx.state, 'running');
   hide(true); key('p'); key('p'); assert.equal(ctx.state, 'suspended', 'still hidden');
 });
@@ -131,7 +145,9 @@ test('the button, a held finger and a hidden tab each stop the sound; it goes on
 test('time in a hidden tab does not count: the slide goes on where it was', () => {
   const { page, key } = story(), at = page.idx;
   let now = 0; const run = ms => { for (const end = now + ms; now < end;) page.frame(now += 16); };
-  run(1000); now += 60000; page.frame(now); run(5000); assert.equal(page.idx, at, 'back after a minute');
+  const away = ms => { page.document.hidden = true; page.on.visibilitychange(); now += ms; page.document.hidden = false; page.on.visibilitychange(); };
+  run(1000); away(60000); page.frame(now); run(5000); assert.equal(page.idx, at, 'back after a minute');
   key('p'); run(60000); key('p'); run(1000); assert.equal(page.idx, at, 'a pause does not count either');
-  run(4000); assert.equal(page.idx, at + 1);
+  run(2300); away(60000); page.frame(now); assert.equal(page.idx, at, 'the first frame back adds nothing');
+  run(400); assert.equal(page.idx, at + 1);
 });
