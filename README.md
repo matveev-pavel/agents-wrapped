@@ -1,6 +1,6 @@
 # Agents Wrapped
 
-Your year with AI coding agents, told like Spotify Wrapped. One skill reads the history every agent already keeps on your computer — Claude Code, Codex, Gemini CLI, Cursor, Copilot, OpenCode and 15+ more — and turns it into one story: your hours, your agent team, where you worked, top models, skills and tools, your biggest day, the receipts, and your AI personality, with its own music and a share card at the end. In any language.
+Your year with AI coding agents, told like Spotify Wrapped. One skill reads the history every agent already keeps on your computer — Claude Code, Codex, Gemini CLI, Cursor, Copilot, OpenCode and 15+ more — and turns it into one story: hours, agents, where the work happened, top models, skills and tools, the biggest day and a personality type, with its own music and a share card at the end. In any language.
 
 **Page and demo:** [demo on sample data](https://matveev.ai/wrapped/demo/en/) · [matveev.ai/wrapped](https://matveev.ai/wrapped) (the page is in Russian)
 
@@ -66,6 +66,10 @@ English and Russian are built in. For any other language the agent running the s
 Everything runs on your computer. The scripts read agent history files and never write to them, never use the network, and never upload anything. The page loads its fonts from Google Fonts when you open it.
 
 The page shows your first prompt of the year, project folder names and your longest chat's title (`--private` hides them). The share card leaves all of those out, so it's safe to post.
+
+## How hours are counted
+
+Hours are active time: the time between messages in a session, with any pause longer than 10 minutes counted as 10. The total counts every minute once. When two agents work at the same time, each of them gets that minute on its own slide, so the agents together can add up to more than the total.
 
 ## Value
 

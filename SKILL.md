@@ -15,10 +15,10 @@ One command turns a person's history with AI coding agents into a Spotify Wrappe
 1. **Node.** `node --version` must be 18 or newer (22.13+ is best: it reads SQLite-based tools without the `sqlite3` command). If Node is missing, tell them to install the LTS from nodejs.org and stop.
 
 2. **Language.** Build the page in the language the person is writing to you in, unless they asked for another one. Take its code (`en`, `ru`, `de`, `pt-BR`, `ja`, …).
-   - `en` and `ru` are built in. Also check `~/agents-wrapped/locales/<code>.json` (translations made earlier).
+   - `en` and `ru` are built in. Translations made earlier are in `~/agents-wrapped/locales/<code>.json`: run `--check-locale <code>` on one before using it. The wording of the page changes between versions; translate what it reports as missing, delete extra keys.
    - Otherwise translate it yourself before building:
      1. Read `<skill>/locales/en.json`.
-     2. Write `~/agents-wrapped/locales/<code>.json` with **every** key translated. Keep `{placeholders}` exactly. A value that is an object of plural forms must have the categories this language uses (`node -e "console.log(new Intl.PluralRules('<code>').resolvedOptions().pluralCategories)"`). Keep product names (Claude Code, Codex, …) as they are. Natural, short, playful — this is a Wrapped, not a manual.
+     2. Write `~/agents-wrapped/locales/<code>.json` with **every** key translated. Keep `{placeholders}` exactly. A value that is an object of plural forms must have the categories this language uses (`node -e "console.log(new Intl.PluralRules('<code>').resolvedOptions().pluralCategories)"`). Keep product names (Claude Code, Codex, …) as they are. Short and plain: say what the number is and stop. No jokes, praise or explanations that `en.json` doesn't have, and no gendered forms for the reader.
      3. Run `node "<skill>/scripts/wrapped.mjs" --check-locale <code>` and fix everything it reports until it prints OK.
    - Never edit files inside `<skill>` itself: updates overwrite them.
 
@@ -36,7 +36,7 @@ One command turns a person's history with AI coding agents into a Spotify Wrappe
    - `--list` shows which agents and launchers have data here, without building a page.
    - Exit code 2 with "No AI agent history" means nothing was found for that year: say so, and suggest `--year` with the previous year.
 
-4. **Tell them about it** in their language, short, without spoiling reveals. Read `wrapped-<year>.json` next to the page: total hours, how many agents (`lineup`), the top agent, and that a personality is waiting at the end. Give the page path and tell them to turn the sound on and tap through.
+4. **Tell them about it** in their language, in two or three plain sentences, without spoiling reveals. Read `wrapped-<year>.json` next to the page: total hours, how many agents (`lineup`), the top agent, and that a personality is waiting at the end. Give the page path and tell them to turn the sound on and tap through.
 
 5. **Gaps, one line each, only if present in the JSON:**
    - `coverage.agents[]` with `partial: true`: that agent deleted older history automatically; repeat its `retention.howTo` so next year is complete. Don't change their settings unless they ask.
@@ -45,7 +45,7 @@ One command turns a person's history with AI coding agents into a Spotify Wrappe
 
 ## What's in the story
 
-Cover, first prompt of the year, days active as twelve calendars with the longest streak, a guess-the-hours quiz, hours with agents, the agent team (who did what, month by month), where you worked (directly or through each launcher), a slide per big agent, prompts and words, top model, top projects, skills, tools, use-case genres, languages, the agent clock, the biggest day, the receipts (please, thank you, "you're absolutely right", interrupts), the year's value at API prices, the personality (12 types plus a four-letter code) and the share card. Slides without data are skipped.
+One fact per slide: cover, first prompt of the year, active days as twelve calendars with the longest streak, a guess-the-hours quiz, hours with agents, the agents by hours, the year month by month, where the work happened (directly or through each launcher), a slide per launcher and per big agent, prompts and words, top model, projects, skills, tools, kinds of work, languages, the clock, the biggest day, small counts (please, thanks, "you're absolutely right", interrupted replies), the year's value at API prices, the personality (12 types) and the share card. Slides without data are skipped.
 
 Controls: tap right/left, hold to pause; arrows, space, `p`, `m` on desktop. `?mute=1` starts muted, `?demo=1` shows sample data.
 

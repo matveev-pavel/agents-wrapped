@@ -23,7 +23,7 @@ test('ru.json is really Russian and en.json has no Cyrillic', () => {
   for (const [k, v] of Object.entries(en)) for (const s of texts(v)) assert.ok(!/[\u0400-\u04FF]/.test(s), `en ${k}: ${s}`);
   // Russian strings that are allowed to equal English (names, symbols, pure placeholders)
   const same = Object.keys(ru).filter(k => JSON.stringify(ru[k]) === JSON.stringify(en[k]));
-  const allowed = /^(common\.(lessThan|range|listSep|period)|brand\.gen|cover\.titleBottom|tool\.(Bash|Read|Edit|Write)|persona\.code\.[A-Z]\.word)$/;
+  const allowed = /^(common\.(lessThan)|brand\.gen|cover\.title(Top|Bottom)|tool\.(Bash|Read|Edit|Write)|card\.nameYear)$/;
   assert.deepEqual(same.filter(k => !allowed.test(k)), []);
 });
 
@@ -32,8 +32,8 @@ test('checkLocale reports missing and extra keys, placeholders, plural forms, em
   const broken = clone(ru);
   delete broken.ui.save;                                   // missing key
   broken.ui.extra = 'лишний';                              // extra key
-  broken.crew.title = '{agent} — главный';                 // lost {share}
-  broken.first.project = 'Проект {projekt}.';               // wrong placeholder name
+  broken.launcher.since = 'С {date}';                      // lost {share}
+  broken.model.share = '{shar} всех ответов';               // wrong placeholder name
   delete broken.count.hour.few;                            // ru needs few
   broken.quiz.right = '   ';                               // empty
   broken.days.title = 'не plural';                         // plural → string
@@ -41,8 +41,8 @@ test('checkLocale reports missing and extra keys, placeholders, plural forms, em
   const has = re => assert.ok(p.some(x => re.test(x)), `expected ${re} in:\n${p.join('\n')}`);
   has(/missing key: ui\.save/);
   has(/extra key .*ui\.extra/);
-  has(/crew\.title: placeholders differ.*missing \{share\}/);
-  has(/first\.project: placeholders differ/);
+  has(/launcher\.since: placeholders differ.*missing \{share\}/);
+  has(/model\.share: placeholders differ/);
   has(/count\.hour: missing plural form "few"/);
   has(/quiz\.right: empty string/);
   has(/days\.title: must be a plural object/);
@@ -51,7 +51,7 @@ test('checkLocale reports missing and extra keys, placeholders, plural forms, em
 test('checkLocale: global placeholders may be swapped for grammar, plural categories follow the language', () => {
   const en = read('en');
   const ok = clone(en);
-  ok.intro.title = 'Great year {withBrand}.';              // {brandGen} → {withBrand}: allowed (both global)
+  ok.crew.restTitle = 'The other {brandGen}';           // a global placeholder where en.json has none: allowed 
   assert.deepEqual(checkLocale(ok, 'en'), []);
   // a Japanese dictionary needs only "other"; Arabic needs zero/one/two/few/many/other
   const ja = clone(en);

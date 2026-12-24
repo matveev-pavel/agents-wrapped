@@ -131,6 +131,10 @@ if (!present.length) {
 // ---------- assemble ----------
 const locale = loadLocale(LANG, { userDir: path.join(USER_DIR, 'locales') });
 if (locale.fallback) log(`No "${LANG}" translation yet: the page is in English. (The agent running this skill can add one; see SKILL.md.)`);
+else if (locale.dict !== locale.base) {
+  const n = checkLocale(locale.dict, locale.lang).length;
+  if (n) log(`${locale.file} is out of date (${n} problem(s)), so parts of the page are in English. Fix it with --check-locale ${LANG} and build again.`);
+}
 const minutes = mm => { let n = 0; for (let i = 0; i < mm.length; i++) n += mm[i]; return n; };
 const minutesSince = (mm, idx) => { let n = 0; for (let i = Math.max(0, idx); i < mm.length; i++) n += mm[i]; return n; };
 const dayIdx = day => Math.floor((new Date(day + 'T00:00:00') - new Date(YEAR, 0, 1)) / 60000);

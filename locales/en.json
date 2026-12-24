@@ -3,14 +3,13 @@
     "title": "Wrapped {year} · {product}"
   },
   "brand": {
-    "all": "your agents",
-    "allWith": "with your agents",
-    "allGen": "your agents",
+    "all": "AI agents",
+    "allWith": "with agents",
+    "allGen": "agents",
     "with": "with {brand}",
     "gen": "{brand}"
   },
   "ui": {
-    "brandline": "Wrapped {year} · {product}",
     "start": "Let's go",
     "prev": "Previous",
     "next": "Next",
@@ -31,10 +30,7 @@
     "hoursShort": {
       "one": "{n} h",
       "other": "{n} h"
-    },
-    "range": "{from}–{to}",
-    "listSep": ", ",
-    "period": "."
+    }
   },
   "count": {
     "hour": {
@@ -44,14 +40,6 @@
     "minute": {
       "one": "{n} minute",
       "other": "{n} minutes"
-    },
-    "prompt": {
-      "one": "{n} prompt",
-      "other": "{n} prompts"
-    },
-    "session": {
-      "one": "{n} session",
-      "other": "{n} sessions"
     },
     "chat": {
       "one": "{n} chat",
@@ -76,10 +64,6 @@
     "word": {
       "one": "{n} word",
       "other": "{n} words"
-    },
-    "genre": {
-      "one": "{n} kind of work",
-      "other": "{n} kinds of work"
     }
   },
   "unit": {
@@ -106,110 +90,67 @@
     "sessionsAndChats": "sessions and chats"
   },
   "cover": {
-    "ring": "wrapped {year} · your year {withBrand} · wrapped {year} · your year {withBrand} ·",
-    "kicker": "This is",
-    "kickerName": "{name}, this is",
-    "titleTop": "your {year}",
+    "kicker": "Your",
+    "kickerName": "{name}, your",
+    "titleTop": "{year}",
     "titleBottom": "{withBrand}",
-    "body": "Every session, every prompt and every late night {withBrand}, wrapped into one story.",
-    "note": "Sound on for the full experience. Made from the agent history on this computer. Nothing leaves it."
-  },
-  "intro": {
-    "title": "{year} was a big year for you and {brandGen}.",
-    "sub": "You asked, {brand} built. Let's look back at all of it."
+    "sound": "Sound on"
   },
   "first": {
-    "kicker": "Where it started",
-    "title": "{date}. Your first prompt of {year}:",
-    "titlePartial": "{date}. Your first saved prompt of {year}:",
-    "project": "In {project}. Everything after this started with that one line.",
-    "noProject": "Everything after this started with that one line."
+    "title": "First prompt: {date}",
+    "titlePartial": "First prompt still on record: {date}"
   },
   "days": {
-    "kicker": "Showing up",
     "title": {
-      "one": "You showed up on {n} day this year.",
-      "other": "You showed up on {n} days this year."
+      "one": "{n} day {withBrand}",
+      "other": "{n} days {withBrand}"
     },
     "streak": {
-      "one": "Your longest streak: {n} day in a row.",
-      "other": "Your longest streak: {n} days in a row."
-    },
-    "streakEnd": {
-      "one": "Your longest streak: {n} day in a row, ending {date}.",
-      "other": "Your longest streak: {n} days in a row, ending {date}."
+      "one": "Longest streak: {n} day",
+      "other": "Longest streak: {n} days"
     }
   },
   "quiz": {
-    "kicker": "Quick game",
-    "hours": "How many hours do you think you spent {withBrand} this year?",
-    "prompts": "How many prompts do you think you sent this year?",
-    "right": "Nailed it. You know yourself.",
-    "wrong": "Not quite. Here is the real number."
+    "hours": "How many hours did the year add up to?",
+    "prompts": "How many prompts did the year add up to?",
+    "right": "Correct!",
+    "wrong": "Not quite"
   },
   "hours": {
-    "kicker": "Time well spent",
-    "lead": "You spent",
     "unitHours": {
-      "one": "hour {withBrand}.",
-      "other": "hours {withBrand}."
+      "one": "hour {withBrand}",
+      "other": "hours {withBrand}"
     },
     "unitMinutes": {
-      "one": "minute {withBrand}.",
-      "other": "minutes {withBrand}."
+      "one": "minute {withBrand}",
+      "other": "minutes {withBrand}"
     },
     "days": {
-      "one": "That's {n} full day.",
-      "other": "That's {n} full days."
+      "one": "{n} day around the clock",
+      "other": "{n} days around the clock"
     },
     "workdays": {
-      "one": "That's {n} full workday.",
-      "other": "That's {n} full workdays."
-    },
-    "start": "That's a solid start.",
-    "parallel": "Counting sessions that ran side by side, {brandGen} logged {hours} of work."
-  },
-  "crew": {
-    "teaseLead": "You didn't work with just one agent.",
-    "teaseCount": {
-      "one": "This year there was {n}.",
-      "other": "This year there were {n}."
-    },
-    "kicker": "Your agent team",
-    "title": "{agent} leads with {share} of the time.",
-    "foot": "Hours are the time an agent was working or waiting for your reply (gaps over 10 minutes don't count). When two agents ran at once, both get the hour.",
-    "restKicker": "Also on the team",
-    "restTitle": {
-      "one": "You used this one less, but it pulled its weight too.",
-      "other": "You used these less, but they pulled their weight too."
+      "one": "{n} working day",
+      "other": "{n} working days"
     }
   },
+  "crew": {
+    "title": {
+      "one": "{n} agent. {agent} leads",
+      "other": "{n} agents. {agent} leads"
+    },
+    "restTitle": "The other agents"
+  },
   "timeline": {
-    "kicker": "Your year by month",
-    "ledAll": "{agent} led all year.",
-    "run": "{months}: {agent}",
-    "peakItem": "{agent} in {month}",
-    "peaks": "Peaks: {list}.",
-    "busiest": "Your busiest month was {month}: {hours}."
+    "busiest": "Busiest month: {month}, {hours}"
   },
   "where": {
-    "kicker": "Where you worked with agents",
-    "direct": "Directly",
-    "titleDirect": "Most of the time you ran agents directly: {share} of your agent time.",
-    "titleLauncher": "{launcher} hosted {share} of your agent time.",
-    "foot": "Directly means the agent's own terminal, desktop app or IDE plugin. The rest went through apps that launch agents."
+    "title": "Where the work happened",
+    "direct": "Directly"
   },
   "launcher": {
-    "kicker": "Home base",
-    "kickerMove": "Move of the year",
-    "moved": "On {date} you moved into {launcher}.",
-    "since": "{launcher}, your home base since {date}.",
-    "share": "Since then, {share} of your agent time went through {launcher}.",
-    "hoursIn": {
-      "one": "hour in {launcher}",
-      "other": "hours in {launcher}"
-    },
-    "agents": "Who worked in {launcher} · share of time",
+    "since": "Since {date}: {share} of agent time",
+    "sinceDate": "Since {date}",
     "stat": {
       "threads": {
         "one": "thread",
@@ -238,85 +179,51 @@
     }
   },
   "agent": {
-    "kicker": "Agent #{n}",
     "days": {
-      "one": "day together",
-      "other": "days together"
+      "one": "day",
+      "other": "days"
     },
-    "topModel": "favorite model",
-    "viaDirect": "directly: {hours}",
-    "via": "via {launcher}: {hours}",
-    "type": "Your type with {agent}: {type}."
+    "topModel": "main model"
   },
   "words": {
-    "kicker": "The conversation",
-    "prompts": {
-      "one": "You sent {n} prompt.",
-      "other": "You sent {n} prompts."
-    },
-    "replies": "{brand} wrote back {words}.",
+    "replies": "and {words} back",
     "compact": "{v} words",
     "novels": {
-      "one": "That's about {n} novel's worth of words.",
-      "other": "That's about {n} novels' worth of words."
-    },
-    "forYou": "That's {words}, written just for you."
+      "one": "About {n} novel",
+      "other": "About {n} novels"
+    }
   },
   "model": {
-    "teaseLead": "Out of every model you used this year,",
-    "teaseEnd": "one was your favorite.",
-    "kicker": "Your top model",
-    "share": "{share} of everything {brand} did for you ran on {model}.",
-    "others": "The rest of your lineup"
+    "title": "Model of the year",
+    "share": "{share} of all replies"
   },
   "projects": {
-    "kicker": "Your top projects",
-    "title": "The places you kept coming back to.",
+    "title": "Top projects",
     "anon": "Project {n}"
   },
   "chat": {
-    "kicker": "In the chat app",
-    "lead": "You started",
-    "unit": {
-      "one": "chat {withBrand}.",
-      "other": "chats {withBrand}."
-    },
+    "title": "Chats in the app",
     "messages": {
-      "one": "message back and forth",
-      "other": "messages back and forth"
+      "one": "message",
+      "other": "messages"
     },
     "artifacts": {
-      "one": "artifact made for you",
-      "other": "artifacts made for you"
-    },
-    "projects": {
-      "one": "project you set up",
-      "other": "projects you set up"
+      "one": "artifact",
+      "other": "artifacts"
     },
     "files": {
-      "one": "file you shared",
-      "other": "files you shared"
+      "one": "file",
+      "other": "files"
     },
-    "longest": "Your longest chat, “{title}”, went {messages} deep.",
-    "longestNoTitle": "Your longest chat went {messages} deep."
+    "longest": "Longest chat: “{title}”, {messages}",
+    "longestNoTitle": "Longest chat: {messages}"
   },
   "skills": {
-    "kicker": "On repeat",
-    "titleSkills": "Your most-played skills.",
-    "titleCommands": "Your most-played commands.",
-    "played": {
-      "one": "played {n} time",
-      "other": "played {n} times"
-    },
-    "hit": "{skill} was your song of the year."
+    "titleSkills": "Top skills",
+    "titleCommands": "Top commands"
   },
   "tools": {
-    "kicker": "The toolbox",
-    "title": "The most-used tool was {tool}.",
-    "times": {
-      "one": "time {brand} reached for it",
-      "other": "times {brand} reached for it"
-    }
+    "title": "Top tools"
   },
   "tool": {
     "Bash": "Shell",
@@ -338,8 +245,7 @@
     "Monitor": "Monitoring"
   },
   "usecases": {
-    "kicker": "Your genres",
-    "title": "You used {brand} for {genres}. Your top genre: {genre}."
+    "title": "What the year went into"
   },
   "usecase": {
     "build": "Building apps & sites",
@@ -355,201 +261,117 @@
     "other": "Everything else"
   },
   "langs": {
-    "kicker": "Languages",
-    "title": "Your top language was {lang}.",
+    "title": "Top languages",
     "plainText": "Plain text"
   },
   "clock": {
-    "kicker": "Your rhythm {withBrand}",
-    "title": "You're {label}.",
-    "peak": "PEAK HOUR",
-    "busiestDay": "Your busiest day of the week: {day}.",
+    "peak": "peak hour",
+    "busiestDay": "Busiest day: {day}",
     "label": {
-      "owl": "a Night Owl",
-      "lark": "an Early Bird",
-      "morning": "a Morning Builder",
-      "afternoon": "an Afternoon Grinder",
-      "evening": "an Evening Shipper"
+      "owl": "Night owl",
+      "lark": "Early bird",
+      "morning": "Morning person",
+      "afternoon": "Afternoon person",
+      "evening": "Evening person"
     }
   },
   "bigday": {
-    "kicker": "Your biggest day",
-    "title": "{date} was a big one.",
-    "agentHours": {
-      "one": "hour of work by {brandGen}",
-      "other": "hours of work by {brandGen}"
-    },
-    "realHours": "in {hours} of real time",
-    "longest": "Your longest session ran {duration}.",
-    "longestIn": "Your longest session ran {duration} in {project}."
+    "title": "Biggest day: {date}",
+    "longest": "Longest session: {duration}"
   },
   "receipts": {
-    "kicker": "The receipts",
-    "title": "We counted the little things too.",
-    "absolutelyRight": "times {brand} said “You're absolutely right”",
-    "absolutelyRightMany": "Meant it every time.",
-    "absolutelyRightFew": "Working on it.",
-    "absolutelyRightNone": "Zero. Growing up.",
-    "please": "times you said please",
-    "pleaseYes": "Noticed and appreciated.",
-    "pleaseNo": "Not once. Bold.",
-    "interrupts": "times you hit Esc mid-answer",
-    "interruptsQuip": "You know what you want.",
-    "thanks": "times you said thank you",
-    "thanksQuip": "Manners never go out of style.",
-    "pushback": "times you pushed back on {brand}",
-    "pushbackQuip": "Keeping it honest.",
-    "wow": "times {brand} got a “wow” or “perfect”",
-    "wowQuip": "Those were good days.",
-    "swears": "times you swore at {brand}",
-    "swearsQuip": "It happens to the best of us.",
-    "commits": "commits {brand} helped you ship",
-    "commitsQuip": "Out the door.",
-    "subagents": "subagents you put to work",
-    "subagentsQuip": "Your own little team.",
-    "lines": "lines of code and text {brand} wrote",
-    "linesQuip": "Line by line.",
-    "allCaps": "prompts typed in ALL CAPS",
-    "allCapsQuip": "WE HEARD YOU."
+    "title": "The small stuff",
+    "absolutelyRight": "“You’re absolutely right”",
+    "please": "“Please” from you",
+    "interrupts": "Interrupted replies",
+    "thanks": "“Thanks” from you",
+    "pushback": "Times you pushed back",
+    "wow": "“Wow” and “perfect”",
+    "swears": "Swear words",
+    "commits": "Commits",
+    "subagents": "Subagents",
+    "lines": "Lines of code and text",
+    "allCaps": "ALL-CAPS prompts"
   },
   "value": {
-    "kicker": "The bill you didn't pay",
-    "title": "At API prices, your year {withBrand} was worth",
-    "perDay": "That's about {perDay} for every day you showed up, across {tokens}.",
+    "title": "What the year would cost at API prices",
     "tokensCompact": "{v} tokens",
-    "foot": "Estimate: your token counts times public API list prices per model. If you're on a subscription, this is not what you paid.",
-    "unpriced": "{tokens} from models without a public price are left out.",
-    "unpricedModels": "{tokens} from models without a public price ({models}) are left out."
+    "foot": "Estimate from public list prices.",
+    "unpriced": "{tokens} from models without a price are not included."
   },
   "valueSplit": {
-    "kicker": "Where the money went",
-    "title": "{agent}: {share} of the total at API prices.",
-    "foot": "At public API list prices; models without a published price are left out."
+    "title": "Where the money would go"
   },
   "toppct": {
-    "kicker": "How you stack up",
-    "lead": "You're in the",
-    "big": "top {pct}",
-    "of": "of {product} users.",
-    "foot": "Estimated from your daily usage against Anthropic's published Claude Code benchmark: about {avg} a day on average, under {p90} for {p} of users. Each dot is 1 in {dot}."
+    "big": "Top {pct}",
+    "of": "of {product} users",
+    "foot": "Estimate from the spending figures Anthropic publishes."
   },
   "persona": {
-    "teaseLead": "One more thing.",
-    "teaseTitle": "We figured out how you work {withBrand}.",
-    "kicker": "Your personality {withBrand}",
-    "runnerUp": "Runner-up: {type}",
+    "title": "Your type",
     "type": {
       "architect": {
         "name": "The Architect",
-        "tagline": "You came to build, and you built a lot.",
-        "desc": "Most of your agent time went into making things: new files, big edits, whole systems. You think in blueprints and let the agents lay the bricks."
+        "desc": "More edits and new code than reading."
       },
       "owl": {
         "name": "The Night Owl",
-        "tagline": "Your best ideas show up after dark.",
-        "desc": "A big share of your prompts landed after 9 PM. While everyone else slept, you and your agents were shipping."
+        "desc": "Lots of prompts between 9 PM and 4 AM."
       },
       "lark": {
         "name": "The Early Bird",
-        "tagline": "Coffee, then agents.",
-        "desc": "You get your best work done before most people open their laptops. Your mornings are where the magic happens."
+        "desc": "Lots of prompts before 10 AM."
       },
       "delegator": {
         "name": "The Delegator",
-        "tagline": "Why do it alone when you can run a team?",
-        "desc": "You spun up subagents like a manager with an unlimited hiring budget. You run agents like a team, not a chat."
+        "desc": "Subagents do part of the work."
       },
       "shipper": {
         "name": "The Shipper",
-        "tagline": "If it's not committed, it didn't happen.",
-        "desc": "Your sessions end in commits. You treat the agent as a teammate who has to get things out the door."
+        "desc": "Several commits on a working day."
       },
       "toolsmith": {
         "name": "The Toolsmith",
-        "tagline": "You built the tools that build the things.",
-        "desc": "Skills, slash commands and connectors run your workflow. You have turned your agents into your own custom machine."
+        "desc": "Skills, commands and connectors in heavy use."
       },
       "marathoner": {
         "name": "The Marathoner",
-        "tagline": "You don't start a session. You move in.",
-        "desc": "Your sessions run long and deep. Once you pick up a problem, you stay with it until it's done."
+        "desc": "Long sessions on one problem."
       },
       "speedrunner": {
         "name": "The Speedrunner",
-        "tagline": "In, done, next.",
-        "desc": "Lots of short, sharp sessions. You know exactly what you want, you ask for it, and you move on."
+        "desc": "Short sessions, several a day."
       },
       "wordsmith": {
         "name": "The Wordsmith",
-        "tagline": "Your keyboard has a voice.",
-        "desc": "Scripts, posts, emails and outlines. Your agents were your writing partners more than your coding partners."
+        "desc": "Lots of sessions about writing."
       },
       "detective": {
         "name": "The Detective",
-        "tagline": "No bug survives you.",
-        "desc": "You spent the year hunting down what was broken and why. Error messages don't scare you. They tell you where to look."
+        "desc": "Lots of sessions hunting and fixing bugs."
       },
       "explorer": {
         "name": "The Explorer",
-        "tagline": "A new project every time you blink.",
-        "desc": "You bounced across more projects than most people touch in a career. Curiosity is your operating system."
+        "desc": "Many different projects in one year."
       },
       "diplomat": {
         "name": "The Diplomat",
-        "tagline": "Manners, even with machines.",
-        "desc": "You said please and thank you more than almost anyone. When the AI takes over, you're on the safe list."
-      }
-    },
-    "code": {
-      "B": {
-        "word": "Builder",
-        "line": "You write more than you read."
-      },
-      "R": {
-        "word": "Reader",
-        "line": "You explore before you touch anything."
-      },
-      "D": {
-        "word": "Delegator",
-        "line": "You hand work to subagents."
-      },
-      "S": {
-        "word": "Solo",
-        "line": "You and your agent, one on one."
-      },
-      "O": {
-        "word": "Owl",
-        "line": "You peak late."
-      },
-      "L": {
-        "word": "Lark",
-        "line": "You peak early."
-      },
-      "M": {
-        "word": "Marathon",
-        "line": "Long, deep sessions."
-      },
-      "Q": {
-        "word": "Quick",
-        "line": "Short, sharp sessions."
+        "desc": "You say please and thank you a lot."
       }
     },
     "trait": {
-      "build": "Builder",
-      "night": "Night owl",
-      "delegate": "Delegator",
-      "marathon": "Marathoner"
+      "build": "Edits and new code",
+      "night": "Night work",
+      "delegate": "Subagents",
+      "marathon": "Long sessions"
     }
   },
   "summary": {
-    "kicker": "Your {year} Wrapped {withBrand}",
-    "cardAlt": "Your Wrapped summary card",
-    "historyFrom": "Your {product} history starts {date}.",
-    "partialAgents": "History is incomplete for {agents}: older sessions were deleted by automatic cleanup.",
-    "unofficial": "An unofficial fan project. Not affiliated with Spotify or any AI company."
+    "cardAlt": "Share card with the year in numbers",
+    "historyFrom": "{product} history goes back to {date}.",
+    "partialAgents": "{agents} history is incomplete: some sessions were deleted."
   },
   "card": {
-    "header": "Wrapped {year} · {product}",
     "nameYear": "{name}'s {year}",
     "myYear": "My {year}",
     "type": "My type {withBrand}",
@@ -569,15 +391,13 @@
       "other": "minutes {withBrand}"
     },
     "days": {
-      "one": "day active",
-      "other": "days active"
+      "one": "day",
+      "other": "days"
     },
     "topValue": "Top {pct}",
     "topOf": "of {product} users",
     "tokensCompact": "tokens",
-    "topGenre": "Top genre",
     "shareTitle": "My {year} Wrapped {withBrand}",
-    "headerAll": "Wrapped {year}",
     "withAll": "with AI agents",
     "typeAll": "My type",
     "hoursAll": {
@@ -605,7 +425,7 @@
     "tokens": "Tokens",
     "value": "API value",
     "where": "Where",
-    "whereTitle": "Where you worked",
+    "whereTitle": "Where the work happened",
     "direct": "directly"
   }
 }

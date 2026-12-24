@@ -25,7 +25,7 @@ a{color:#E2653A}h1{font-size:28px}.big{display:inline-block;padding:12px 18px;ba
 <h2>${esc(t('index.agents', 'Agents'))}</h2>
 <table><tr><th>${esc(t('index.agent', 'Agent'))}</th><th>${esc(t('index.hours', 'Hours'))}</th><th>${esc(t('index.prompts', 'Prompts'))}</th><th>${esc(t('index.tokens', 'Tokens'))}</th><th>${esc(t('index.value', 'API value'))}</th><th>${esc(t('index.where', 'Where'))}</th></tr>
 ${rows}</table>
-<h2>${esc(t('index.whereTitle', 'Where you worked'))}</h2><ul>${whereRows}</ul>
+<h2>${esc(t('index.whereTitle', 'Where the work happened'))}</h2><ul>${whereRows}</ul>
 </body></html>`;
   const file = path.join(out, 'index.html');
   fs.writeFileSync(file, html);

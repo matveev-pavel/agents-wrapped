@@ -12,6 +12,7 @@
 //   loadLocale('pt-BR', { userDir })  → { lang, dict, base, file, fallback }
 //   listLocales({ userDir })          → [{ lang, file, user }]
 //   checkLocale(dict, lang)           → ['problem', …] (empty = ready to use)
+//   pageDict(dict, base)              → dict without the strings an older version left behind
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -92,11 +93,26 @@ const leafPlaceholders = v => typeof v === 'string' ? placeholders(v)
   : new Set(Object.values(v).flatMap(x => [...placeholders(x)]));
 const sameSet = (a, b) => a.size === b.size && [...a].every(x => b.has(x));
 
-// Returns a list of human-readable problems (English) for a translated dictionary.
+// The dictionary the page gets: a string made for an older version may use a {placeholder} the page no longer fills,
+// so it is left out and the English one is shown. Returns `dict` itself when there is nothing to leave out.
+export function pageDict(dict, base) {
+  const ref = flatten(base), stale = new Set();
+  for (const [key, v] of Object.entries(flatten(dict))) {
+    if (!(key in ref) || !(typeof v === 'string' || isPlural(v))) continue;
+    const known = leafPlaceholders(ref[key]);
+    if ([...leafPlaceholders(v)].some(x => !known.has(x) && !GLOBAL_PLACEHOLDERS.includes(x))) stale.add(key);
+  }
+  if (!stale.size) return dict;
+  const copy = (o, prefix) => Object.fromEntries(Object.entries(o).filter(([k]) => !stale.has(prefix + k))
+    .map(([k, v]) => [k, v && typeof v === 'object' && !Array.isArray(v) && !isPlural(v) ? copy(v, `${prefix}${k}.`) : v]));
+  return copy(dict, '');
+}
+
 function exampleFor(lang, cat) {
   try { const pr = new Intl.PluralRules(lang); const xs = []; for (let n = 0; n < 200 && xs.length < 3; n++) if (pr.select(n) === cat) xs.push(n); return xs.join(', ') || '…'; } catch { return '…'; }
 }
 
+// Returns a list of human-readable problems (English) for a translated dictionary.
 export function checkLocale(dict, lang, { reference } = {}) {
   const problems = [];
   const tag = normalizeLang(lang);

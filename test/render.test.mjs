@@ -73,8 +73,10 @@ function runPage(html, search = '', { readyState = 'complete', url = 'https://ma
   };
   ctx.window = ctx;
   vm.runInNewContext(code, ctx, { filename: 'template.html' });
-  const card = async () => { cardTexts.length = 0; await ctx.wrapped.card(0); return cardTexts.slice(); };
-  return { ids: ctx.wrapped.ids, sections: byId('slides').children, slides: byId('slides').innerHTML, title: document.title, lang: documentElement.lang, dir: documentElement.dir, brandline: byId('brandline').textContent,
+  // non-breaking spaces are checked on their own; everywhere else they read as plain ones
+  const plain = s => s.replace(/\u00a0/g, ' ');
+  const card = async () => { cardTexts.length = 0; await ctx.wrapped.card(0); return cardTexts.map(plain); };
+  return { ids: ctx.wrapped.ids, sections: byId('slides').children, slides: plain(byId('slides').innerHTML), rawSlides: byId('slides').innerHTML, title: document.title, lang: documentElement.lang, dir: documentElement.dir,
     go: i => ctx.wrapped.go(i), card, events, domReady: () => ready.forEach(fn => fn()) };
 }
 
@@ -95,13 +97,12 @@ for (const lang of ['en', 'ru', 'ja', 'ar']) {
       assert.equal(page.ids.includes('toppct'), search === '?demo=1', 'top-% slide only when value.topPct is set');
       assert.ok(!/undefined|NaN|\[object /.test(page.slides), 'no undefined/NaN in slides');
       const raw = page.slides.match(keyRe); assert.equal(raw, null, `untranslated key ${raw}`);
-      assert.match(page.slides, /agents-wrapped · matveev\.ai\/wrapped/);
-      if (lang === 'en') assert.ok(!/[\u0400-\u04FF]/.test(page.slides + page.title + page.brandline), 'no Cyrillic in the English page');
+      if (lang === 'en') assert.ok(!/[\u0400-\u04FF]/.test(page.slides + page.title), 'no Cyrillic in the English page');
       if (lang === 'ru') {
         const enOnly = allStrings(EN).filter(s => s.length >= 12 && !allStrings(RU).includes(s)).map(s => s.split(/\{\w+\}/).sort((a, b) => b.length - a.length)[0]).filter(s => s.trim().length >= 10);
         const leaked = enOnly.filter(s => page.slides.includes(s.replace(/&/g, '&amp;').replace(/'/g, '&#39;').replace(/"/g, '&quot;')));
         assert.deepEqual(leaked, [], 'no English strings in the Russian page');
-        assert.match(page.slides, /твоими агентами/);
+        assert.match(page.slides, /с агентами/);
       }
     }
   });
@@ -123,7 +124,7 @@ test('private mode: no project names, first prompt or chat titles in the page', 
   const page = runPage(html);
   assert.ok(!page.ids.includes('first'));
   assert.match(page.slides, /Project 1/);
-  assert.match(page.slides, /Your longest chat went 20 messages deep/);
+  assert.match(page.slides, /Longest chat: 20 messages/);
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'wrapped-out-'));
   const r = render(d, out, 'p', { locale: 'ru' });
   assert.ok(!fs.readFileSync(r.jsonPath, 'utf8').includes('mobile-app'), 'the JSON next to the page is stripped too');
@@ -194,14 +195,13 @@ test('receipts count prompts in EN, RU, ES, DE, FR, PT, ZH, JA', () => {
 
 const CTA = { url: 'https://matveev.ai/wrapped#install', label: 'Make <your> own' };
 
-test('call to action: only with a cta in the data, as the main button and as the credit link', () => {
+test('call to action: only with a cta in the data, as the main button', () => {
   const plain = runPage(renderHtml(SAMPLE, { locale: 'en' }).html).slides;
   assert.ok(!/<a[ >]/.test(plain), 'no links without a cta');
   assert.match(plain, /<button id="saveBtn">/);
   const slides = runPage(renderHtml({ ...SAMPLE, cta: CTA }, { locale: 'en' }).html).slides;
   assert.match(slides, /<a id="ctaBtn" class="cta" href="https:\/\/matveev\.ai\/wrapped#install">Make &lt;your&gt; own<\/a>\s*<div class="actions"><button id="saveBtn" class="ghost">/);
-  assert.match(slides, /<div class="credit"><a href="https:\/\/matveev\.ai\/wrapped#install">agents-wrapped · matveev\.ai\/wrapped<\/a><\/div>/);
-  assert.equal(slides.match(/<a /g).length, 2, 'the cover credit stays plain text');
+  assert.equal(slides.match(/<a /g).length, 1);
 });
 
 test('call to action: anything but an http(s) link is ignored', () => {
@@ -219,10 +219,10 @@ test('call to action: another domain opens in a new tab, the page\'s own in the 
   const html = renderHtml({ ...SAMPLE, cta: CTA }, { locale: 'en' }).html;
   const links = url => runPage(html, '', { url }).slides.match(/<a [^>]*>/g);
   const href = 'href="https://matveev.ai/wrapped#install"';
-  assert.deepEqual(links('https://matveev.ai/wrapped/demo/'), [`<a id="ctaBtn" class="cta" ${href}>`, `<a ${href}>`]);
+  assert.deepEqual(links('https://matveev.ai/wrapped/demo/'), [`<a id="ctaBtn" class="cta" ${href}>`]);
   for (const url of ['https://example.com/demo/', 'file:///Users/alice/agents-wrapped/2026/wrapped-2026.html']) {
     const away = `${href} target="_blank" rel="noopener"`;
-    assert.deepEqual(links(url), [`<a id="ctaBtn" class="cta" ${away}>`, `<a ${away}>`], url);
+    assert.deepEqual(links(url), [`<a id="ctaBtn" class="cta" ${away}>`], url);
   }
 });
 
@@ -245,12 +245,12 @@ test('only the shown slide takes focus and keys', () => {
   assert.equal(page.slides.match(/<section class="slide" data-i="\d+" inert /g).length, page.ids.length, 'every slide starts inert');
   const reachable = () => page.sections.flatMap((s, i) => (s.inert ? [] : [page.ids[i]]));
   assert.deepEqual(reachable(), ['cover']);
-  for (const id of ['quiz', 'summary', 'intro']) { page.go(page.ids.indexOf(id)); assert.deepEqual(reachable(), [id]); }
+  for (const id of ['quiz', 'summary', 'hours']) { page.go(page.ids.indexOf(id)); assert.deepEqual(reachable(), [id]); }
 });
 
 test('the share card does not address the person who posts it', async () => {
-  for (const [lang, you, want] of [['ru', /тво|(?<![а-яё])ты(?![а-яё])/i, ['Итоги года'.toUpperCase(), 'с ИИ-агентами', 'Мой тип'.toUpperCase(), 'часов с агентами'.toUpperCase(), 'ТОП ПОЛЬЗОВАТЕЛЕЙ CLAUDE CODE']],
-    ['en', /\byour?\b/i, ['WRAPPED 2026', 'with AI agents', 'MY TYPE', 'HOURS WITH AGENTS', 'OF CLAUDE CODE USERS']]]) {
+  for (const [lang, you, want] of [['ru', /тво|(?<![а-яё])ты(?![а-яё])/i, ['Sam · 2026', 'с ИИ-агентами', 'Мой тип', 'часов с агентами', 'топ в Claude Code']],
+    ['en', /\byour?\b/i, ["Sam's 2026", 'with AI agents', 'My type', 'hours with agents', 'of Claude Code users']]]) {
     const texts = await runPage(renderHtml({ ...SAMPLE, value: { ...SAMPLE.value, topPct: 0.5 } }, { locale: lang }).html).card();
     assert.ok(!texts.some(s => you.test(s)), texts.join(' | '));
     for (const w of want) assert.ok(texts.includes(w), `${lang}: ${w} in ${texts.join(' | ')}`);
@@ -258,15 +258,50 @@ test('the share card does not address the person who posts it', async () => {
   // one product: nothing addresses anyone, the usual strings are used
   const one = clone(SAMPLE); one.lineup = []; one.sourceId = one.origin = 'claude'; one.product = 'Claude Code';
   const texts = await runPage(renderHtml(one, { locale: 'en' }).html).card();
-  assert.ok(texts.includes('with Claude Code') && texts.includes('MY TYPE WITH CLAUDE CODE'), texts.join(' | '));
+  assert.ok(texts.includes('with Claude Code') && texts.includes('My type with Claude Code'), texts.join(' | '));
 });
 
-test('a translation made before the card.*All keys keeps its own wording on the card', async () => {
+test('a translation made for an older version: strings with unknown placeholders and missing keys are shown in English', async () => {
   const dict = clone(RU);
+  dict.crew.title = '{agent} — {share} времени.';           // 1.0.1 had {share} here
+  dict.persona.type.architect.tagline = 'лишний ключ';
+  delete dict.where.title;
   for (const k of Object.keys(dict.card)) if (k.endsWith('All')) delete dict.card[k];
-  const texts = await runPage(renderHtml(SAMPLE, { locale: { lang: 'ru', dict, base: EN } }).html).card();
-  assert.ok(texts.includes('с твоими агентами') && texts.includes('МОЙ ТИП С ТВОИМИ АГЕНТАМИ'), texts.join(' | '));
+  const page = runPage(renderHtml(SAMPLE, { locale: { lang: 'ru', dict, base: EN } }).html);
+  assert.ok(!/\{\w+\}/.test(page.slides), page.slides.match(/.{40}\{\w+\}.{40}/)?.[0]);
+  assert.match(page.slides, /6 agents\. Claude Code leads/);
+  assert.match(page.slides, /Where the work happened/);
+  assert.match(page.slides, /Где|Мелочи года/);
+  const texts = await page.card();
+  assert.ok(texts.includes('с агентами') && texts.includes('Мой тип с агентами'), texts.join(' | '));
   assert.ok(!texts.some(s => /card\.|\{\w+\}|with AI agents/i.test(s)), texts.join(' | '));
+});
+
+test('an English dictionary of the user\'s own may be incomplete', () => {
+  const dict = clone(EN); delete dict.where.title;
+  const page = runPage(renderHtml(SAMPLE, { locale: { lang: 'en', dict, base: EN } }).html);
+  assert.match(page.slides, /Where the work happened/);
+});
+
+// one idea per slide: no teaser slides, no small caption above a title, the credit only on the card
+test('slides carry no extra captions', async () => {
+  for (const lang of ['en', 'ru']) {
+    const d = { ...SAMPLE, credit: 'agents-wrapped · matveev.ai/wrapped' };
+    const page = runPage(renderHtml(d, { locale: lang }).html);
+    assert.ok(!page.ids.some(id => /tease|intro/.test(id)));
+    assert.ok(!/class="[^"]*\b(kicker|quip|credit|brandline)\b/.test(page.slides));
+    assert.ok(!page.slides.includes(d.credit));
+    assert.ok((await page.card()).includes(d.credit));
+  }
+});
+
+test('lines do not break before a dash or after a number, and month names under the chart stay short', () => {
+  const page = runPage(renderHtml(SAMPLE, { locale: 'ru' }).html);
+  assert.match(page.rawSlides, /Рекордный день\u00a0— 14/);
+  assert.match(page.rawSlides, /214\u00a0дней с\u00a0агентами/);
+  assert.ok(!page.rawSlides.includes(' — '), 'the space before a dash does not break');
+  const months = html => html.match(/<div class="tlm">(.*?)<\/div>/)[1].replace(/<[^>]+>/g, ' ').trim().split(/\s+/);
+  assert.deepEqual(months(page.slides), ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек']);
 });
 
 test('plugin skills are shown without the plugin name, unless two would get the same one', async () => {

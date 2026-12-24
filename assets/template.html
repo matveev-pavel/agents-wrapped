@@ -28,9 +28,10 @@ body{display:grid;place-items:center;transition:background .8s ease}
 .bars{position:absolute;top:2.6cqw;left:3cqw;right:3cqw;display:flex;gap:1cqw;z-index:50}
 .bar{flex:1;height:.8cqw;min-height:3px;border-radius:9px;background:rgba(127,127,127,.35);overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:currentColor;border-radius:9px}
-.chrome{position:absolute;top:5.2cqw;left:4cqw;right:4cqw;display:flex;justify-content:space-between;align-items:center;z-index:50;font:700 2.7cqw/1 var(--mono);letter-spacing:.06em;text-transform:uppercase}
+.chrome{position:absolute;top:5.2cqw;left:4cqw;right:4cqw;display:flex;justify-content:flex-end;align-items:center;z-index:50;pointer-events:none}
 .chrome .btns{display:flex;gap:2cqw}
-.chrome button{all:unset;cursor:pointer;width:8cqw;height:8cqw;border-radius:50%;display:grid;place-items:center;background:rgba(127,127,127,.18)}
+.chrome button{all:unset;pointer-events:auto;position:relative;cursor:pointer;width:8.6cqw;height:8.6cqw;border-radius:50%;display:grid;place-items:center;background:rgba(127,127,127,.18)}
+.chrome button::after{content:"";position:absolute;inset:-1.6cqw}
 .chrome button svg{width:4.2cqw;height:4.2cqw;fill:currentColor}
 .tapzone{position:absolute;top:14cqw;bottom:0;z-index:30}
 .tapzone.prev{left:0;width:30%}.tapzone.next{right:0;width:70%}
@@ -41,6 +42,7 @@ body{display:grid;place-items:center;transition:background .8s ease}
 .slide{position:absolute;inset:0;padding:17cqw 8cqw 9cqw;display:flex;flex-direction:column;overflow:clip;opacity:0;pointer-events:none;transition:opacity .45s ease}
 .slide.active{opacity:1;pointer-events:auto}
 .slide .shapes{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+[dir=rtl] .slide .shapes{transform:scaleX(-1)}
 .slide .content{position:relative;z-index:2;display:flex;flex-direction:column;height:100%}
 .a{opacity:0}
 .active .a{animation:rise .9s cubic-bezier(.2,.9,.2,1) both;animation-delay:var(--d,0s)}
@@ -56,41 +58,32 @@ body{display:grid;place-items:center;transition:background .8s ease}
 @keyframes blink{50%{opacity:0}}
 @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.35)}}
 .shape{position:absolute;animation:drift var(--t,14s) ease-in-out infinite}
-.kicker{font:700 3.1cqw/1.2 var(--mono);letter-spacing:.08em;text-transform:uppercase;opacity:.85}
 .h1{font-weight:800;font-size:12cqw;line-height:.92;letter-spacing:-.035em}
 .h2{font-weight:800;font-size:8.6cqw;line-height:.98;letter-spacing:-.03em}
 .h3{font-weight:700;font-size:6cqw;line-height:1.05;letter-spacing:-.02em}
 .big{font-weight:800;font-size:25cqw;line-height:.85;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
 .body{font-weight:500;font-size:4.5cqw;line-height:1.28}
-.small{font:500 2.7cqw/1.35 var(--mono);opacity:.75}
 .spacer{flex:1}
 .mt1{margin-top:2cqw}.mt2{margin-top:4cqw}.mt3{margin-top:7cqw}
-.hl{background:currentColor;padding:0 1.4cqw;border-radius:1.4cqw}
-.hl span{filter:invert(1)}
+/* ranked list: name and value on one line, the bar under them; the list sits at the bottom and fills what the title leaves */
+.meters{flex:1 0 auto;display:flex;flex-direction:column;justify-content:flex-end;gap:min(5.4cqw,2.6cqh);padding-top:6cqw}
+.meter{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:min(1.7cqw,.95cqh) 4cqw;font-size:min(5.8cqw,3.4cqh);line-height:1.1;font-weight:700;letter-spacing:-.01em}
+.meter .lab{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.meter .lab[dir=ltr]{text-align:start}
+.meter .val{font-variant-numeric:tabular-nums;white-space:nowrap}
+.meter .track{grid-column:1/-1;height:min(4.6cqw,2.6cqh);border-radius:1.4cqw;overflow:hidden}
+.meters.some{gap:min(6.6cqw,3.4cqh)}.meters.some .meter{font-size:min(6.8cqw,3.9cqh)}.meters.some .track{height:min(7.4cqw,4.2cqh)}
+.meters.few{gap:min(9cqw,5cqh)}.meters.few .meter{font-size:min(8cqw,4.6cqh)}.meters.few .track{height:min(13cqw,7.4cqh)}
+.meters.tight{gap:min(4.4cqw,2.2cqh)}.meters.tight .meter{font-size:min(5.4cqw,3.1cqh)}.meters.tight .track{height:min(3.8cqw,2.2cqh)}
+.meter .fill{display:block;height:100%;border-radius:1.4cqw;width:0;transition:width 1.3s cubic-bezier(.2,.9,.2,1)}
 /* lists */
-.rank{display:flex;flex-direction:column;gap:2.6cqw}
-.row{display:flex;align-items:center;gap:3.4cqw}
-.row .n{font-weight:800;font-size:7cqw;width:8cqw;font-variant-numeric:tabular-nums}
-.row .t{flex:1;min-width:0}
-.row .t b{display:block;font-weight:800;font-size:5.6cqw;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.02em}
-.row .t small{font:500 2.9cqw/1.3 var(--mono);opacity:.75}
-.hero1{display:flex;align-items:center;gap:4cqw;padding:4cqw;border-radius:5cqw;margin-bottom:3cqw}
-.hero1 .disc{width:24cqw;height:24cqw;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:800;font-size:12cqw}
-.barrow{display:grid;grid-template-columns:30cqw 1fr 17cqw;align-items:center;gap:2.6cqw}.barrow .val{font:700 3.2cqw/1 var(--mono);text-align:end;white-space:nowrap}
-.barrow .lab{font-weight:700;font-size:4.2cqw;line-height:1.05;overflow-wrap:anywhere}
-.barrow .track{height:7cqw;border-radius:2cqw;position:relative}
-.barrow .fill{display:block;height:100%;border-radius:2cqw;width:0;transition:width 1.3s cubic-bezier(.2,.9,.2,1)}
+.langs{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-evenly}
+.row{display:flex;align-items:center;gap:3.4cqw;font-weight:700;font-size:min(7cqw,4cqh);line-height:1;letter-spacing:-.02em}
+.row i{width:6cqw;height:6cqw;border-radius:50%;flex:none}.row b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row span{font-variant-numeric:tabular-nums}
 /* terminal */
 .term{border-radius:4cqw;overflow:hidden;background:#0b0a09;color:#EDE8DC;box-shadow:0 3cqw 0 rgba(0,0,0,.25)}
-.term .top{display:flex;gap:1.6cqw;padding:3cqw;background:#24201c}
-.term .top i{width:2.6cqw;height:2.6cqw;border-radius:50%;background:#ff5f57}.term .top i:nth-child(2){background:#febc2e}.term .top i:nth-child(3){background:#28c840}
-.term pre{font:500 4.4cqw/1.45 var(--mono);padding:5cqw;white-space:pre-wrap;word-break:break-word;min-height:30cqw}
+.term pre{font:500 5.4cqw/1.45 var(--mono);padding:6cqw;white-space:pre-wrap;word-break:break-word;min-height:30cqw}
 .term .cur{display:inline-block;width:2.4cqw;height:5cqw;background:var(--orange);vertical-align:-.8cqw;animation:blink 1s steps(1) infinite}
-/* heatmap */
-.months{display:grid;grid-template-columns:repeat(4,1fr);gap:3cqw 3.4cqw}.mon .mn{font:700 2.4cqw/1 var(--mono);text-transform:uppercase;margin-bottom:1.2cqw}.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:.4cqw}.cal i{aspect-ratio:1;border-radius:.6cqw;opacity:0}.active .cal i{animation:pop .45s cubic-bezier(.3,1.6,.4,1) both;animation-delay:var(--d)}
-.heat{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,1fr);gap:.45cqw;width:100%;aspect-ratio:53/7.6}
-.heat i{border-radius:.5cqw;opacity:0;transform:scale(.2)}
-.active .heat i{animation:pop .5s cubic-bezier(.3,1.6,.4,1) both;animation-delay:var(--d)}
+.months{display:grid;grid-template-columns:repeat(4,1fr);gap:7cqw 4cqw}.mon .mn{font:700 3.4cqw/1 var(--display);margin-bottom:1.4cqw}.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:.4cqw}.cal i{aspect-ratio:1;border-radius:.6cqw;opacity:0}.active .cal i{animation:pop .45s cubic-bezier(.3,1.6,.4,1) both;animation-delay:var(--d)}
 /* quiz */
 .opts{display:flex;flex-direction:column;gap:3cqw}
 .opt{all:unset;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:4.6cqw 5cqw;border-radius:99cqw;font-weight:800;font-size:6.6cqw;border:.6cqw solid currentColor;transition:transform .2s, background .3s, color .3s;position:relative;z-index:35}
@@ -102,14 +95,12 @@ body{display:grid;place-items:center;transition:background .8s ease}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:3cqw}
 .tile{min-width:0;border-radius:4.5cqw;padding:4cqw;display:flex;flex-direction:column;gap:1cqw;min-height:30cqw}
 .tile b{font-weight:800;font-size:10cqw;line-height:.9;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
-.tile span{font-weight:600;font-size:3.4cqw;line-height:1.2}
-.tile em{font:500 2.5cqw/1.3 var(--mono);font-style:normal;opacity:.7;margin-top:auto}
+.tile span{font-weight:600;font-size:5cqw;line-height:1.1;text-wrap:balance}
+.tiles.fill{flex:1;min-height:0;grid-auto-rows:minmax(0,1fr)}
+.tiles.fill .tile{min-height:0;justify-content:flex-end;gap:1.6cqw}
+.tiles.fill .tile:last-child:nth-child(odd){grid-column:1/-1}
 /* personality */
-.code{display:flex;gap:2.4cqw}
-.code div{flex:1;min-width:0;border-radius:3.6cqw;padding:3cqw 1.2cqw;text-align:center;background:rgba(255,255,255,.18);backdrop-filter:blur(6px)}
-.code b{display:block;font-weight:800;font-size:11cqw;line-height:1}
-.code small{display:block;font:700 2.1cqw/1.2 var(--mono);text-transform:uppercase;letter-spacing:0;margin-top:1cqw;overflow-wrap:anywhere}
-.code em{display:block;font:500 2.6cqw/1.12 var(--display);margin-top:1cqw}
+.scrim{position:absolute;inset:0;background:rgba(22,20,18,.42)}
 .aura{position:absolute;inset:-20%;filter:blur(14cqw);opacity:.95}
 .aura i{position:absolute;border-radius:50%;animation:drift 9s ease-in-out infinite}
 /* summary */
@@ -118,23 +109,13 @@ body{display:grid;place-items:center;transition:background .8s ease}
 .swatches button{all:unset;cursor:pointer;width:8cqw;height:8cqw;border-radius:50%;border:.7cqw solid rgba(255,255,255,.5);position:relative;z-index:35}
 .swatches button.on{border-color:#fff;transform:scale(1.15)}
 .actions{display:flex;gap:2.4cqw;position:relative;z-index:35}
-.actions button{all:unset;cursor:pointer;flex:1;text-align:center;padding:3.2cqw 2cqw;border-radius:99cqw;font-weight:800;font-size:3.7cqw;white-space:nowrap;background:#fff;color:var(--ink)}
+.actions button{all:unset;cursor:pointer;flex:1;text-align:center;padding:3.8cqw 2cqw;border-radius:99cqw;font-weight:800;font-size:3.7cqw;white-space:nowrap;background:#fff;color:var(--ink)}
+.actions button:focus-visible,.start:focus-visible,.opt:focus-visible,.swatches button:focus-visible,.chrome button:focus-visible{outline:.7cqw solid currentColor;outline-offset:.7cqw}
 .actions button.ghost{background:transparent;color:#fff;border:.5cqw solid rgba(255,255,255,.6)}
-.credit{text-align:center;margin-top:3.2cqw;font:700 2.6cqw/1.2 var(--mono);letter-spacing:.06em;opacity:.85;overflow-wrap:anywhere}
-.unofficial{text-align:center;margin-top:1.6cqw;font:500 2.1cqw/1.3 var(--mono);opacity:.45}
 .start{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:3cqw;padding:4.4cqw 8cqw;border-radius:99cqw;background:var(--ink);color:var(--cream);font-weight:800;font-size:5.4cqw;position:relative;z-index:35}
 .start svg{width:5cqw;height:5cqw;fill:currentColor}
-.traits{display:grid;gap:2.2cqw}.trait{display:grid;grid-template-columns:24cqw 1fr 9cqw;align-items:center;gap:2.4cqw;font:700 2.8cqw/1 var(--mono);text-transform:uppercase}.trait span:last-child{text-align:end}.tm{position:relative;height:2.4cqw;border-radius:2cqw;background:rgba(255,255,255,.28);overflow:hidden}.tm i{position:absolute;left:0;top:0;bottom:0;border-radius:2cqw;background:#fff}
-.ring{position:absolute;width:150cqw;height:150cqw;right:-80cqw;bottom:-72cqw;animation:spin 40s linear infinite}
-.ring text{font:800 6.8px var(--display);letter-spacing:1.4px;text-transform:uppercase}
-/* cover decorations get their own strip under the text, so they never cross it: the ring shrinks with the strip
-   on short screens. cqw / cqh below are the strip's: 100cqw = 84 stage cqw, 10.7cqw = the slide's bottom padding */
-.coverfoot{flex:0 1 57cqw;min-height:0;container-type:size;position:relative}
-.coverfoot .shapes{overflow:visible}
-.coverfoot .ring{--w:min(178.6cqw, (100cqh + 10.7cqw) * 2.28);width:var(--w);height:var(--w);right:auto;bottom:auto;left:calc(115.5cqw - var(--w) / 2);top:calc(100cqh + 10.7cqw - var(--w) / 2)}
 .cta{display:block;position:relative;z-index:35;text-align:center;margin-bottom:2.4cqw;padding:3.8cqw 4cqw;border-radius:99cqw;background:var(--lime);color:var(--ink);font-weight:800;font-size:4.8cqw;line-height:1.15;text-decoration:none;overflow-wrap:anywhere}
-.credit a{position:relative;z-index:35;color:inherit;text-underline-offset:.8cqw}
-.cta:focus-visible,.credit a:focus-visible{outline:.6cqw solid #fff;outline-offset:.6cqw}
+.stage :focus-visible{outline:.7cqw solid currentColor;outline-offset:.7cqw}
 .books{display:grid;grid-template-columns:repeat(18,1fr);align-items:end;gap:2cqw .8cqw;border-bottom:1cqw solid #161412}
 .books i{width:100%;border-radius:.8cqw .8cqw .3cqw .3cqw;opacity:0;transform:translateY(-60cqw)}
 .active .books i{animation:drop .7s cubic-bezier(.3,1.3,.5,1) both;animation-delay:var(--d)}
@@ -142,27 +123,25 @@ body{display:grid;place-items:center;transition:background .8s ease}
 .dots{display:grid;grid-template-columns:repeat(40,1fr);gap:.55cqw}
 .dots i{aspect-ratio:1;border-radius:50%;background:currentColor;opacity:.22}
 .dots i.me{opacity:1;background:var(--lime);animation:pulse 1.4s ease-in-out infinite;box-shadow:0 0 0 .6cqw var(--lime)}
-.foot{font:500 2.4cqw/1.35 var(--mono);opacity:.65;margin-top:3cqw}
+.foot{font-weight:500;font-size:3.6cqw;line-height:1.3;opacity:.8;margin-top:3cqw}
 .paused-ind{position:absolute;inset:0;display:none;place-items:center;z-index:45;pointer-events:none}
 .paused .paused-ind{display:grid}
-.paused-ind span{background:rgba(0,0,0,.55);color:#fff;font:700 3cqw/1 var(--mono);padding:3cqw 5cqw;border-radius:99cqw;letter-spacing:.1em}
+.paused-ind span{background:rgba(0,0,0,.6);color:#fff;font:700 4cqw/1 var(--display);padding:3cqw 5cqw;border-radius:99cqw}
 
-.tlwrap{display:flex;flex-direction:column;gap:1.6cqw}
-.tl{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:1.4cqw;align-items:stretch;height:70cqw}
+.tlwrap{flex:1;min-height:0;display:flex;flex-direction:column;gap:2cqw}
+.tl{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:1.4cqw;align-items:stretch;flex:1;min-height:0}
 .tl .col{height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;position:relative}
 .tl .stack{display:flex;flex-direction:column-reverse;border-radius:1.2cqw 1.2cqw .4cqw .4cqw;overflow:hidden;min-height:.6cqw}
 .tl .stack i{display:block;min-height:0}
 .grow{transform-origin:bottom;transform:scaleY(0)}
 .active .grow{animation:growY .9s cubic-bezier(.2,.9,.2,1) both;animation-delay:var(--d,0s)}
 @keyframes growY{from{transform:scaleY(0)}to{transform:scaleY(1)}}
-.tl .lmark{align-self:center;margin-bottom:1.2cqw;font:700 2.6cqw/1 var(--mono);color:#1A1240;background:#C8F43A;border-radius:2cqw;padding:.8cqw 1.2cqw;white-space:nowrap}
-.tlm{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:1.4cqw;font:500 2.1cqw/1 var(--mono);white-space:nowrap;text-align:center;opacity:.8}
-.legend{display:flex;flex-wrap:wrap;gap:1.4cqw 3cqw;font-weight:600;font-size:3.3cqw}
+.tlm{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:1.4cqw;font:600 3.2cqw/1 var(--display);white-space:nowrap;text-align:center;}
+.legend{display:flex;flex-wrap:wrap;gap:2cqw 4cqw;font-weight:600;font-size:4.2cqw}
 .legend span{display:inline-flex;align-items:center;gap:1.2cqw}.legend i{width:3cqw;height:3cqw;border-radius:50%;display:inline-block}
-.split{display:flex;height:4cqw;border-radius:2cqw;overflow:hidden;gap:.6cqw}.split i{display:block;box-shadow:inset 0 0 0 .4cqw rgba(22,20,18,.3)}
-.chrome #brandline{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:68cqw}
 .tiles .tile span{overflow-wrap:anywhere}
-.h1,.h2,.h3,.body{overflow-wrap:break-word}
+.h1,.h2,.h3,.body{overflow-wrap:break-word;text-wrap:balance}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 /* letter-spacing breaks joined scripts (Arabic) and looks wrong in CJK */
 [dir=rtl] *,:lang(ja) *,:lang(zh) *,:lang(ko) *{letter-spacing:0!important}
 </style>
@@ -174,7 +153,6 @@ body{display:grid;place-items:center;transition:background .8s ease}
 <main class="stage" id="stage">
   <div class="bars" id="bars"></div>
   <div class="chrome" id="chrome">
-    <span id="brandline"></span>
     <span class="btns">
       <button id="btnPause"><svg viewBox="0 0 24 24" id="icoPause"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
       <button id="btnSound"><svg viewBox="0 0 24 24" id="icoSound"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg></button>
@@ -287,7 +265,9 @@ const lookup = (dict, key) => key.split('.').reduce((o, k) => (o && typeof o ===
 const PLURAL_CATS = ['zero', 'one', 'two', 'few', 'many', 'other'];
 const isLeaf = v => typeof v === 'string' || (!!v && typeof v === 'object' && Object.keys(v).length > 0 && Object.entries(v).every(([k, x]) => PLURAL_CATS.includes(k) && typeof x === 'string'));
 const resolve = key => { const v = lookup(LOC.dict, key); if (isLeaf(v)) return v; const b = lookup(LOC.base, key); return isLeaf(b) ? b : undefined; };
-const pick = (v, n) => typeof v === 'string' ? v : (v[PR.select(Number(n) || 0)] ?? v.other ?? Object.values(v)[0]);
+// Line breaks: a line never starts with a dash, never ends with a number or a one-letter word ("214 days", "a year")
+const pick = (v, n) => (typeof v === 'string' ? v : (v[PR.select(Number(n) || 0)] ?? v.other ?? Object.values(v)[0]))
+  .replace(/ (?=[—–] )/g, '\u00a0').replace(/\{n\} /g, '{n}\u00a0').replace(/(^|[\s(])(\p{L}) /gu, '$1$2\u00a0');
 const G = {}; // global placeholders: {year}, {brand}, {withBrand}, {brandGen}, {product}, {name}
 const NF = new Intl.NumberFormat(LANG, { maximumFractionDigits: 2 });
 const fmt = n => NF.format(n || 0);
@@ -304,6 +284,8 @@ function th(key, p = {}, deco = {}) {
   const P = { ...G, ...p };
   return esc(pick(v, P.n)).replace(/\{(\w+)\}/g, (m, k) => { if (!(k in P)) return m; const s = esc(fmtVal(P[k])); return deco[k] ? deco[k](s) : s; });
 }
+// a short product name stays on one line
+const oneLine = s => vlen(s) <= 14 ? String(s).replace(/ /g, '\u00a0') : s;
 const cap = s => s ? s.charAt(0).toLocaleUpperCase(LANG) + s.slice(1) : s;
 
 /* ============================== formatting (Intl) ============================== */
@@ -320,15 +302,22 @@ const DFL = new Intl.DateTimeFormat(LANG, { day: 'numeric', month: 'long' });
 const dateLong = k => DFL.format(dt(k));
 const dateRange = (a, b) => { try { return DFL.formatRange(dt(a), dt(b)); } catch { return `${dateLong(a)} – ${dateLong(b)}`; } };
 const monthShort = m => new Intl.DateTimeFormat(LANG, { month: 'short' }).format(new Date(2026, m, 15)).replace(/\.$/, '');
+// under narrow columns: three letters while that keeps the months apart ("Sept" → "Sep"), else one letter
+const monthTiny = (() => {
+  const all = Array.from({ length: 12 }, (_, m) => monthShort(m)); if (all.every(x => x.length <= 3)) return m => all[m];
+  const cut = all.map(x => x.slice(0, 3)), narrow = new Intl.DateTimeFormat(LANG, { month: 'narrow' });
+  return new Set(cut).size === 12 && all.every(x => /^[\p{Script=Latin}\p{Script=Cyrillic}]+$/u.test(x)) ? m => cut[m] : m => narrow.format(new Date(2026, m, 15));
+})();
 const monthLong = m => new Intl.DateTimeFormat(LANG, { month: 'long' }).format(new Date(2026, m, 15));
 const weekday = (d, style = 'long') => new Intl.DateTimeFormat(LANG, { weekday: style }).format(new Date(2026, 0, 4 + d)); // 2026-01-04 is a Sunday
 const hourLabel = h => new Intl.DateTimeFormat(LANG, { hour: 'numeric', minute: '2-digit' }).format(new Date(2026, 0, 1, h));
 const listFmt = items => { try { return new Intl.ListFormat(LANG, { type: 'conjunction' }).format(items); } catch { return items.join(', '); } };
 const weekStart = (() => { try { const L = new Intl.Locale(LANG); const w = (L.getWeekInfo ? L.getWeekInfo() : L.weekInfo); return (w?.firstDay ?? 1) % 7; } catch { return 1; } })(); // 0 = Sunday
+// "4 hours, 35 minutes": a number stays with its unit
 const duration = min => {
   const h = Math.floor(min / 60), m = min % 60;
-  try { if (Intl.DurationFormat) return new Intl.DurationFormat(LANG, { style: 'long' }).format(h ? { hours: h, minutes: m } : { minutes: m }); } catch {}
-  return [h ? t('count.hour', { n: h }) : '', m ? t('count.minute', { n: m }) : ''].filter(Boolean).join(' ');
+  try { if (Intl.DurationFormat) return new Intl.DurationFormat(LANG, { style: 'long' }).format(h ? { hours: h, minutes: m } : { minutes: m }).replace(/(\d) /g, '$1\u00a0'); } catch {}
+  return [h ? t('count.hour', { n: h }) : '', m ? t('count.minute', { n: m }) : ''].filter(Boolean).map(s => s.replace(' ', '\u00a0')).join(' ');
 };
 // font size (cqw) for big one-line text; CJK / full-width characters count about twice as wide as Latin ones
 const vlen = str => [...String(str)].reduce((n, c) => n + (/[\u1100-\u115F\u2E80-\uA4CF\uAC00-\uD7A3\uF900-\uFAFF\uFE30-\uFE4F\uFF00-\uFF60\uFFE0-\uFFE6]/.test(c) ? 2.2 : 1), 0);
@@ -345,7 +334,6 @@ G.brandGen = ALL ? t('brand.allGen') : t('brand.gen', { brand: PRODUCT });
 const firstName = D.name && D.name !== 'You' ? D.name : null;
 G.name = firstName || '';
 document.title = t('meta.title');
-document.getElementById('brandline').textContent = t('ui.brandline');
 document.getElementById('pausedLabel').textContent = t('ui.paused');
 const nameOf = (o, i) => (o && o.name) || t('projects.anon', { n: i + 1 });
 const genreName = k => t('usecase.' + (k || 'other'));
@@ -354,7 +342,6 @@ const langName = n => n === 'Plain text' ? t('langs.plainText') : n;
 const personality = D.personality || {};
 const personaKey = resolve(`persona.type.${personality.key}.name`) ? personality.key : 'architect';
 const personaName = t(`persona.type.${personaKey}.name`);
-const legend = String(personality.code || '').split('').filter(c => resolve(`persona.code.${c}.word`)).map(c => ({ letter: c, word: t(`persona.code.${c}.word`), line: t(`persona.code.${c}.line`) }));
 const hTxt = n => n >= 1 ? t('count.hour', { n: Math.round(n) }) : t('common.lessThanHour');
 const hShort = n => Math.round(n || 0) >= 1 ? t('common.hoursShort', { n: Math.round(n) }) : t('common.lessThanHourShort');
 // "plugin:skill" → "skill" (long prefixes are cut off on the card); two skills that would get the same name keep theirs
@@ -462,60 +449,40 @@ const CH = D.chat || null;
 const sessionUnit = n => T.codeSessions === 0 && CH ? t('unit.chat', { n }) : CH ? t('unit.sessionsAndChats') : t('unit.session', { n });
 const hours = T.activeHours || 0;
 const useMin = hours < 2, timeN = useMin ? Math.max(1, T.minutes || Math.round(hours * 60)) : hours;
-const credit = link => D.credit ? `<div class="credit">${link ? `<a ${link}>${esc(D.credit)}</a>` : esc(D.credit)}</div>` : '';
 // D.cta = { url, label }: set by a site that shows the page as a demo; the collectors never set it. Web links only;
 // another domain (any domain for a page opened from disk) opens in a new tab.
 const CTA = (() => { const c = D.cta; if (!c || typeof c.label !== 'string' || !c.label.trim()) return null;
   try { const u = new URL(c.url); if (!/^https?:$/.test(u.protocol)) return null;
     const away = location.protocol === 'file:' || u.hostname !== location.hostname;
     return { label: c.label.trim(), link: `href="${esc(u.href)}"${away ? ' target="_blank" rel="noopener"' : ''}` }; } catch { return null; } })();
-const countSpan = (n, color) => `<span data-count="${n || 0}"${color ? ` style="color:${color}"` : ''}>${fmt(n)}</span>`;
 
 // 1. Cover
 add({ id: 'cover', theme: 'cream', dur: 0, energy: 0, html: () => {
   const top = t('cover.titleTop'), bottom = t('cover.titleBottom');
   return `
-  ${shapes([{k:'circle',x:72,y:3,w:32,c:'#6C4BFF',t:12}])}
+  ${shapes([{k:'circle',x:66,y:-4,w:44,c:'#6C4BFF',t:12},{k:'flower',x:-24,y:68,w:78,c:P.cream.ac,t:18,dy:-3}])}
   <div class="content">
-    <div class="kicker a" style="--d:.1s">${firstName ? th('cover.kickerName') : th('cover.kicker')}</div>
-    <div class="h1 a mt1" style="--d:.2s;font-size:${bigSize(top, 19)}cqw">${esc(top)}<br><span style="display:block;font-size:${bigSize(bottom, 15)}cqw;overflow-wrap:anywhere">${esc(bottom)}</span></div>
-    <div class="body a mt2" style="--d:.45s;max-width:70cqw">${th('cover.body')}</div>
-    <div class="spacer"></div>
-    <div class="a mt2" style="--d:.7s"><button class="start" id="startBtn"><svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>${th('ui.start')}</button></div>
-    <div class="small a mt2" style="--d:.9s">${th('cover.note')}</div>
-    ${credit()}
-    <div class="coverfoot">
-      <svg class="ring" viewBox="0 0 200 200"><defs><path id="cp" d="M100,100 m-82,0 a82,82 0 1,1 164,0 a82,82 0 1,1 -164,0"/></defs>
-      <text fill="${P.cream.ac}"><textPath href="#cp">${th('cover.ring')}</textPath></text></svg>
-      ${shapes([{k:'flower',x:-31,y:18,w:66,c:P.cream.ac,t:18,dy:-3}])}
-    </div>
+    <div class="h2 a" style="--d:.1s">${firstName ? th('cover.kickerName') : th('cover.kicker')}</div>
+    <div class="h1 a mt1" style="--d:.2s;font-size:${bigSize(top, 36)}cqw">${esc(top)}</div>
+    <div class="h1 a mt1" style="--d:.3s;font-size:${bigSize(bottom, 15)}cqw;overflow-wrap:anywhere">${esc(bottom)}</div>
+    <div class="a mt3" style="--d:.6s"><button class="start" id="startBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>${th('ui.start')}</button></div>
+    <div class="body a mt2" style="--d:.8s">${th('cover.sound')}</div>
   </div>`; } });
 
-// 2. Intro
-add({ id: 'intro', theme: 'orange', dur: 6000, energy: 1, html: () => `
-  ${shapes([{k:'circle',x:58,y:-6,w:70,c:'#FF8E5E',t:16},{k:'star',x:-10,y:74,w:46,c:'#161412',t:20,r:60},{k:'stripes',x:68,y:74,w:34,c:'#FFF6EA',o:.5}])}
-  <div class="content" style="justify-content:center">
-    <div class="h1 a" style="--d:.15s">${th('intro.title')}</div>
-    <div class="h3 a mt3" style="--d:1.4s">${th('intro.sub')}</div>
-  </div>` });
-
-// 3. First prompt (not in private mode: the text is not in the data)
+// 2. First prompt (not in private mode: the text is not in the data)
 if (D.firstPrompt && D.firstPrompt.text) {
   const fp = D.firstPrompt;
   add({ id: 'first', theme: 'ink', dur: 8000, energy: 1, html: () => `
-    ${shapes([{k:'grid',x:64,y:66,w:30,c:'#C8F43A',o:.5},{k:'half',x:-8,y:66,w:56,c:'#E2653A',t:15}])}
+    ${shapes([{k:'half',x:-8,y:68,w:64,c:'#E2653A',t:15}])}
     <div class="content">
-      <div class="kicker a" style="--d:.1s">${th('first.kicker')}</div>
-      <div class="h2 a mt1" style="--d:.2s">${th(D.coverage?.partial ? 'first.titlePartial' : 'first.title', { date: dateLong(fp.date) })}</div>
-      <div class="term a mt3" style="--d:.6s" dir="auto"><div class="top"><i></i><i></i><i></i></div><pre dir="auto"><span style="color:#E2653A">&gt; </span><span id="typed"></span><span class="cur"></span></pre></div>
-      <div class="spacer"></div>
-      <div class="body a" style="--d:1.2s">${fp.project ? th('first.project', { project: fp.project }, { project: s => `<b>${s}</b>` }) : th('first.noProject')}</div>
+      <div class="h1 a" style="--d:.1s">${th(D.coverage?.partial ? 'first.titlePartial' : 'first.title', { date: dateLong(fp.date) })}</div>
+      <div class="term a mt3" style="--d:.6s" dir="auto"><pre dir="auto"><span style="color:#E2653A">&gt; </span><span id="typed"></span><span class="cur"></span></pre></div>
     </div>`,
     enter(el) { const s = fp.text.length > 150 ? fp.text.slice(0, 147) + '...' : fp.text; const out = el.querySelector('#typed'); out.textContent = ''; let i = 0; clearInterval(this._t);
       setTimeout(() => { this._t = setInterval(() => { out.textContent = s.slice(0, ++i); if (i >= s.length) clearInterval(this._t); }, Math.max(18, Math.min(70, 1800 / s.length))); }, 900); } });
 }
 
-// 4. Days: twelve little wall calendars
+// 3. Days: twelve little wall calendars
 add({ id: 'days', theme: 'lime', dur: 8500, energy: 2, html: () => {
   const vals = Object.values(D.heat || {}).sort((a, b) => a - b); const q = p => vals[Math.floor(p * (vals.length - 1))] || 1;
   const q1 = q(.25), q2 = q(.5), q3 = q(.8);
@@ -525,14 +492,14 @@ add({ id: 'days', theme: 'lime', dur: 8500, energy: 2, html: () => {
     for (let d = 1; d <= days; d++) { const k = `${YEAR}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`; cells.push(`<i style="background:${col((D.heat || {})[k] || 0)};--d:${(0.5 + m*0.1 + d*0.005).toFixed(3)}s"></i>`); }
     return `<div class="mon"><div class="mn">${esc(monthShort(m))}</div><div class="cal">${cells.join('')}</div></div>`; }).join('');
   return `<div class="content">
-    <div class="kicker a" style="--d:.1s">${th('days.kicker')}</div>
-    <div class="h1 a mt1" style="--d:.2s">${th('days.title', { n: T.activeDays || 0 }, { n: s => `<span style="color:#6C4BFF">${s}</span>` })}</div>
-    <div class="months mt3">${months}</div>
+    <div class="h1 a" style="--d:.1s">${th('days.title', { n: T.activeDays || 0 })}</div>
     <div class="spacer"></div>
-    ${T.longestStreak > 1 ? `<div class="h3 a" style="--d:2.2s">${T.streakEnd ? th('days.streakEnd', { n: T.longestStreak, date: dateLong(T.streakEnd) }) : th('days.streak', { n: T.longestStreak })}</div>` : ''}
+    <div class="months">${months}</div>
+    <div class="spacer"></div>
+    ${T.longestStreak > 1 ? `<div class="h2 a" style="--d:2.2s">${th('days.streak', { n: T.longestStreak })}</div>` : ''}
   </div>`; } });
 
-// 5. Quiz (guess first, then reveal)
+// 4. Quiz (guess first, then reveal)
 {
   const useHours = hours >= 5;
   const actual = useHours ? hours : (T.prompts || 0);
@@ -541,13 +508,12 @@ add({ id: 'days', theme: 'lime', dur: 8500, energy: 2, html: () => {
   if (new Set(opts).size < 3) opts = [actual, actual + 7, Math.max(1, Math.round(actual / 3))];
   opts = opts.map(v => ({ v, right: v === actual })).sort(() => Math.random() - .5);
   add({ id: 'quiz', theme: 'violet', dur: 0, energy: 2, quiz: true, html: () => `
-    ${shapes([{k:'star',x:72,y:38,w:30,c:'#C8F43A',t:22,r:90},{k:'ring',x:-22,y:34,w:36,c:'#FF7AB8'}])}
+    ${shapes([{k:'star',x:70,y:34,w:34,c:'#C8F43A',t:22,r:90}])}
     <div class="content">
-      <div class="kicker a" style="--d:.1s">${th('quiz.kicker')}</div>
-      <div class="h2 a mt1" style="--d:.2s">${th(useHours ? 'quiz.hours' : 'quiz.prompts')}</div>
+      <div class="h1 a" style="--d:.1s">${th(useHours ? 'quiz.hours' : 'quiz.prompts')}</div>
       <div class="spacer"></div>
       <div class="opts">${opts.map((o, i) => `<button class="opt a" style="--d:${.5 + i*.15}s" data-right="${o.right}"><span>${fmt(o.v)}</span><span class="mark"></span></button>`).join('')}</div>
-      <div class="h3 mt2" id="quizMsg" style="min-height:8cqw"></div>
+      <div class="h3 mt2" id="quizMsg" role="status" style="min-height:8cqw"></div>
     </div>`,
     enter(el) { el.querySelectorAll('.opt').forEach(b => { b.classList.remove('right', 'wrong'); b.disabled = false; b.querySelector('.mark').textContent = ''; b.onclick = (e) => {
       e.stopPropagation(); if (el.dataset.done) return; el.dataset.done = 1; const ok = b.dataset.right === 'true';
@@ -556,18 +522,15 @@ add({ id: 'days', theme: 'lime', dur: 8500, energy: 2, html: () => {
       ok ? Music.sparkle() : Music.tap(); Player.resumeAfter(2400); }; }); delete el.dataset.done; el.querySelector('#quizMsg').textContent = ''; } });
 }
 
-// 6. Hours reveal
+// 5. Hours reveal
 add({ id: 'hours', theme: 'pink', dur: 8000, energy: 3, cue: 'impact', html: () => `
-  ${shapes([{k:'circle',x:30,y:26,w:100,c:'#FF9ECB',t:16},{k:'star',x:74,y:13,w:20,c:'#161412',r:90}])}
+  ${shapes([{k:'circle',x:30,y:26,w:100,c:'#FF9ECB',t:16}])}
   <div class="content">
-    <div class="kicker a" style="--d:.1s">${th('hours.kicker')}</div>
     <div class="spacer"></div>
-    <div class="h2 a" style="--d:.2s">${th('hours.lead')}</div>
-    <div class="big a" style="--d:.35s;font-size:${bigSize(fmt(timeN))}cqw" data-count="${timeN}">0</div>
-    <div class="h2 a" style="--d:.5s">${th(useMin ? 'hours.unitMinutes' : 'hours.unitHours', { n: timeN })}</div>
+    <div class="big a" style="--d:.2s;font-size:${bigSize(fmt(timeN))}cqw" data-count="${timeN}">0</div>
+    <div class="h1 a mt1" style="--d:.5s">${th(useMin ? 'hours.unitMinutes' : 'hours.unitHours', { n: timeN })}</div>
     <div class="spacer"></div>
-    <div class="h3 a" style="--d:1.6s">${hours >= 48 ? th('hours.days', { n: Math.round(hours / 24) }) : hours >= 8 ? th('hours.workdays', { n: Math.round(hours / 8) }) : th('hours.start')}</div>
-    ${T.claudeHours > hours * 1.15 ? `<div class="body a mt2" style="--d:2.2s">${th('hours.parallel', { hours: t('count.hour', { n: T.claudeHours }) }, { hours: s => `<b>${s}</b>` })}</div>` : ''}
+    ${hours >= 8 ? `<div class="h2 a" style="--d:1.6s">${hours >= 48 ? th('hours.days', { n: Math.round(hours / 24) }) : th('hours.workdays', { n: Math.round(hours / 8) })}</div>` : ''}
   </div>` });
 
 /* ============ all-agents carousel: the team, the year by month, launchers (when D.lineup has 2+ agents) ============ */
@@ -584,56 +547,36 @@ const whereShare = id => WHERE.find(w => w.via === id)?.share || 0;
 // launchers worth a slide: a noticeable share of agent time (or many hours), biggest first
 const BIG_LAUNCHERS = LAUNCHERS.filter(l => whereShare(l.id) >= 0.08 || (l.hours || 0) >= 40).sort((a, b) => (b.hours || 0) - (a.hours || 0)).slice(0, 3);
 
+// A ranked list with bars: the name and the value on one line, the bar under them. items: { label, value, part (0..1), color, dir }
+const meters = (items, track, delay = .5, size = items.length <= 3 ? 'few' : items.length <= 5 ? 'some' : '') => `<div class="meters ${size}">${items.map((x, i) => `<div class="meter a" style="--d:${(delay + i*.12).toFixed(2)}s"><span class="lab"${x.dir ? ` dir="${x.dir}"` : ''}>${esc(x.label)}</span><span class="val">${esc(x.value)}</span><span class="track" style="background:${track}"><span class="fill" data-w="${Math.max(2, x.part * 100)}" style="background:${x.color}"></span></span></div>`).join('')}</div>`;
+// Number tiles that share the free height of the slide. tiles: { n | text, label, bg, fg }
+const tileGrid = tiles => `<div class="tiles fill mt3">${tiles.map((x, i) => `<div class="tile pop" style="--d:${(.7 + i*.15).toFixed(2)}s;background:${x.bg};color:${x.fg}">${x.text != null ? `<b style="font-size:${Math.min(9.5, 60 / Math.max(...String(x.text).split(/\s+/).map(vlen)))}cqw;overflow-wrap:anywhere">${esc(x.text)}</b>` : `<b data-count="${x.n}" style="font-size:${Math.min(17, 70 / Math.max(1, vlen(fmt(x.n))))}cqw">0</b>`}<span>${esc(x.label)}</span></div>`).join('')}</div>`;
+
 function addCrewSlides() {
   if (LINEUP.length < 2) return;
   const crew = [...LINEUP].sort((a, b) => (b.hours || 0) - (a.hours || 0) || (b.prompts || 0) - (a.prompts || 0));
-  const sumH = crew.reduce((s, a) => s + (a.hours || 0), 0) || 1;
   const top = crew[0];
-
-  add({ id: 'crew-tease', theme: 'night', dur: 4000, energy: 2, cue: 'riser', html: () => `
-    ${shapes([{k:'circle',x:8,y:20,w:22,c:'#E2653A',t:9},{k:'circle',x:64,y:12,w:18,c:'#55C6F5',t:11},{k:'circle',x:58,y:66,w:26,c:'#C8F43A',t:13},{k:'circle',x:6,y:72,w:14,c:'#FF7AB8',t:10}])}
-    <div class="content" style="justify-content:center">
-      <div class="h2 a" style="--d:.1s">${th('crew.teaseLead')}</div>
-      <div class="h1 a mt2" style="--d:1.1s">${th('crew.teaseCount', { n: crew.length }, { n: s => `<span style="color:#FF7AB8">${s}</span>` })}</div>
-    </div>` });
 
   const maxH = top.hours || 1;
   add({ id: 'crew', theme: 'cream', dur: 9500, energy: 3, html: () => `
-    ${shapes([{k:'flower',x:72,y:-10,w:40,c:agentColor(top),t:20}])}
     <div class="content">
-      <div class="kicker a" style="--d:.1s">${th('crew.kicker')}</div>
-      <div class="h2 a mt1" style="--d:.2s">${th('crew.title', { agent: top.product, share: pct((top.hours || 0) / sumH) })}</div>
-      <div class="spacer"></div>
-      <div class="rank">${crew.map((a, i) => `<div class="barrow a" style="--d:${.6 + i*.13}s;grid-template-columns:27cqw 1fr 19cqw"><span class="lab">${esc(a.product)}</span><span class="track" style="background:rgba(22,20,18,.08)"><span class="fill" data-w="${Math.max(2, (a.hours || 0) / maxH * 100)}" style="background:${i ? '#161412' : agentColor(a)}"></span></span><span class="val">${esc(hShort(a.hours))}</span></div>`).join('')}</div>
-      <div class="foot a mt2" style="--d:${.9 + crew.length*.13}s">${th('crew.foot')}</div>
+      <div class="h1 a" style="--d:.1s">${th('crew.title', { n: crew.length, agent: oneLine(top.product) })}</div>
+      ${meters(crew.slice(0, 6).map((a, i) => ({ label: a.product, value: hShort(a.hours), part: (a.hours || 0) / maxH, color: i ? '#161412' : agentColor(a) })), 'rgba(22,20,18,.1)')}
     </div>` });
 
-  // the year by month: stacked columns of hours per agent, with a mark where the biggest launcher first appeared
+  // the year by month: stacked columns of hours per agent
   const months = Array.from({ length: 12 }, (_, m) => crew.map(a => ({ a, h: (a.monthly || [])[m] || 0 })));
   const monthSum = months.map(ms => ms.reduce((s, x) => s + x.h, 0));
   const maxM = Math.max(1, ...monthSum);
-  const leaders = months.map((ms, m) => monthSum[m] > 0 ? ms.reduce((b, x) => x.h > b.h ? x : b).a : null);
-  const runs = [];
-  leaders.forEach((l, m) => { if (!l) return; const last = runs.at(-1); if (last && last.a === l && last.to === m - 1) last.to = m; else runs.push({ a: l, from: m, to: m }); });
-  const runTxt = r => r.from === r.to ? monthLong(r.from) : t('common.range', { from: monthLong(r.from), to: monthLong(r.to) });
-  const tag = a => `<span style="color:${agentColor(a)}">${esc(a.product)}</span>`;
-  const lead = runs.length === 1 ? th('timeline.ledAll', { agent: runs[0].a.product }, { agent: () => tag(runs[0].a) })
-    : cap(runs.slice(0, 3).map(r => th('timeline.run', { months: runTxt(r), agent: r.a.product }, { agent: () => tag(r.a) })).join(esc(t('common.listSep')))) + esc(t('common.period'));
-  const peaks = crew.filter(a => !runs.some(r => r.a === a) && (a.hours || 0) >= 20).slice(0, 2).map(a => { const mm = (a.monthly || []); const pm = mm.indexOf(Math.max(...mm)); return th('timeline.peakItem', { agent: a.product, month: monthLong(pm) }, { agent: () => tag(a) }); });
-  const headline = lead + (peaks.length ? ' ' + th('timeline.peaks', { list: '' }, { list: () => peaks.join(esc(t('common.listSep'))) }) : '');
   const peakM = monthSum.indexOf(Math.max(...monthSum));
-  const mark = BIG_LAUNCHERS[0] && BIG_LAUNCHERS[0].firstDay && BIG_LAUNCHERS[0].firstDay.startsWith(String(YEAR)) ? { m: Number(BIG_LAUNCHERS[0].firstDay.slice(5, 7)) - 1, label: BIG_LAUNCHERS[0].label || BIG_LAUNCHERS[0].id } : null;
   add({ id: 'timeline', theme: 'night', dur: 10000, energy: 3, html: () => `
     <div class="content">
-      <div class="kicker a" style="--d:.1s">${th('timeline.kicker')}</div>
-      <div class="h3 a mt1" style="--d:.2s;line-height:1.12">${headline}</div>
-      <div class="spacer"></div>
-      <div class="tlwrap">
-        <div class="tl">${months.map((ms, m) => `<div class="col">${mark && m === mark.m ? `<div class="lmark a" style="--d:1.6s;align-self:${m < 2 ? 'flex-start' : m > 9 ? 'flex-end' : 'center'}">${esc(mark.label)}</div>` : ''}<div class="stack grow" style="--d:${(.6 + m*.07).toFixed(2)}s;height:${(monthSum[m] / maxM * 100).toFixed(1)}%">${ms.filter(x => x.h > 0).map(x => `<i style="flex:${x.h};background:${agentColor(x.a)}"></i>`).join('')}</div></div>`).join('')}</div>
-        <div class="tlm">${Array.from({ length: 12 }, (_, m) => `<span style="${m === peakM ? 'color:#FF7AB8;font-weight:700' : ''}">${esc(monthShort(m))}</span>`).join('')}</div>
+      <div class="h1 a" style="--d:.1s">${th('timeline.busiest', { month: monthLong(peakM), hours: hTxt(monthSum[peakM]) }, { month: s => `<span style="color:#FF7AB8">${s}</span>` })}</div>
+      <div class="tlwrap mt3">
+        <div class="tl">${months.map((ms, m) => `<div class="col"><div class="stack grow" style="--d:${(.6 + m*.07).toFixed(2)}s;height:${(monthSum[m] / maxM * 100).toFixed(1)}%">${ms.filter(x => x.h > 0).map(x => `<i style="flex:${x.h};background:${agentColor(x.a)}"></i>`).join('')}</div></div>`).join('')}</div>
+        <div class="tlm">${Array.from({ length: 12 }, (_, m) => `<span style="${m === peakM ? 'color:#FF7AB8' : ''}">${esc(monthTiny(m))}</span>`).join('')}</div>
       </div>
-      <div class="legend a mt2" style="--d:1.9s">${crew.filter(a => (a.hours || 0) >= 1).map(a => `<span><i style="background:${agentColor(a)}"></i>${esc(a.product)}</span>`).join('')}</div>
-      <div class="body a mt2" style="--d:2.2s">${th('timeline.busiest', { month: monthLong(peakM), hours: hTxt(monthSum[peakM]) })}</div>
+      <div class="legend a mt3" style="--d:1.9s">${crew.filter(a => (a.hours || 0) >= 1).map(a => `<span><i style="background:${agentColor(a)}"></i>${esc(a.product)}</span>`).join('')}</div>
     </div>` });
 
   // where you worked with agents: directly or through launchers
@@ -641,13 +584,9 @@ function addCrewSlides() {
     const ws = [...WHERE].sort((a, b) => (b.share || 0) - (a.share || 0)); const maxS = ws[0].share || 1;
     const wLabel = w => w.via === 'direct' ? t('where.direct') : (w.label || launcherLabel(w.via));
     add({ id: 'where', theme: 'sky', dur: 9000, energy: 3, html: () => `
-      ${shapes([{k:'circle',x:66,y:-6,w:44,c:'#FFF6EA',t:18,o:.6},{k:'grid',x:68,y:36,w:28,c:'#161412',o:.25}])}
       <div class="content">
-        <div class="kicker a" style="--d:.1s">${th('where.kicker')}</div>
-        <div class="h2 a mt1" style="--d:.2s">${ws[0].via === 'direct' ? th('where.titleDirect', { share: pct(ws[0].share) }) : th('where.titleLauncher', { launcher: wLabel(ws[0]), share: pct(ws[0].share) })}</div>
-        <div class="spacer"></div>
-        <div class="rank">${ws.slice(0, 6).map((w, i) => `<div class="barrow a" style="--d:${.6 + i*.13}s;grid-template-columns:27cqw 1fr 17cqw"><span class="lab">${esc(wLabel(w))}</span><span class="track" style="background:rgba(22,20,18,.1)"><span class="fill" data-w="${Math.max(2, (w.share || 0) / maxS * 100)}" style="background:${launcherColor(w.via)}"></span></span><span class="val">${esc(pct(w.share || 0))}</span></div>`).join('')}</div>
-        <div class="foot a mt2" style="--d:1.6s">${th('where.foot')}</div>
+        <div class="h1 a" style="--d:.1s">${th('where.title')}</div>
+        ${meters(ws.slice(0, 6).map(w => ({ label: wLabel(w), value: pct(w.share || 0), part: (w.share || 0) / maxS, color: launcherColor(w.via) })), 'rgba(22,20,18,.12)')}
       </div>` });
   }
 
@@ -656,22 +595,15 @@ function addCrewSlides() {
   const tileCol = [['#161412', '#FFF6EA'], ['#C8F43A', '#161412'], ['#FFF8EE', '#161412'], ['#FF7AB8', '#161412']];
   BIG_LAUNCHERS.forEach((L, li) => {
     const label = L.label || L.id;
-    const moved = L.firstDay && L.firstDay > `${YEAR}-02-01`;
-    const stats = L.stats || {};
-    const tiles = [{ n: Math.round(L.hours || 0), l: t('launcher.hoursIn', { n: Math.round(L.hours || 0), launcher: label }) }];
-    for (const k of STAT_ORDER) if ((stats[k] || 0) > 0 && tiles.length < 4) tiles.push({ n: stats[k], l: t('launcher.stat.' + k, { n: stats[k], launcher: label }) });
-    if (tiles.length < 4 && (L.prompts || 0) > 0) tiles.push({ n: L.prompts, l: t('unit.prompt', { n: L.prompts }) });
-    const ag = (L.agents || []).filter(a => (a.hours || 0) > 0).sort((a, b) => b.hours - a.hours).slice(0, 4);
-    const agSum = (L.agents || []).reduce((s, a) => s + (a.hours || 0), 0) || 1; const maxA = ag[0]?.hours || 1;
-    add({ id: 'launcher-' + L.id, theme: li % 2 ? 'forest' : 'violet', dur: 11000, energy: 4, cue: li ? undefined : 'impact', html: () => `
-      ${shapes([{k:'ring',x:62,y:-8,w:46,c:'#C8F43A',t:14,o:.8}])}
+    const stats = L.stats || {}, h = Math.round(L.hours || 0);
+    const tiles = [{ n: h, label: t('unit.hour', { n: h }) }];
+    for (const k of STAT_ORDER) if ((stats[k] || 0) > 0 && tiles.length < 4) tiles.push({ n: stats[k], label: t('launcher.stat.' + k, { n: stats[k] }) });
+    if (tiles.length < 4 && (L.prompts || 0) > 0) tiles.push({ n: L.prompts, label: t('unit.prompt', { n: L.prompts }) });
+    add({ id: 'launcher-' + L.id, theme: li % 2 ? 'forest' : 'violet', dur: 9000, energy: 4, cue: li ? undefined : 'impact', html: () => `
       <div class="content">
-        <div class="kicker a" style="--d:.1s">${th(moved ? 'launcher.kickerMove' : 'launcher.kicker')}</div>
-        <div class="h1 a mt1" style="--d:.2s;font-size:10.5cqw">${L.firstDay ? th(moved ? 'launcher.moved' : 'launcher.since', { launcher: label, date: dateLong(L.firstDay) }) : esc(label)}</div>
-        ${L.shareSince ? `<div class="h3 a mt2" style="--d:.9s">${th('launcher.share', { launcher: label, share: pct(L.shareSince) }, { share: s => `<span style="color:#C8F43A">${s}</span>` })}</div>` : ''}
-        <div class="tiles mt3">${tiles.map((x, i) => `<div class="tile pop" style="--d:${1.2 + i*.15}s;background:${tileCol[i][0]};color:${tileCol[i][1]}"><b data-count="${x.n}">0</b><span>${esc(x.l)}</span></div>`).join('')}</div>
-        <div class="spacer"></div>
-        ${ag.length ? `<div class="kicker a" style="--d:2s">${th('launcher.agents', { launcher: label })}</div><div class="rank mt1">${ag.map((a, i) => `<div class="barrow a" style="--d:${2.1 + i*.12}s;grid-template-columns:27cqw 1fr 17cqw"><span class="lab" style="font-size:3.8cqw">${esc(a.product || a.id)}</span><span class="track" style="background:rgba(255,255,255,.14);height:5cqw"><span class="fill" data-w="${Math.max(3, a.hours / maxA * 100)}" style="background:#FFF8EE"></span></span><span class="val">${esc(pct(a.hours / agSum))}</span></div>`).join('')}</div>` : ''}
+        <div class="h1 a" style="--d:.1s;font-size:${bigSize(label, 17)}cqw">${esc(label)}</div>
+        ${L.firstDay ? `<div class="h3 a mt2" style="--d:.4s">${L.shareSince ? th('launcher.since', { date: dateLong(L.firstDay), share: pct(L.shareSince) }) : th('launcher.sinceDate', { date: dateLong(L.firstDay) })}</div>` : ''}
+        ${tileGrid(tiles.map((x, i) => ({ ...x, bg: tileCol[i][0], fg: tileCol[i][1] })))}
       </div>` });
   });
 
@@ -679,163 +611,115 @@ function addCrewSlides() {
   const THEMES = ['orange', 'sky', 'lime', 'pink', 'sun'];
   const big = crew.filter(a => (a.hours || 0) >= 20).slice(0, 5);
   big.forEach((a, i) => {
-    const th_ = THEMES[i % THEMES.length];
-    const via = Object.entries(a.via || {}).filter(([, h]) => h > 0).sort((x, y) => (x[0] === 'direct' ? -1 : y[0] === 'direct' ? 1 : y[1] - x[1]));
-    const viaTotal = via.reduce((s, [, h]) => s + h, 0);
-    const arch = a.persona && resolve(`persona.type.${a.persona}.name`) ? t(`persona.type.${a.persona}.name`) : null;
-    add({ id: 'agent-' + a.id, theme: th_, dur: 9000, energy: 3, html: () => `
-      ${shapes([{k:'circle',x:60,y:-10,w:56,c:th_ === 'orange' ? '#FF8E5E' : 'rgba(255,255,255,.35)',t:16},{k:'grid',x:76,y:67,w:18,c:'#161412',o:.25,dy:2}])}
+    const h = Math.round(a.hours || 0), dark = { bg: '#161412', fg: '#FFF6EA' }, light = { bg: '#FFF6EA', fg: '#161412' };
+    add({ id: 'agent-' + a.id, theme: THEMES[i % THEMES.length], dur: 8000, energy: 3, html: () => `
       <div class="content">
-        <div class="kicker a" style="--d:.1s">${th('agent.kicker', { n: String(i + 1) })}</div>
-        <div class="h1 a mt1" style="--d:.2s;font-size:${bigSize(a.product, 15)}cqw">${esc(a.product)}</div>
-        <div class="h3 a mt1" style="--d:.5s">${a.firstDay && a.lastDay ? esc(dateRange(a.firstDay, a.lastDay)) : ''}</div>
-        <div class="tiles mt3">
-          <div class="tile pop" style="--d:.8s;background:#161412;color:#FFF6EA"><b data-count="${Math.round(a.hours || 0)}">0</b><span>${th('unit.hour', { n: Math.round(a.hours || 0) })}</span></div>
-          <div class="tile pop" style="--d:.95s;background:#FFF6EA;color:#161412"><b data-count="${a.prompts || 0}">0</b><span>${th('unit.prompt', { n: a.prompts || 0 })}</span></div>
-          <div class="tile pop" style="--d:1.1s;background:#FFF6EA;color:#161412"><b data-count="${a.days || 0}">0</b><span>${th('agent.days', { n: a.days || 0 })}</span></div>
-          <div class="tile pop" style="--d:1.25s;background:#161412;color:#FFF6EA"><b style="font-size:${bigSize(a.topModel || '—', 8)}cqw;overflow-wrap:anywhere">${esc(a.topModel || '—')}</b><span>${th('agent.topModel')}</span></div>
-        </div>
-        <div class="spacer"></div>
-        ${via.length > 1 ? `<div class="split a" style="--d:1.6s">${via.map(([v, h]) => `<i style="flex:${Math.max(h / viaTotal, .01)};background:${launcherColor(v)}"></i>`).join('')}</div>
-        <div class="small a mt1" style="--d:1.7s;opacity:.9">${via.map(([v, h]) => v === 'direct' ? th('agent.viaDirect', { hours: hTxt(h) }) : th('agent.via', { launcher: launcherLabel(v), hours: hTxt(h) })).join(' &#183; ')}</div>` : ''}
-        ${arch ? `<div class="h3 a mt2" style="--d:2s">${th('agent.type', { agent: a.product, type: arch })}</div>` : ''}
+        <div class="h1 a" style="--d:.1s;font-size:${bigSize(a.product, 17)}cqw">${esc(a.product)}</div>
+        ${a.firstDay && a.lastDay ? `<div class="h3 a mt2" style="--d:.4s">${esc(dateRange(a.firstDay, a.lastDay))}</div>` : ''}
+        ${tileGrid([{ n: h, label: t('unit.hour', { n: h }), ...dark }, { n: a.prompts || 0, label: t('unit.prompt', { n: a.prompts || 0 }), ...light },
+          { n: a.days || 0, label: t('agent.days', { n: a.days || 0 }), ...light }, ...(a.topModel ? [{ text: a.topModel, label: t('agent.topModel'), ...dark }] : [])])}
       </div>` });
   });
 
   // the rest in one slide
   const rest = crew.filter(a => !big.includes(a)).slice(0, 6);
-  if (rest.length) add({ id: 'crew-rest', theme: 'sun', dur: 8500, energy: 2, html: () => `
-    ${shapes([{k:'star',x:66,y:2,w:40,c:'#FFFFFF',t:26,r:120,o:.55}])}
+  if (rest.length) add({ id: 'crew-rest', theme: 'sun', dur: 7000, energy: 2, html: () => `
     <div class="content">
-      <div class="kicker a" style="--d:.1s">${th('crew.restKicker')}</div>
-      <div class="h2 a mt1" style="--d:.2s">${th('crew.restTitle', { n: rest.length })}</div>
-      <div class="spacer"></div>
-      <div class="tiles">${rest.map((a, i) => `<div class="tile pop" style="--d:${.6 + i*.13}s;background:${i % 3 === 0 ? '#161412' : '#FFF6EA'};color:${i % 3 === 0 ? '#FFF6EA' : '#161412'};min-height:24cqw"><b style="font-size:7cqw;overflow-wrap:anywhere">${esc(a.product)}</b><span>${esc(hTxt(a.hours || 0))} &#183; ${th('count.prompt', { n: a.prompts || 0 })}</span><em>${esc(a.topModel || '')}</em></div>`).join('')}</div>
+      <div class="h1 a" style="--d:.1s">${th('crew.restTitle')}</div>
+      ${meters(rest.map(a => ({ label: a.product, value: hTxt(a.hours || 0), part: (a.hours || 0) / Math.max(1, rest[0].hours || 0), color: '#161412' })), 'rgba(22,20,18,.12)')}
     </div>` });
 }
 addCrewSlides();
 
-// 7. Prompts and words
+// 6. Prompts and words
 {
   const novels = (T.claudeWords || 0) / 80000;
   const nBooks = Math.max(1, Math.min(36, Math.round(novels)));
   const bookColors = ['#161412','#E2653A','#6C4BFF','#FFF6EA','#FF7AB8','#C8F43A','#0F3B2D'];
   const words = (T.claudeWords || 0) >= 10000 ? t('words.compact', { v: short(T.claudeWords) }) : t('count.word', { n: T.claudeWords || 0 });
   add({ id: 'words', theme: 'sky', dur: 8500, energy: 3, html: () => `
-    ${shapes([{k:'circle',x:-14,y:42,w:30,c:'#FFF6EA',o:.55}])}
     <div class="content">
-      <div class="kicker a" style="--d:.1s">${th('words.kicker')}</div>
-      <div class="h1 a mt1" style="--d:.2s">${th('words.prompts', { n: T.prompts || 0 }, { n: () => countSpan(T.prompts) })}</div>
-      <div class="h2 a mt2" style="--d:1.2s">${th('words.replies', { words })}</div>
+      <div class="big a" style="--d:.1s;font-size:${bigSize(fmt(T.prompts), 30)}cqw" data-count="${T.prompts || 0}">0</div>
+      <div class="h1 a mt1" style="--d:.2s">${th('unit.prompt', { n: T.prompts || 0 })}</div>
+      <div class="h2 a mt3" style="--d:1.2s">${th('words.replies', { words })}</div>
       <div class="spacer"></div>
-      <div class="books">${Array.from({ length: nBooks }, (_, i) => `<i style="height:${(nBooks > 18 ? 12 : 18) + (i*37)%(nBooks > 18 ? 8 : 14)}cqw;background:${bookColors[i % bookColors.length]};--d:${(1.8 + i*0.06).toFixed(2)}s"></i>`).join('')}</div>
-      <div class="h3 a mt2" style="--d:2.4s">${novels >= 1 ? th('words.novels', { n: Math.round(novels) }) : th('words.forYou', { words })}</div>
+      ${novels >= 1 ? `<div class="books">${Array.from({ length: nBooks }, (_, i) => `<i style="height:${(nBooks > 18 ? 16 : 26) + (i*37)%(nBooks > 18 ? 10 : 16)}cqw;background:${bookColors[i % bookColors.length]};--d:${(1.8 + i*0.06).toFixed(2)}s"></i>`).join('')}</div>
+      <div class="h3 a mt2" style="--d:2.4s">${th('words.novels', { n: Math.round(novels) })}</div>` : ''}
     </div>` });
 }
 
-// 8-9. Top model
+// 7. Top model
 if (topModel) {
-  add({ id: 'model-tease', theme: 'night', dur: 3800, energy: 2, cue: 'riser', html: () => `
-    ${shapes([{k:'ring',x:10,y:30,w:80,c:'#FF7AB8',t:8,o:.25},{k:'ring',x:24,y:38,w:52,c:'#6C4BFF',t:10,o:.35}])}
-    <div class="content" style="justify-content:center;text-align:center">
-      <div class="h2 a" style="--d:.1s">${th('model.teaseLead')}</div>
-      <div class="h2 a mt2" style="--d:1.2s;color:#FF7AB8">${th('model.teaseEnd')}</div>
-    </div>` });
-  const others = D.models.slice(1, 5);
+  const others = D.models.slice(1, 4);
   const maxShare = D.models[0].share || 1;
+  // one word per line; a version stays with its word when the name is long: "Gemini 3 / Pro / Preview"
+  const words = topModel.name.split(' '), nameLines = words.length < 3 ? words : topModel.name.replace(/ (?=[\d.]+( |$))/g, '\u00a0').split(' ');
   add({ id: 'model', theme: 'sun', dur: 9000, energy: 4, cue: 'impact', html: () => `
-    ${shapes([{k:'star',x:46,y:4,w:66,c:'#FFFFFF',t:26,r:120,o:.55},{k:'circle',x:86,y:53,w:34,c:'#6C4BFF',dx:2}])}
+    ${shapes([{k:'star',x:46,y:4,w:66,c:'#FFFFFF',t:26,r:120,o:.55}])}
     <div class="content">
-      <div class="kicker a" style="--d:.1s">${th('model.kicker')}</div>
-      <div class="big pop" style="--d:.25s;font-size:${bigSize(topModel.name.split(' ').reduce((a, w) => w.length > a.length ? w : a, ''), 40)}cqw;margin-top:4cqw;line-height:.86" dir="ltr">${topModel.name.split(' ').map(esc).join('<br>')}</div>
-      <div class="h3 a mt2" style="--d:.8s">${th('model.share', { share: pct(topModel.share), model: topModel.name })}</div>
-      <div class="spacer"></div>
-      ${others.length ? `<div class="kicker a" style="--d:1.4s">${th('model.others')}</div>
-      <div class="rank mt1">${others.map((m, i) => `<div class="barrow a" style="--d:${1.5 + i*.15}s"><span class="lab">${fmt(i+2)}. ${esc(m.name)}</span><span class="track" style="background:rgba(22,20,18,.1)"><span class="fill" data-w="${Math.max(4, m.share / maxShare * 100)}" style="background:#161412"></span></span><span class="val">${esc(pct(m.share))}</span></div>`).join('')}</div>` : ''}
+      <div class="h2 a" style="--d:.1s">${th('model.title')}</div>
+      <div class="big pop" style="--d:.25s;font-size:${bigSize(nameLines.reduce((a, w) => w.length > a.length ? w : a, ''), nameLines.length > 2 ? 26 : 36)}cqw;margin-top:3cqw;line-height:.86" dir="ltr">${nameLines.map(esc).join('<br>')}</div>
+      <div class="h3 a mt2" style="--d:.8s">${th('model.share', { share: pct(topModel.share) })}</div>
+      ${others.length ? meters(others.map(m => ({ label: m.name, value: pct(m.share), part: m.share / maxShare, color: '#161412' })), 'rgba(22,20,18,.12)', 1.2, 'tight') : ''}
     </div>` });
 }
 
-// 10. Top projects (names are hidden in private mode: "Project 1", "Project 2"…)
+// 8. Top projects (names are hidden in private mode: "Project 1", "Project 2"…)
 if ((D.projects || []).length > 1) {
-  const [p1, ...rest] = D.projects;
+  const pr = D.projects.slice(0, 5), maxP = Math.max(1, ...pr.map(p => p.hours || 0));
   add({ id: 'projects', theme: 'cream', dur: 8500, energy: 3, html: () => `
-    ${shapes([{k:'flower',x:68,y:-9,w:44,c:'#E2653A',t:20}])}
     <div class="content">
-      <div class="kicker a" style="--d:.1s">${th('projects.kicker')}</div>
-      <div class="h2 a mt1" style="--d:.2s">${th('projects.title')}</div>
-      <div class="hero1 a mt3" style="--d:.5s;background:#161412;color:#F3EEE3">
-        <div class="disc" style="background:#E2653A;color:#161412">${fmt(1)}</div>
-        <div style="min-width:0"><div class="h2" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(nameOf(p1, 0))}</div><div class="small" style="opacity:.8">${th('count.hour', { n: p1.hours })} &#183; ${th('count.session', { n: p1.sessions })}</div></div>
-      </div>
-      <div class="rank">${rest.map((p, i) => `<div class="row slideL" style="--d:${.9 + i*.15}s"><span class="n">${fmt(i+2)}</span><span class="t"><b>${esc(nameOf(p, i + 1))}</b><small>${th('count.hour', { n: p.hours })} &#183; ${th('count.prompt', { n: p.prompts })}</small></span></div>`).join('')}</div>
+      <div class="h1 a" style="--d:.1s">${th('projects.title')}</div>
+      ${meters(pr.map((p, i) => ({ label: nameOf(p, i), value: hShort(p.hours), part: (p.hours || 0) / maxP, color: i ? '#161412' : '#E2653A' })), 'rgba(22,20,18,.1)')}
     </div>` });
 }
 
-// 10b. The chat app (only with a chat export)
+// 8b. The chat app (only with a chat export)
 if (CH && CH.conversations) {
   add({ id: 'chat', theme: 'cream', dur: 9000, energy: 3, html: () => `
-    ${shapes([{k:'circle',x:66,y:16,w:42,c:'#6C4BFF',t:18}])}
     <div class="content">
-      <div class="kicker a" style="--d:.1s">${th('chat.kicker')}</div>
-      <div class="h2 a mt1" style="--d:.2s">${th('chat.lead')}</div>
-      <div class="big a" style="--d:.35s;font-size:${bigSize(fmt(CH.conversations), 34)}cqw" data-count="${CH.conversations}">0</div>
-      <div class="h2 a" style="--d:.5s">${th('chat.unit', { n: CH.conversations })}</div>
-      <div class="tiles mt3">
-        <div class="tile pop" style="--d:.9s;background:#161412;color:#FFF6EA"><b data-count="${CH.messages}">0</b><span>${th('chat.messages', { n: CH.messages || 0 })}</span></div>
-        ${CH.artifacts ? `<div class="tile pop" style="--d:1.05s;background:#E2653A;color:#161412"><b data-count="${CH.artifacts}">0</b><span>${th('chat.artifacts', { n: CH.artifacts })}</span></div>` : ''}
-        ${CH.projects ? `<div class="tile pop" style="--d:1.2s;background:#6C4BFF;color:#FFF8EE"><b>${fmt(CH.projects)}</b><span>${th('chat.projects', { n: CH.projects })}</span></div>` : ''}
-        ${CH.attachments ? `<div class="tile pop" style="--d:1.35s;background:#FFF6EA;color:#161412"><b data-count="${CH.attachments}">0</b><span>${th('chat.files', { n: CH.attachments })}</span></div>` : ''}
-      </div>
-      <div class="spacer"></div>
-      ${CH.longest ? `<div class="h3 a" style="--d:1.9s">${CH.longest.name ? th('chat.longest', { title: CH.longest.name, messages: t('count.message', { n: CH.longest.messages || 0 }) }) : th('chat.longestNoTitle', { messages: t('count.message', { n: CH.longest.messages || 0 }) })}</div>` : ''}
+      <div class="h1 a" style="--d:.1s">${th('chat.title')}</div>
+      ${tileGrid([{ n: CH.conversations, label: t('unit.chat', { n: CH.conversations }), bg: '#161412', fg: '#FFF6EA' }, { n: CH.messages || 0, label: t('chat.messages', { n: CH.messages || 0 }), bg: '#E2653A', fg: '#161412' },
+        ...(CH.artifacts ? [{ n: CH.artifacts, label: t('chat.artifacts', { n: CH.artifacts }), bg: '#6C4BFF', fg: '#FFF8EE' }] : []), ...(CH.attachments ? [{ n: CH.attachments, label: t('chat.files', { n: CH.attachments }), bg: '#FFF6EA', fg: '#161412' }] : [])])}
+      ${CH.longest ? `<div class="h3 a mt3" style="--d:1.9s">${CH.longest.name ? th('chat.longest', { title: CH.longest.name, messages: t('count.message', { n: CH.longest.messages || 0 }) }) : th('chat.longestNoTitle', { messages: t('count.message', { n: CH.longest.messages || 0 }) })}</div>` : ''}
     </div>` });
 }
 
-// 11. Skills on repeat (or slash commands)
+// 9. Skills (or slash commands)
 {
-  const list = SKILLS.length ? SKILLS : SLASH;
+  const list = (SKILLS.length ? SKILLS : SLASH).slice(0, 5);
   if (list.length) {
     add({ id: 'skills', theme: 'forest', dur: 8500, energy: 3, html: () => `
-      ${shapes([{k:'stripes',x:70,y:62,w:36,c:'#FFC53D',o:.7,r:-10},{k:'circle',x:-20,y:62,w:48,c:'#A3F0C4',o:.25}])}
       <div class="content">
-        <div class="kicker a" style="--d:.1s">${th('skills.kicker')}</div>
-        <div class="h2 a mt1" style="--d:.2s">${th((D.skills || []).length ? 'skills.titleSkills' : 'skills.titleCommands')}</div>
-        <div class="rank mt3">${list.slice(0, 5).map((s, i) => `<div class="row slideL" style="--d:${.5 + i*.18}s"><span class="n" style="color:#FFC53D">${fmt(i+1)}</span><span class="t"><b dir="ltr">/${esc(s.name)}</b><small>${th('skills.played', { n: s.count })}</small></span></div>`).join('')}</div>
-        <div class="spacer"></div>
-        <div class="body a" style="--d:1.8s">${th('skills.hit', { skill: '/' + list[0].name })}</div>
+        <div class="h1 a" style="--d:.1s">${th(SKILLS.length ? 'skills.titleSkills' : 'skills.titleCommands')}</div>
+        ${meters(list.map((s, i) => ({ label: '/' + s.name, dir: 'ltr', value: fmt(s.count), part: s.count / Math.max(1, list[0].count), color: i ? '#A3F0C4' : '#FFC53D' })), 'rgba(255,255,255,.12)')}
       </div>` });
   }
 }
 
-// 12. Tools
+// 10. Tools
 if ((D.tools || []).length) {
   const tl = D.tools.slice(0, 6); const max = tl[0].count || 1;
   add({ id: 'tools', theme: 'ink', dur: 8000, energy: 3, html: () => `
-    ${shapes([{k:'half',x:66,y:-10,w:46,c:'#6C4BFF',t:14,o:.8}])}
     <div class="content">
-      <div class="kicker a" style="--d:.1s">${th('tools.kicker')}</div>
-      <div class="h2 a mt1" style="--d:.2s">${th('tools.title', { tool: toolLabel(tl[0].name) }, { tool: s => `<span style="color:#C8F43A">${s}</span>` })}</div>
-      <div class="big a" style="--d:.5s;font-size:${bigSize(fmt(tl[0].count), 30)}cqw;margin-top:3cqw" data-count="${tl[0].count}">0</div>
-      <div class="small a" style="--d:.6s">${th('tools.times', { n: tl[0].count })}</div>
-      <div class="spacer"></div>
-      <div class="rank">${tl.map((x, i) => `<div class="barrow a" style="--d:${1 + i*.12}s"><span class="lab">${esc(toolLabel(x.name))}</span><span class="track" style="background:rgba(255,255,255,.08)"><span class="fill" data-w="${Math.max(3, x.count / max * 100)}" style="background:${i ? '#F3EEE3' : '#C8F43A'}"></span></span><span class="val">${esc(short(x.count))}</span></div>`).join('')}</div>
+      <div class="h1 a" style="--d:.1s">${th('tools.title')}</div>
+      ${meters(tl.map((x, i) => ({ label: toolLabel(x.name), value: short(x.count), part: x.count / max, color: i ? '#F3EEE3' : '#C8F43A' })), 'rgba(255,255,255,.1)')}
     </div>` });
 }
 
-// 13. Use cases ("genres")
+// 11. Use cases ("genres")
 const useKey = u => u.key || 'other';
 if ((D.useCases || []).length) {
   const named = D.useCases.filter(u => useKey(u) !== 'other');
   const uc = (named.length ? named : D.useCases).slice(0, 6);
-  const top1 = uc[0];
   const cols = ['#161412', '#6C4BFF', '#E2653A', '#FFF6EA', '#0F3B2D', '#55C6F5'];
   const fg = ['#FF7AB8', '#FFF8EE', '#161412', '#161412', '#A3F0C4', '#161412'];
   // simple circle packing
-  const W = 84, H = 92; let circles = [];
+  const W = 84, H = 118; let circles = [];
   const tot = uc.reduce((a, u) => a + u.share, 0) || 1;
   for (let scale = 1.0; scale > .3; scale -= .05) {
     circles = []; let ok = true;
-    uc.forEach((u, i) => { if (!ok) return; const r = Math.max(8.5, Math.sqrt(u.share / tot) * 46 * scale); let best = null;
+    uc.forEach((u, i) => { if (!ok) return; const r = Math.max(11.5, Math.sqrt(u.share / tot) * 52 * scale); let best = null;
       for (let a = 0; a < 6000 && !best; a++) { const ang = a * .23, rad = a * .012; const x = W/2 + Math.cos(ang) * rad, y = H/2 + Math.sin(ang) * rad;
         if (x - r < 0 || x + r > W || y - r < 0 || y + r > H) continue;
         if (circles.every(c => Math.hypot(c.x - x, c.y - y) >= c.r + r + 1)) best = { x, y, r }; }
@@ -843,179 +727,139 @@ if ((D.useCases || []).length) {
     if (ok) break; }
   add({ id: 'usecases', theme: 'pink', dur: 8500, energy: 3, html: () => `
     <div class="content">
-      <div class="kicker a" style="--d:.1s">${th('usecases.kicker')}</div>
-      <div class="h2 a mt1" style="--d:.2s">${th('usecases.title', { genres: t('count.genre', { n: D.useCases.length }), genre: genreName(useKey(top1)) })}</div>
-      <div style="position:relative;width:${W}cqw;height:${H}cqw;margin-top:4cqw" dir="ltr">${circles.map(c => `<div class="pop" style="--d:${.6 + c.i*.15}s;position:absolute;left:${c.x - c.r}cqw;top:${c.y - c.r}cqw;width:${2*c.r}cqw;height:${2*c.r}cqw;border-radius:50%;background:${cols[c.i]};color:${fg[c.i]};display:grid;place-items:center;text-align:center;padding:1.5cqw"><div dir="auto"><div style="font-weight:800;font-size:${Math.max(3, c.r/3.2)}cqw;line-height:1">${esc(pct(c.u.share))}</div><div style="font-weight:700;font-size:${Math.max(2.4, c.r/7)}cqw;line-height:1.1;margin-top:.6cqw">${esc(genreName(useKey(c.u)))}</div></div></div>`).join('')}</div>
+      <div class="h1 a" style="--d:.1s">${th('usecases.title')}</div>
+      <div class="spacer"></div>
+      <div style="position:relative;width:${W}cqw;height:${H}cqw;flex:none" dir="ltr">${circles.map(c => `<div class="pop" style="--d:${.6 + c.i*.15}s;position:absolute;left:${c.x - c.r}cqw;top:${c.y - c.r}cqw;width:${2*c.r}cqw;height:${2*c.r}cqw;border-radius:50%;background:${cols[c.i]};color:${fg[c.i]};display:grid;place-items:center;text-align:center;padding:1.2cqw"><div dir="auto"><div style="font-weight:800;font-size:${Math.max(5, c.r/3)}cqw;line-height:1">${esc(pct(c.u.share))}</div><div style="font-weight:700;font-size:${Math.max(3.1, c.r/6.4)}cqw;line-height:1.1;margin-top:.8cqw">${esc(genreName(useKey(c.u)))}</div></div></div>`).join('')}</div>
+      <div class="spacer"></div>
     </div>` });
 }
 
-// 14. Languages
+// 12. Languages
 if ((D.langs || []).length) {
   const L = D.langs.slice(0, 6); const lc = ['#E2653A','#6C4BFF','#161412','#FF7AB8','#0F3B2D','#FFC53D'];
   add({ id: 'langs', theme: 'sky', dur: 7000, energy: 2, html: () => `
-    ${shapes([{k:'grid',x:66,y:78,w:34,c:'#161412',o:.5},{k:'star',x:-14,y:77,w:34,c:'#FFF6EA',r:90}])}
     <div class="content">
-      <div class="kicker a" style="--d:.1s">${th('langs.kicker')}</div>
-      <div class="h1 a mt1" style="--d:.2s">${th('langs.title', { lang: langName(L[0].name) })}</div>
-      <div class="a mt3" style="--d:.7s;display:flex;height:14cqw;border-radius:4cqw;overflow:hidden">${L.map((l, i) => `<div style="flex:${l.share};background:${lc[i]}"></div>`).join('')}</div>
-      <div class="rank mt2">${L.map((l, i) => `<div class="row slideL" style="--d:${1 + i*.1}s"><span style="width:5cqw;height:5cqw;border-radius:50%;background:${lc[i]}"></span><span class="t"><b style="font-size:5cqw">${esc(langName(l.name))}</b></span><span class="small" style="opacity:1">${esc(pct(l.share))}</span></div>`).join('')}</div>
+      <div class="h1 a" style="--d:.1s">${th('langs.title')}</div>
+      <div class="a mt3" style="--d:.5s;display:flex;height:22cqw;border-radius:4.5cqw;overflow:hidden">${L.map((l, i) => `<div style="flex:${l.share};background:${lc[i]}"></div>`).join('')}</div>
+      <div class="langs mt3">${L.map((l, i) => `<div class="row slideL" style="--d:${.8 + i*.1}s"><i style="background:${lc[i]}"></i><b>${esc(langName(l.name))}</b><span>${esc(pct(l.share))}</span></div>`).join('')}</div>
     </div>` });
 }
 
-// 15. Clock
+// 13. Clock
 {
   const H = D.clock?.hours || []; const mx = Math.max(1, ...H); const ph = D.clock?.peakHour ?? 12;
   const wd = D.weekdays || []; const topDay = wd.length && Math.max(...wd) > 0 ? weekday(wd.indexOf(Math.max(...wd))) : null;
   const labelKey = D.clock?.labelKey && resolve('clock.label.' + D.clock.labelKey) ? D.clock.labelKey : 'afternoon';
-  const bars = H.map((v, h) => { const a = (h / 24) * Math.PI * 2 - Math.PI / 2; const r0 = 22, r1 = 22 + (v / mx) * 24;
+  const bars = H.map((v, h) => { const a = (h / 24) * Math.PI * 2 - Math.PI / 2; const r0 = 20, r1 = 20 + (v / mx) * 22;
     return `<line x1="${50 + r0*Math.cos(a)}" y1="${50 + r0*Math.sin(a)}" x2="${50 + r1*Math.cos(a)}" y2="${50 + r1*Math.sin(a)}" stroke="${h === ph ? '#FF7AB8' : '#F3EEE3'}" stroke-width="3.4" stroke-linecap="round" class="pop" style="--d:${(.6 + h*.04).toFixed(2)}s;transform-origin:50px 50px"/>`; }).join('');
   add({ id: 'clock', theme: 'night', dur: 8000, energy: 2, html: () => `
     <div class="content">
-      <div class="kicker a" style="--d:.1s">${th('clock.kicker')}</div>
-      <div class="h1 a mt1" style="--d:.2s">${th('clock.title', { label: t('clock.label.' + labelKey) }, { label: s => `<span style="color:#FF7AB8">${s}</span>` })}</div>
-      <svg viewBox="0 0 100 100" class="mt2" style="width:78cqw;align-self:center;overflow:visible" direction="ltr">${bars}
-        <text x="50" y="47" text-anchor="middle" fill="#F3EEE3" style="font:800 ${hourLabel(ph).length > 6 ? 5.5 : 7}px var(--display)">${D.clock?.peakHour == null ? '' : esc(hourLabel(ph))}</text>
-        <text x="50" y="56" text-anchor="middle" fill="#F3EEE3" opacity=".7" style="font:500 3.2px var(--mono)">${th('clock.peak')}</text>
-        ${[[0,50,1.5],[6,99,51],[12,50,100],[18,1,51]].map(([h,x,y]) => `<text x="${x}" y="${y}" text-anchor="middle" fill="#F3EEE3" opacity=".55" style="font:500 3px var(--mono)">${esc(hourLabel(h))}</text>`).join('')}
+      <div class="h1 a" style="--d:.1s">${th('clock.label.' + labelKey)}</div>
+      <div class="spacer"></div>
+      <svg viewBox="0 0 100 100" style="width:84cqw;align-self:center;overflow:visible" direction="ltr">${bars}
+        <text x="50" y="${D.clock?.peakHour == null ? 50 : 49}" text-anchor="middle" fill="#F3EEE3" style="font:800 ${hourLabel(ph).length > 6 ? 6 : 8}px var(--display)">${D.clock?.peakHour == null ? '' : esc(hourLabel(ph))}</text>
+        <text x="50" y="56.5" text-anchor="middle" fill="#F3EEE3" style="font:600 4.4px var(--display)">${th('clock.peak')}</text>
+        ${[[0,50,3],[6,98,51.4],[12,50,100],[18,2,51.4]].map(([h,x,y]) => `<text x="${x}" y="${y}" text-anchor="middle" fill="#F3EEE3" opacity=".75" style="font:600 4px var(--display)">${esc(hourLabel(h))}</text>`).join('')}
       </svg>
       <div class="spacer"></div>
-      ${topDay ? `<div class="h3 a" style="--d:1.8s">${th('clock.busiestDay', { day: topDay })}</div>` : ''}
+      ${topDay ? `<div class="h2 a" style="--d:1.8s">${th('clock.busiestDay', { day: topDay })}</div>` : ''}
     </div>` });
 }
 
-// 16. Biggest day
+// 14. Biggest day
 if (D.biggestDay) {
-  const b = D.biggestDay, ls = D.longestSession;
-  const lsMinutes = Math.round(ls?.minutes || 0);
+  const b = D.biggestDay, lsMinutes = Math.round(D.longestSession?.minutes || 0);
   const lsTxt = lsMinutes >= 30 ? duration(lsMinutes) : null;
-  const wdI = dt(b.date).getDay();
+  const bh = Math.round(b.hours || 0);
   add({ id: 'bigday', theme: 'orange', dur: 8500, energy: 3, html: () => `
-    ${shapes([{k:'circle',x:72,y:-9,w:44,c:'#161412',t:20}])}
     <div class="content">
-      <div class="kicker a" style="--d:.1s">${th('bigday.kicker')}</div>
-      <div class="h1 a mt1" style="--d:.2s">${th('bigday.title', { date: dateLong(b.date) })}</div>
-      <div class="tiles mt3">
-        <div class="tile pop" style="--d:.7s;background:#161412;color:#FFF6EA"><b data-count="${b.prompts}">0</b><span>${th('unit.prompt', { n: b.prompts || 0 })}</span></div>
-        <div class="tile pop" style="--d:.85s;background:#FFF6EA;color:#161412"><b>${fmt(b.sessions)}</b><span>${esc(sessionUnit(b.sessions || 0))}</span></div>
-        ${b.claudeHours ? `<div class="tile pop" style="--d:1s;background:#FFF6EA;color:#161412"><b>${fmt(b.claudeHours)}</b><span>${th('bigday.agentHours', { n: b.claudeHours })}</span>${b.hours && b.claudeHours > b.hours * 1.2 ? `<em>${th('bigday.realHours', { hours: t('count.hour', { n: b.hours }) })}</em>` : ''}</div>` : ''}
-        <div class="tile pop" style="--d:1.15s;background:#161412;color:#FFF6EA"><b style="font-size:${bigSize(weekday(wdI, 'short'), 10)}cqw">${esc(weekday(wdI, 'short'))}</b><span>${esc(cap(weekday(wdI)))}, ${esc(dateLong(b.date))}</span></div>
-      </div>
-      <div class="spacer"></div>
-      ${lsTxt ? `<div class="h3 a" style="--d:1.8s">${ls.project ? th('bigday.longestIn', { duration: lsTxt, project: ls.project }) : th('bigday.longest', { duration: lsTxt })}</div>` : ''}
+      <div class="h1 a" style="--d:.1s">${th('bigday.title', { date: dateLong(b.date) })}</div>
+      ${tileGrid([{ n: b.prompts || 0, label: t('unit.prompt', { n: b.prompts || 0 }), bg: '#161412', fg: '#FFF6EA' }, { n: b.sessions || 0, label: sessionUnit(b.sessions || 0), bg: '#FFF6EA', fg: '#161412' },
+        ...(bh >= 1 ? [{ n: bh, label: t('unit.hour', { n: bh }), bg: '#FFF6EA', fg: '#161412' }] : [])])}
+      ${lsTxt ? `<div class="h2 a mt3" style="--d:1.8s">${th('bigday.longest', { duration: lsTxt })}</div>` : ''}
     </div>` });
 }
 
-// 17. The receipts
+// 15. Small numbers
 {
   const r = D.receipts || {};
-  const all = [
-    { v: r.absolutelyRight, l: 'receipts.absolutelyRight', q: r.absolutelyRight ? (r.absolutelyRight > 50 ? 'receipts.absolutelyRightMany' : 'receipts.absolutelyRightFew') : 'receipts.absolutelyRightNone', force: true },
-    { v: r.please, l: 'receipts.please', q: r.please ? 'receipts.pleaseYes' : 'receipts.pleaseNo', force: true },
-    { v: r.interrupts, l: 'receipts.interrupts', q: 'receipts.interruptsQuip', force: true },
-    { v: r.thanks, l: 'receipts.thanks', q: 'receipts.thanksQuip' },
-    { v: r.pushback, l: 'receipts.pushback', q: 'receipts.pushbackQuip' },
-    { v: r.wow, l: 'receipts.wow', q: 'receipts.wowQuip' },
-    { v: r.swears, l: 'receipts.swears', q: 'receipts.swearsQuip' },
-    { v: T.commits, l: 'receipts.commits', q: 'receipts.commitsQuip' },
-    { v: T.subagents, l: 'receipts.subagents', q: 'receipts.subagentsQuip' },
-    { v: T.linesWritten, l: 'receipts.lines', q: 'receipts.linesQuip' },
-    { v: r.allCaps, l: 'receipts.allCaps', q: 'receipts.allCapsQuip' },
-  ];
-  const forced = all.filter(x => x.force);
-  const extra = all.filter(x => !x.force && x.v > 0).sort((a, b) => (b.v > 999 ? 0 : b.v) - (a.v > 999 ? 0 : a.v)).slice(0, 3);
-  const tiles = forced.concat(extra).slice(0, 6);
+  const all = [['absolutelyRight', r.absolutelyRight], ['please', r.please], ['interrupts', r.interrupts], ['thanks', r.thanks], ['pushback', r.pushback], ['wow', r.wow],
+    ['swears', r.swears], ['commits', T.commits], ['subagents', T.subagents], ['lines', T.linesWritten], ['allCaps', r.allCaps]].map(([k, v]) => ({ k, v: v || 0 })).filter(x => x.v > 0);
+  const lead = all.slice(0, 3), extra = all.slice(3).sort((a, b) => (b.v > 999 ? 0 : b.v) - (a.v > 999 ? 0 : a.v));
+  const tiles = lead.concat(extra).slice(0, 6);
   const tc = [['#161412','#C8F43A'],['#FFF6EA','#161412'],['#E2653A','#161412'],['#FF7AB8','#161412'],['#161412','#FFF6EA'],['#55C6F5','#161412']];
-  add({ id: 'receipts', theme: 'violet', dur: 10000, energy: 3, html: () => `
+  if (tiles.length >= 2) add({ id: 'receipts', theme: 'violet', dur: 9000, energy: 3, html: () => `
     <div class="content">
-      <div class="kicker a" style="--d:.1s">${th('receipts.kicker')}</div>
-      <div class="h2 a mt1" style="--d:.2s">${th('receipts.title')}</div>
-      <div class="tiles mt2" style="flex:1;grid-auto-rows:1fr">${tiles.map((x, i) => `<div class="tile pop" style="--d:${.5 + i*.22}s;background:${tc[i][0]};color:${tc[i][1]};min-height:0"><b data-count="${x.v || 0}" style="font-size:${(x.v||0) > 99999 ? 7.4 : 9.5}cqw">0</b><span>${th(x.l, { n: x.v || 0 })}</span><em>${th(x.q)}</em></div>`).join('')}</div>
+      <div class="h1 a" style="--d:.1s">${th('receipts.title')}</div>
+      ${tileGrid(tiles.map((x, i) => ({ n: x.v, label: t('receipts.' + x.k, { n: x.v }), bg: tc[i][0], fg: tc[i][1] })))}
     </div>` });
 }
 
-// 18. Value
+// 16. Value
 const unpriced = D.unpriced || (T.unpricedTokens ? { tokens: T.unpricedTokens, models: [] } : null);
 const tokensTxt = n => (n || 0) >= 10000 ? t('value.tokensCompact', { v: short(n) }) : t('count.token', { n: n || 0 });
 if ((D.value?.usd || 0) > 0) {
   add({ id: 'value', theme: 'ink', dur: 9000, energy: 4, cue: 'impact', html: () => `
-    ${shapes([{k:'star',x:58,y:54,w:46,c:'#FFC53D',t:30,r:180,o:.9},{k:'circle',x:-14,y:60,w:30,c:'#E2653A'}])}
+    ${shapes([{k:'star',x:44,y:47,w:60,c:'#FFC53D',t:30,r:180,o:.9}])}
     <div class="content">
-      <div class="kicker a" style="--d:.1s">${th('value.kicker')}</div>
-      <div class="h2 a mt1" style="--d:.2s">${th('value.title')}</div>
-      <div class="big a" style="--d:.5s;color:#FFC53D;font-size:${Math.min(23, bigSize(usd(D.value.usd), 23))}cqw;margin-top:3cqw" data-count="${D.value.usd}" data-fmt="usd">${esc(usd(0))}</div>
-      <div class="h3 a mt2" style="--d:1.3s">${th('value.perDay', { perDay: USD2.format(D.value.perActiveDay || 0), tokens: tokensTxt(T.tokens) })}</div>
+      <div class="h1 a" style="--d:.1s">${th('value.title')}</div>
+      <div class="big a mt3" style="--d:.5s;color:#FFC53D;font-size:${Math.min(28, 128 / Math.max(1, vlen(usd(D.value.usd))))}cqw" data-count="${D.value.usd}" data-fmt="usd">${esc(usd(0))}</div>
+      <div class="h3 a mt3" style="--d:1.3s">${esc(tokensTxt(T.tokens))}</div>
       <div class="spacer"></div>
-      <div class="foot a" style="--d:1.8s">${th('value.foot')}${unpriced?.tokens ? ' ' + (unpriced.models?.length ? th('value.unpricedModels', { tokens: tokensTxt(unpriced.tokens), models: listFmt(unpriced.models.slice(0, 4)) }) : th('value.unpriced', { tokens: tokensTxt(unpriced.tokens) })) : ''}</div>
+      <div class="foot a" style="--d:1.8s">${th('value.foot')}${unpriced?.tokens ? ' ' + th('value.unpriced', { tokens: tokensTxt(unpriced.tokens) }) : ''}</div>
     </div>` });
 }
 
-// 18b. Where the money went (all-agents carousel)
+// 16b. Where the money went (all-agents carousel)
 if (LINEUP.length > 1 && (D.value?.usd || 0) > 0) {
   const byUsd = [...LINEUP].filter(a => (a.usd || 0) >= 1).sort((a, b) => b.usd - a.usd).slice(0, 6); const maxU = byUsd[0]?.usd || 1;
   if (byUsd.length > 1) add({ id: 'value-split', theme: 'ink', dur: 8000, energy: 3, html: () => `
     <div class="content">
-      <div class="kicker a" style="--d:.1s">${th('valueSplit.kicker')}</div>
-      <div class="h2 a mt1" style="--d:.2s">${th('valueSplit.title', { agent: byUsd[0].product, share: pct(byUsd[0].usd / byUsd.reduce((s, a) => s + a.usd, 0)) })}</div>
-      <div class="spacer"></div>
-      <div class="rank">${byUsd.map((a, i) => `<div class="barrow a" style="--d:${.6 + i*.13}s;grid-template-columns:27cqw 1fr 19cqw"><span class="lab">${esc(a.product)}</span><span class="track" style="background:rgba(255,255,255,.08)"><span class="fill" data-w="${Math.max(2, a.usd / maxU * 100)}" style="background:${agentColor(a)}"></span></span><span class="val">${esc(usd(a.usd))}</span></div>`).join('')}</div>
-      <div class="foot a mt2" style="--d:1.6s">${th('valueSplit.foot')}</div>
+      <div class="h1 a" style="--d:.1s">${th('valueSplit.title')}</div>
+      ${meters(byUsd.map(a => ({ label: a.product, value: usd(a.usd), part: a.usd / maxU, color: agentColor(a) })), 'rgba(255,255,255,.1)')}
     </div>` });
 }
 
-// 19. Top percent (only Claude Code has a public benchmark)
+// 17. Top percent (only Claude Code has a public benchmark)
 const TOP_PRODUCT = ALL ? 'Claude Code' : PRODUCT;
 if (D.value?.topPct != null) {
   const tp = D.value.topPct; const lit = Math.max(1, Math.round(tp * 10));
   add({ id: 'toppct', theme: 'violet', dur: 9000, energy: 4, html: () => `
     <div class="content">
-      <div class="kicker a" style="--d:.1s">${th('toppct.kicker')}</div>
-      <div class="h2 a mt1" style="--d:.2s">${th('toppct.lead')}</div>
-      <div class="big pop" style="--d:.4s;color:#C8F43A;white-space:nowrap;font-size:${bigSize(t('toppct.big', { pct: percent(tp) }), 30)}cqw">${th('toppct.big', { pct: percent(tp) })}</div>
-      <div class="h2 a" style="--d:.7s">${th('toppct.of', { product: TOP_PRODUCT })}</div>
-      <div class="dots mt2 a" style="--d:1s">${Array.from({ length: 1000 }, (_, i) => `<i class="${i < lit ? 'me' : ''}"></i>`).reverse().join('')}</div>
+      <div class="big pop" style="--d:.2s;color:#C8F43A;white-space:nowrap;font-size:${bigSize(t('toppct.big', { pct: percent(tp) }), 40)}cqw">${th('toppct.big', { pct: percent(tp) })}</div>
+      <div class="h2 a mt2" style="--d:.6s">${th('toppct.of', { product: TOP_PRODUCT })}</div>
       <div class="spacer"></div>
-      <div class="foot a" style="--d:1.6s">${th('toppct.foot', { avg: usd(13), p90: usd(30), dot: fmt(1000), p: percent(90) })}</div>
+      <div class="dots a" style="--d:1s" aria-hidden="true">${Array.from({ length: 1000 }, (_, i) => `<i class="${i < lit ? 'me' : ''}"></i>`).reverse().join('')}</div>
+      <div class="spacer"></div>
+      <div class="foot a" style="--d:1.6s">${th('toppct.foot')}</div>
     </div>` });
 }
 
-// 20-21. Personality
+// 18. Personality
 {
   const p = personality;
-  add({ id: 'persona-tease', theme: 'night', dur: 4200, energy: 2, cue: 'riser', html: () => `
-    ${shapes([{k:'flower',x:-20,y:56,w:80,c:'#6C4BFF',t:10,o:.7},{k:'flower',x:46,y:-10,w:70,c:'#FF7AB8',t:12,o:.6}])}
-    <div class="content" style="justify-content:center">
-      <div class="h2 a" style="--d:.1s">${th('persona.teaseLead')}</div>
-      <div class="h1 a mt2" style="--d:1.1s">${th('persona.teaseTitle')}</div>
-    </div>` });
   const c1 = p.colors?.[0] || '#6C4BFF', c2 = p.colors?.[1] || '#FF7AB8';
-  const traitKey = x => x.key || 'build';
   add({ id: 'persona', theme: 'ink', dur: 11000, energy: 4, cue: 'impact', bg: c1, html: () => `
     <div class="aura"><i style="width:90cqw;height:90cqw;left:-20cqw;top:-10cqw;background:${c1}"></i><i style="width:80cqw;height:80cqw;right:-25cqw;top:40cqh;background:${c2};animation-delay:-3s"></i><i style="width:60cqw;height:60cqw;left:10cqw;bottom:-20cqw;background:#161412;opacity:.6;animation-delay:-6s"></i></div>
-    <div class="content" style="color:#fff;text-shadow:0 .4cqw 2cqw rgba(0,0,0,.25)">
-      <div class="kicker a" style="--d:.1s">${th('persona.kicker')}</div>
-      <div class="h1 pop mt1" style="--d:.3s;font-size:${bigSize(personaName, 13)}cqw;overflow-wrap:anywhere">${esc(personaName)}</div>
-      <div class="h3 a mt2" style="--d:.8s">${th(`persona.type.${personaKey}.tagline`)}</div>
-      <div class="code mt3" dir="ltr">${legend.map((l, i) => `<div class="pop" style="--d:${1.2 + i*.15}s" dir="auto"><b>${esc(l.letter)}</b><small>${esc(l.word)}</small>${l.line ? `<em>${esc(l.line)}</em>` : ''}</div>`).join('')}</div>
-      <div class="body a mt3" style="--d:1.9s">${th(`persona.type.${personaKey}.desc`)}</div>
-      <div class="spacer"></div>
-      ${(p.traits || []).length ? `<div class="traits">${p.traits.slice(0, 4).map((x, i) => `<div class="trait a" style="--d:${2.1 + i*.15}s"><span>${th('persona.trait.' + traitKey(x))}</span><span class="tm"><i style="width:${Math.round(Math.max(.04, Math.min(1, x.value || 0)) * 100)}%"></i></span><span>${esc(PF0.format(Math.min(1, x.value || 0)))}</span></div>`).join('')}</div>` : ''}
-      ${p.runnerUp && resolve(`persona.type.${p.runnerUp}.name`) ? `<div class="small a mt2" style="--d:2.8s;opacity:.9">${th('persona.runnerUp', { type: t(`persona.type.${p.runnerUp}.name`) })}</div>` : ''}
+    <div class="scrim"></div>
+    <div class="content" style="color:#fff">
+      <div class="h2 a" style="--d:.1s">${th('persona.title')}</div>
+      <div class="h1 pop mt1" style="--d:.3s;font-size:${bigSize(personaName, 18)}cqw;overflow-wrap:anywhere">${esc(personaName)}</div>
+      <div class="h3 a mt3" style="--d:.9s">${th(`persona.type.${personaKey}.desc`)}</div>
+      ${(p.traits || []).length ? meters(p.traits.slice(0, 4).map(x => ({ label: t('persona.trait.' + (x.key || 'build')), value: '', part: Math.min(1, x.value || 0), color: '#fff' })), 'rgba(255,255,255,.28)', 1.4, 'tight') : ''}
     </div>` });
 }
 
-// 22. Summary share card
+// 19. Summary share card
 const coverageStart = !ALL && D.coverage?.partial && (D.coverage.codeFirstDay || D.coverage.firstDay);
 const partialAgents = (D.coverage?.agents || []).filter(a => a && a.partial).map(a => a.product || a.id);
 add({ id: 'summary', theme: 'ink', dur: 0, energy: 1, html: () => `
   <div class="content">
-    <div class="kicker a" style="--d:.1s;text-align:center">${th('summary.kicker')}</div>
-    <img class="cardimg mt1 pop" style="--d:.2s" id="cardImg" alt="${th('summary.cardAlt')}">
+    <img class="cardimg pop" style="--d:.1s" id="cardImg" alt="${th('summary.cardAlt')}">
     <div class="swatches" id="swatches"></div>
     ${CTA ? `<a id="ctaBtn" class="cta" ${CTA.link}>${esc(CTA.label)}</a>` : ''}
     <div class="actions"><button id="saveBtn"${CTA ? ' class="ghost"' : ''}>${th('ui.save')}</button><button class="ghost" id="shareBtn">${th('ui.share')}</button><button class="ghost" id="replayBtn">${th('ui.replay')}</button></div>
-    ${coverageStart || partialAgents.length ? `<div class="foot" style="text-align:center;margin-top:2.4cqw">${coverageStart ? th('summary.historyFrom', { date: dateLong(coverageStart) }) : ''}${partialAgents.length ? (coverageStart ? ' ' : '') + th('summary.partialAgents', { agents: listFmt(partialAgents) }) : ''}</div>` : ''}
-    ${credit(CTA?.link)}
-    <div class="unofficial">${th('summary.unofficial')}</div>
+    ${coverageStart || partialAgents.length ? `<div class="foot" style="text-align:center">${coverageStart ? th('summary.historyFrom', { product: PRODUCT, date: dateLong(coverageStart) }) : ''}${partialAgents.length ? (coverageStart ? ' ' : '') + th('summary.partialAgents', { agents: listFmt(partialAgents) }) : ''}</div>` : ''}
   </div>`,
   enter(el) { Card.mount(el); } });
 
@@ -1028,7 +872,6 @@ const Card = (() => {
     { key: 'pink', bg: '#FF7AB8', fg: '#161412', panel: '#161412', pfg: '#FF7AB8', ac: '#161412' },
   ];
   let theme = 0, blob = null, seq = 0;
-  const UP = s => s.toLocaleUpperCase(LANG);
   // The slides talk to the viewer ("your agents"); the card is posted by them. With several agents it uses the
   // card.*All strings; a translation made before these keys existed keeps its own older wording.
   const own = key => isLeaf(lookup(LOC.dict, key));
@@ -1036,11 +879,10 @@ const Card = (() => {
   const withBrand = () => ALL && own('card.withAll') ? t('card.withAll') : G.withBrand;
   async function draw() {
     const th = THEMES[theme]; const c = document.createElement('canvas'); c.width = 1080; c.height = 1920; const x = c.getContext('2d');
-    const sample = [ct('header'), personaName, firstName || ''].join(' ');
-    try { await Promise.all([document.fonts.load('800 100px "Roboto Condensed"', sample), document.fonts.load('700 30px "JetBrains Mono"', sample)]); } catch {}
+    const sample = [withBrand(), personaName, firstName || ''].join(' ');
+    try { await Promise.all([document.fonts.load('800 100px "Roboto Condensed"', sample), document.fonts.load('600 42px "Roboto Condensed"', sample)]); } catch {}
     try { await document.fonts.ready; } catch {}
     const F = (w, s, fam = '"Roboto Condensed"') => `${w} ${s}px ${fam}, ${FB}, Arial, sans-serif`;
-    const M = (w, s) => F(w, s, '"JetBrains Mono"');
     // right-to-left: mirror x and draw from the right edge
     x.direction = RTL ? 'rtl' : 'ltr'; x.textAlign = 'start';
     const X = v => RTL ? 1080 - v : v;
@@ -1050,21 +892,21 @@ const Card = (() => {
     const ell = (txt, w) => { if (x.measureText(txt).width <= w) return txt; while (txt.length > 1 && x.measureText(txt + '…').width > w) txt = [...txt].slice(0, -1).join(''); return txt + '…'; };
     x.fillStyle = th.bg; x.fillRect(0, 0, 1080, 1920);
     // decorative cut-paper shapes
-    x.fillStyle = th.panel; x.globalAlpha = .9; x.beginPath(); x.arc(X(980), 170, 230, 0, Math.PI * 2); x.fill(); x.globalAlpha = 1;
-    x.fillStyle = th.ac; x.beginPath(); for (let i = 0; i <= 72; i++) { const a = i / 72 * Math.PI * 2, r = 70 + 16 * Math.sin(a * 6); x.lineTo(X(980) + r * Math.cos(a), 170 + r * Math.sin(a)); } x.fill();
-    // header
-    x.fillStyle = th.fg; x.font = M(700, 30); text(ell(UP(ct('header')), 640), 80, 120);
-    const l1 = firstName ? t('card.nameYear') : t('card.myYear');
-    x.font = F(800, fit(l1, 640, 96, 56)); text(ell(l1, 640), 80, 230);
-    const l2 = withBrand(); x.font = F(800, fit(l2, 680, 96, 50)); text(ell(l2, 680), 80, 322);
+    x.fillStyle = th.panel; x.beginPath(); x.arc(X(960), 170, 230, 0, Math.PI * 2); x.fill();
+    x.fillStyle = th.ac; x.beginPath(); for (let i = 0; i <= 72; i++) { const a = i / 72 * Math.PI * 2, r = 84 + 19 * Math.sin(a * 6); x.lineTo(X(960) + r * Math.cos(a), 170 + r * Math.sin(a)); } x.fill();
+    const label = (s, l, y, w) => { let ls = 42; x.font = F(600, ls); while (ls > 26 && x.measureText(s).width > w) x.font = F(600, --ls); text(ell(s, w), l, y); };
+    // who and when
+    x.fillStyle = th.fg;
+    const l1 = firstName ? t('card.nameYear') : t('card.myYear'), l2 = withBrand();
+    x.font = F(800, fit(l1, 620, 124, 60)); text(ell(l1, 620), 80, 210);
+    x.font = F(800, fit(l2, 640, 104, 50)); text(ell(l2, 640), 80, 322);
     // personality panel
-    x.fillStyle = th.panel; box(70, 380, 940, 330, 44); x.fill();
-    x.fillStyle = th.pfg; x.font = M(700, 26); text(ell(UP(ct('type', { withBrand: withBrand() })), 840), 120, 450);
-    const ps = fit(personaName, 840, 120, 52); x.font = F(800, ps); text(ell(personaName, 840), 120, 450 + ps + 10);
-    { const lg = legend.map(l => `${l.letter} ${l.word}`).join('  ·  '); let fs = 34; x.font = M(700, fs); while (fs > 18 && x.measureText(lg).width > 840) { fs -= 1; x.font = M(700, fs); } text(ell(lg, 840), 120, 668); }
+    x.fillStyle = th.panel; box(70, 410, 940, 330, 48); x.fill();
+    x.fillStyle = th.pfg; label(ct('type', { withBrand: withBrand() }), 120, 500, 840);
+    x.font = F(800, fit(personaName, 840, 168, 60)); text(ell(personaName, 840), 120, 672);
     // two columns
-    const colY = 790; const col = (title, items, cx) => { x.fillStyle = th.fg; x.font = M(700, 26); text(ell(UP(title), 420), cx, colY);
-      items.slice(0, 3).forEach((it, i) => { x.font = F(800, 46); text(fmt(i + 1), cx, colY + 80 + i * 74); x.font = F(700, 44); text(ell(it, 380), cx + 52, colY + 80 + i * 74); }); };
+    const col = (title, items, cx) => { x.fillStyle = th.fg; label(title, cx, 840, 430);
+      items.slice(0, 3).forEach((it, i) => { x.font = F(800, fit(it, 430, 58, 40)); text(ell(it, 430), cx, 922 + i * 76); }); };
     const genres = (D.useCases || []).filter(u => useKey(u) !== 'other').map(u => genreName(useKey(u)));
     const crew = [...LINEUP].sort((a, b) => (b.hours || 0) - (a.hours || 0));
     if (crew.length > 1) col(t('card.topAgents'), crew.map(a => a.product), 80);
@@ -1080,15 +922,11 @@ const Card = (() => {
       D.value?.topPct != null ? [t('card.topValue', { pct: percent(D.value.topPct) }), t('card.topOf', { product: TOP_PRODUCT })]
         : T.tokens ? [short(T.tokens), (T.tokens || 0) >= 10000 ? t('card.tokensCompact') : t('unit.token', { n: T.tokens })]
         : [fmt(T.chats || T.sessions), CH ? t('unit.chat', { n: T.chats || 0 }) : t('unit.session', { n: T.sessions || 0 })]];
-    stats.forEach(([v, l], i) => { const sx = 80 + (i % 2) * 480, sy = 1140 + Math.floor(i / 2) * 230;
-      x.fillStyle = th.fg; x.globalAlpha = .12; box(sx - 10, sy - 10, 450, 200, 30); x.fill(); x.globalAlpha = 1;
-      const vs = fit(v, 400, 92, 44); x.font = F(800, vs); text(v, sx + 24, sy + 100, 400);
-      let ls = 26; x.font = M(700, ls); while (ls > 16 && x.measureText(UP(l)).width > 402) x.font = M(700, --ls); text(ell(UP(l), 402), sx + 24, sy + 160); });
-    // top genre line
-    const g = genres[0] || (D.useCases?.[0] ? genreName(useKey(D.useCases[0])) : null);
-    if (g) { x.fillStyle = th.fg; x.font = M(700, 26); text(UP(t('card.topGenre')), 80, 1655); x.font = F(800, 52); text(ell(g, 920), 80, 1718); }
+    stats.forEach(([v, l], i) => { const sx = 70 + (i % 2) * 480, sy = 1160 + Math.floor(i / 2) * 300;
+      x.fillStyle = th.fg; x.globalAlpha = .14; box(sx, sy, 460, 280, 40); x.fill(); x.globalAlpha = 1;
+      x.font = F(800, fit(v, 390, 140, 60)); text(v, sx + 34, sy + 146, 390); label(l, sx + 34, sy + 226, 392); });
     // footer: credit line (if any)
-    if (D.credit) { x.globalAlpha = .25; x.fillRect(80, 1770, 920, 3); x.globalAlpha = 1; x.direction = 'ltr'; x.textAlign = 'center'; x.font = M(700, 28); x.fillText(ell(D.credit, 920), 540, 1846); }
+    if (D.credit) { x.fillStyle = th.fg; x.direction = 'ltr'; x.textAlign = 'center'; x.font = F(600, 34); x.fillText(ell(D.credit, 920), 540, 1838); }
     return c;
   }
   function roundRect(x, X, Y, w, h, r) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); }

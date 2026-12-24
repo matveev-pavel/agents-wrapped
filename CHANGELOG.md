@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.2
+
+- One fact per slide. The small captions above titles, side remarks under numbers, the running title and the four teaser slides are gone; the story is shorter (30 slides instead of 34 on the sample data).
+- Every text is rewritten: plain statements instead of jokes and praise, no gendered forms in Russian. Personality types are described by what was counted.
+- Larger type and simpler charts: name and value in one line with the bar under them, number tiles that fill the slide, no text smaller than 12 px on a phone.
+- The share card has fewer captions, larger numbers and no four-letter code.
+- Lines no longer break before a dash or after a number; decorations are mirrored in right-to-left languages.
+- Visible keyboard focus, larger buttons, and less motion when the system asks for it.
+- A translation made for an older version: strings that no longer fit are shown in English, and the build says so. Run `--check-locale <code>` and translate what it lists.
+
 ## 1.0.1
 
 - The share card no longer addresses the person who posts it: "2026 with AI agents", "My type", "Hours with agents". A translation made before this release keeps its own wording until the new `card.*All` keys are added.
