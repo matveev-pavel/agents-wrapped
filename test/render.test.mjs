@@ -335,6 +335,15 @@ test('the busiest month counts the hours agents worked side by side once', () =>
   assert.match(slides, /height:66\.7%"><i style="flex:60;[^>]*><\/i><i style="flex:60;/);
 });
 
+test('the hours of the months add up to the total, days without prompts and replies included', () => {
+  const A = newAgg(), minuteMap = new Uint8Array(367 * 1440);
+  const work = (month, day, minutes) => { const at = (new Date(2026, month, day) - new Date(2026, 0, 1)) / 60000; for (let i = 0; i < minutes; i++) minuteMap[at + 600 + i] = 1; };
+  work(0, 10, 140); work(1, 10, 63);
+  A.days['2026-02-10'] = { prompts: 2, msgs: 2, minutes: 63, tokens: 5, sessions: 1 };
+  const d = buildData({ A, minuteMap, extra: {} }, { year: 2026, name: 'Sam' });
+  assert.deepEqual([d.monthly['2026-01'], d.monthly['2026-02'].hours, d.monthly['2026-02'].days], [{ days: 0, prompts: 0, tokens: 0, hours: 2.3 }, 1.1, 1]);
+});
+
 test('the direction follows the script of the language', () => {
   for (const [lang, dir] of [['ps', 'rtl'], ['ckb', 'rtl'], ['he', 'rtl'], ['az-Arab', 'rtl'], ['ku-Yezi', 'rtl'], ['az', 'ltr'], ['de', 'ltr']]) {
     const { html } = renderHtml(SAMPLE, { locale: { lang, dict: EN, base: EN } });

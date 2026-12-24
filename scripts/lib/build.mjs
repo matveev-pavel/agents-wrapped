@@ -211,7 +211,10 @@ export function buildData({ A: A0, minuteMap: wall, extra }, opts) {
     langs, useCases: useCases.slice(0, 8),
     clock: { hours: A.hours, peakHour, labelKey: clockKey }, weekdays: A.weekdays,
     heat,
-    monthly: (() => { const m = {}; for (const k of activeDayKeys) { const mm = k.slice(0, 7); const r = (m[mm] ||= { days: 0, prompts: 0, tokens: 0, hours: 0 }); r.days++; r.prompts += A.days[k].prompts || 0; r.tokens += A.days[k].tokens || 0; r.hours += (wallByDay[k] || 0) / 60; } for (const r of Object.values(m)) r.hours = Math.round(r.hours * 10) / 10; return m; })(),
+    monthly: (() => { const m = {}, month = k => (m[k.slice(0, 7)] ||= { days: 0, prompts: 0, tokens: 0, hours: 0 }); for (const k of activeDayKeys) { const r = month(k); r.days++; r.prompts += A.days[k].prompts || 0; r.tokens += A.days[k].tokens || 0; }
+      // hours of every day with activity, also of days with tool calls only: the months add up to activeHours
+      for (const [k, minutes] of Object.entries(wallByDay)) month(k).hours += minutes / 60;
+      for (const r of Object.values(m)) r.hours = Math.round(r.hours * 10) / 10; return m; })(),
     biggestDay: biggest ? { date: biggest, prompts: A.days[biggest].prompts, hours: Math.round((wallByDay[biggest] || 0) / 6) / 10, claudeHours: Math.round(A.days[biggest].minutes / 6) / 10, sessions: A.days[biggest].sessions } : null,
     longestSession: longestSession ? { project: priv ? null : longestSession.project || null, minutes: longestSession.activeMin, date: dayKey(new Date(longestSession.start)), prompts: longestSession.prompts } : null,
     receipts: {

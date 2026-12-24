@@ -313,51 +313,51 @@
     "type": {
       "architect": {
         "name": "The Architect",
-        "desc": "Lots of edits and new code."
+        "desc": "By the share of edits and session length"
       },
       "owl": {
         "name": "The Night Owl",
-        "desc": "Lots of prompts between 9 PM and 4 AM."
+        "desc": "By the share of prompts from 9 PM to 4 AM"
       },
       "lark": {
         "name": "The Early Bird",
-        "desc": "Lots of prompts before 10 AM."
+        "desc": "By the share of prompts from 5 to 10 AM"
       },
       "delegator": {
         "name": "The Delegator",
-        "desc": "Subagents do part of the work."
+        "desc": "By the number of subagents per session"
       },
       "shipper": {
         "name": "The Shipper",
-        "desc": "Several commits on a working day."
+        "desc": "By the number of commits per active day"
       },
       "toolsmith": {
         "name": "The Toolsmith",
-        "desc": "Skills, commands and connectors in heavy use."
+        "desc": "By the share of skills, commands and connectors"
       },
       "marathoner": {
         "name": "The Marathoner",
-        "desc": "Long sessions on one problem."
+        "desc": "By session length"
       },
       "speedrunner": {
         "name": "The Speedrunner",
-        "desc": "Short sessions, several a day."
+        "desc": "By session length and sessions per day"
       },
       "wordsmith": {
         "name": "The Wordsmith",
-        "desc": "Lots of sessions about writing."
+        "desc": "By the share of writing work"
       },
       "detective": {
         "name": "The Detective",
-        "desc": "Lots of sessions hunting and fixing bugs."
+        "desc": "By the share of bug fixing"
       },
       "explorer": {
         "name": "The Explorer",
-        "desc": "Many different projects in one year."
+        "desc": "By the number of projects and the share of reading"
       },
       "diplomat": {
         "name": "The Diplomat",
-        "desc": "You say please and thank you a lot."
+        "desc": "By how often you say “please” and “thanks”"
       }
     },
     "trait": {
