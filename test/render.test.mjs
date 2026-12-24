@@ -314,16 +314,25 @@ test('the card of a 1.0.0 translation has no "your"', async () => {
 
 test('the model slide names what its shares count: replies, tokens, or nothing when an old JSON does not say', () => {
   const line = change => { const d = clone(SAMPLE); change(d); return runPage(renderHtml(d, { locale: 'en' }).html).slides; };
-  assert.match(line(() => {}), /41% of all replies/);
-  assert.match(line(d => { d.modelsBy = 'tokens'; }), /41% of all tokens/);
-  assert.match(line(d => { delete d.modelsBy; d.models.forEach(m => { m.msgs = 0; m.tokens = 5; }); }), /41% of all tokens/);
-  assert.match(line(d => { delete d.modelsBy; d.models[0].msgs = 9; }), /41% of all replies/);
+  assert.match(line(() => {}), />41% of replies</);
+  assert.match(line(d => { d.modelsBy = 'tokens'; }), />41% of tokens</);
+  assert.match(line(d => { delete d.modelsBy; d.models.forEach(m => { m.msgs = 0; m.tokens = 5; }); }), />41% of tokens</);
+  assert.match(line(d => { delete d.modelsBy; d.models[0].msgs = 9; }), />41% of replies</);
   assert.match(line(d => { delete d.modelsBy; }), />41%<\/div>/);
   const A = newAgg(); A.models = { 'gpt-6.2-sol': { input: 75, output: 0, cacheRead: 0, cacheWrite: 0, msgs: 0, usd: 0 } };
   const minuteMap = new Uint8Array(367 * 1440);
   assert.equal(buildData({ A, minuteMap, extra: {} }, { year: 2026, name: 'Sam' }).modelsBy, 'tokens');
   A.models['gpt-6.2-sol'].msgs = 3;
   assert.equal(buildData({ A, minuteMap, extra: {} }, { year: 2026, name: 'Sam' }).modelsBy, 'replies');
+});
+
+test('the busiest month counts the hours agents worked side by side once', () => {
+  const d = clone(SAMPLE), months = (...hours) => Array.from({ length: 12 }, (_, m) => hours[m] || 0);
+  d.lineup = [{ ...d.lineup[0], monthly: months(60, 90) }, { ...d.lineup[1], monthly: months(60) }];
+  d.monthly = { '2026-01': { hours: 60 }, '2026-02': { hours: 90 } };
+  const { slides } = runPage(renderHtml(d, { locale: 'en' }).html);
+  assert.match(slides, /Busiest month: <span[^>]*>February<\/span>, 90 hours/);
+  assert.match(slides, /height:66\.7%"><i style="flex:60;[^>]*><\/i><i style="flex:60;/);
 });
 
 test('the direction follows the script of the language', () => {
@@ -350,7 +359,7 @@ test('commands on a right-to-left card keep the slash in front', async () => {
 
 test('dates are Gregorian in every language, like the counts behind them', () => {
   const { slides } = runPage(renderHtml(SAMPLE, { locale: { lang: 'fa', dict: EN, base: EN } }).html);
-  assert.match(slides, /Busiest month: <span[^>]*>اکتبر</);
+  assert.match(slides, /Busiest month: <span[^>]*>مارس</);
 });
 
 test('text on slides and on the card has a contrast of at least 4.5:1', () => {
@@ -362,6 +371,8 @@ test('text on slides and on the card has a contrast of at least 4.5:1', () => {
   const slides = [...tpl.matchAll(/^  (\w+): +\{bg:'(#\w{6})', fg:'(#\w{6})'/gm)];
   assert.equal(slides.length, 10);
   for (const [, name, bg, fg] of slides) assert.ok(ratio(rgb(bg), rgb(fg)) >= 4.5, `slide ${name}: ${ratio(rgb(bg), rgb(fg)).toFixed(2)}`);
+  // large text in an accent color: WCAG asks for 3:1 from 24 px
+  for (const [bg, fg] of [['violet', '#C8F43A'], ['ink', '#FFC53D'], ['night', '#FF7AB8']]) assert.ok(ratio(rgb(slides.find(s => s[1] === bg)[2]), rgb(fg)) >= 3, `${bg} accent`);
   // a wrong quiz answer stays readable: a darker button, not a faded one
   const [, shade] = tpl.match(/\.opt\.wrong\{background:rgba\(22,20,18,([.\d]+)\)/), violet = slides.find(s => s[1] === 'violet');
   assert.ok(ratio(mix(rgb('#161412'), rgb(violet[2]), +shade), rgb(violet[3])) >= 4.5);
@@ -435,6 +446,9 @@ test('the example data is consistent', () => {
     assert.equal(sum(d.lineup.map(a => a.prompts)), d.totals.prompts, `${name}: agents' prompts`);
     assert.equal(sum(d.where.map(w => w.prompts)), d.totals.prompts, `${name}: where prompts`);
     assert.equal(sum(d.lineup.map(a => a.hours)), sum(d.where.map(w => w.hours)), `${name}: hours`);
+    const clock = Array.from({ length: 12 }, (_, m) => d.monthly[`${d.year}-${String(m + 1).padStart(2, '0')}`].hours);
+    assert.equal(sum(clock), d.totals.activeHours, `${name}: clock hours by month`);
+    clock.forEach((h, m) => assert.ok(h <= sum(d.lineup.map(a => a.monthly[m])), `${name}: clock hours of month ${m + 1}`));
     assert.equal(sum(d.lineup.map(a => a.usd)), d.value.usd, `${name}: value`);
     assert.equal(sum(d.lineup.map(a => a.tokens)), d.totals.tokens, `${name}: tokens`);
     for (const a of d.lineup) {

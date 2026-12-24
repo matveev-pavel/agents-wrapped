@@ -195,8 +195,8 @@
   },
   "model": {
     "title": "Model of the year",
-    "share": "{share} of all replies",
-    "shareTokens": "{share} of all tokens"
+    "share": "{share} of replies",
+    "shareTokens": "{share} of tokens"
   },
   "projects": {
     "title": "Top projects",
@@ -313,7 +313,7 @@
     "type": {
       "architect": {
         "name": "The Architect",
-        "desc": "More edits and new code than reading."
+        "desc": "Lots of edits and new code."
       },
       "owl": {
         "name": "The Night Owl",

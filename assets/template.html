@@ -114,7 +114,7 @@ body{display:grid;place-items:center;transition:background .8s ease}
 .swatches button{all:unset;cursor:pointer;width:8cqw;height:8cqw;border-radius:50%;border:.7cqw solid rgba(255,255,255,.5);position:relative;z-index:35}
 .swatches button.on{border-color:#fff;transform:scale(1.15)}
 .actions{display:flex;gap:2.4cqw;position:relative;z-index:35}
-.actions button{all:unset;cursor:pointer;flex:1;box-sizing:border-box;min-height:44px;display:grid;place-items:center;text-align:center;padding:3.8cqw 2cqw;border-radius:99cqw;font-weight:800;font-size:3.7cqw;white-space:nowrap;background:#fff;color:var(--ink)}
+.actions button{all:unset;cursor:pointer;flex:1;box-sizing:border-box;min-height:44px;display:grid;place-items:center;text-align:center;padding:3.8cqw 2cqw;border-radius:99cqw;font-weight:800;font-size:3.7cqw;line-height:1.1;min-width:0;overflow-wrap:anywhere;background:#fff;color:var(--ink)}
 .actions button:focus-visible,.start:focus-visible,.opt:focus-visible,.swatches button:focus-visible,.chrome button:focus-visible{outline:max(2px,.7cqw) solid var(--focus,currentColor);outline-offset:max(2px,.7cqw)}
 .actions button.ghost{background:transparent;color:#fff;border:.5cqw solid rgba(255,255,255,.6)}
 .start{all:unset;box-sizing:border-box;min-height:44px;cursor:pointer;display:inline-flex;align-items:center;gap:3cqw;padding:4.4cqw 8cqw;border-radius:99cqw;background:var(--ink);color:var(--cream);font-weight:800;font-size:5.4cqw;position:relative;z-index:35}
@@ -210,6 +210,7 @@ function makeDemo() {
     totals: { sessions: 1184, prompts: 9140, replies: 64020, activeHours: 688, minutes: 41280, claudeHours: 767, activeDays: 214, longestStreak: 41, streakEnd: '2026-04-19', tokens: 21.5e9, output: 64e6, unpricedTokens: 310e6, claudeWords: 2650000, promptWords: 210000, linesWritten: 420000, filesTouched: 5120, subagents: 1954, commits: 360, pushes: 201, webSearches: 2100, toolCalls: 107954, projects: 20, medianSessionMin: 36, codeSessions: 1184, chats: 0 },
     value: { usd: 21160, perActiveDay: 98.88, topPct: 2, benchmark: 'anthropic-claude-code' },
     unpriced: { tokens: 310e6, models: ['Gemini 3 Flash Preview'] },
+    monthly: Object.fromEntries([28, 45, 72, 62, 60, 56, 60, 56, 69, 71, 66, 43].map((hours, m) => [`${Y}-${String(m + 1).padStart(2, '0')}`, { hours }])),
     modelsBy: 'replies',
     models: [{ name: 'Opus 5.5', share: 0.41 }, { name: 'GPT-6.2 Sol', share: 0.26 }, { name: 'Sonnet 5.5', share: 0.12 }, { name: 'Gemini 3 Pro', share: 0.08 }, { name: 'Composer 2', share: 0.06 }],
     projects: [{ name: 'saas-dashboard', hours: 212, sessions: 140, prompts: 2100 }, { name: 'portfolio-site', hours: 96, sessions: 61, prompts: 820 }, { name: 'n8n-agents', hours: 71, sessions: 88, prompts: 760 }, { name: 'newsletter', hours: 40, sessions: 30, prompts: 410 }, { name: 'scraper', hours: 22, sessions: 19, prompts: 160 }],
@@ -577,7 +578,9 @@ function addCrewSlides() {
 
   // the year by month: stacked columns of hours per agent
   const months = Array.from({ length: 12 }, (_, m) => crew.map(a => ({ a, h: (a.monthly || [])[m] || 0 })));
-  const monthSum = months.map(ms => ms.reduce((s, x) => s + x.h, 0));
+  // a column is the clock hours of the month, split in proportion to the agents: the hours they worked side by side
+  // count once, as in the total
+  const monthSum = months.map((ms, m) => D.monthly?.[`${YEAR}-${String(m + 1).padStart(2, '0')}`]?.hours ?? (D.monthly ? 0 : ms.reduce((s, x) => s + x.h, 0)));
   const maxM = Math.max(1, ...monthSum);
   const peakM = monthSum.indexOf(Math.max(...monthSum));
   add({ id: 'timeline', theme: 'night', dur: 10000, energy: 3, html: () => `
