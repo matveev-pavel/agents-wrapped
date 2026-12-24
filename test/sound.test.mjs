@@ -128,6 +128,12 @@ test('sound turned on after an answer: the build is heard to its end and the sli
   }
 });
 
+test('coming back to the tab many times does not take a slide off the bar', async () => {
+  const s = await begun(); s.go('crew');
+  for (let i = 0; i < 10; i++) { s.run(.4); s.page.document.hidden = true; s.page.on.visibilitychange(); s.page.document.hidden = false; s.page.on.visibilitychange(); s.audio.ctx.currentTime += .014; }
+  while (s.id() === 'crew') s.run(.01); assert.ok(near(((s.place() - SONG.lead) / BAR + .5) % 1, .5, .015), `${(s.place() - SONG.lead) / BAR}`);
+});
+
 test('muting and unmuting leave the length of a slide alone', async () => {
   const plain = await begun(); while (plain.id() === 'first') plain.run(.01); const end = plain.now();
   for (const [off, on] of [[1, 2], [end - .3, end - .2], [end - .2, end + 9], [end - .1, end - .05]]) {
@@ -173,7 +179,8 @@ test('changes made on pause: only the last one counts when the story goes on', a
 
 test('?mute=1: no sound until it is turned on, then the song joins the slide that is shown', async () => {
   const s = await begun({}, '?mute=1'); s.go('quiz'); s.run(2); assert.equal(s.audio.sources.length, 0);
-  s.key('m'); await tick(); s.run(2); const x = s.place(); assert.ok(x >= SONG.quiz.from);
+  s.key('m'); await tick(); const from = s.now(); s.run(2); for (let t = from + .06; t < s.now(); t += .01) assert.ok(s.place(t) >= SONG.quiz.from - .02, 'the quiet loop from the first note');
+  const b = await begun({}, '?mute=1'); b.go('hours'); b.run(1); b.key('m'); await tick(); b.run(2); assert.ok(near(b.place(), CHORUS - 2 * BEAT + 1.95, .02), 'a big number: the chorus');
 });
 
 test('turning the sound on during a pause keeps the pause', async () => {

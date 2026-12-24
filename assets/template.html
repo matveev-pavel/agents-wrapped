@@ -433,14 +433,14 @@ const Music = (() => {
     const t = ctx.currentTime + .06, at = t + toNext(now, t, BEAT);
     next = part(at, from, loop); now.gain.gain.setValueAtTime(1, at - FADE); now.gain.gain.linearRampToValueAtTime(0, at);
   }
+  // What a slide asks of the song: the place to go to and the loop there, or nothing when the song is right where it is.
+  // x: the place now, waits: it is in the loop of the quiz (both missing when the song has not begun)
   const ACTS = {
-    intro() { if (place(now, ctx.currentTime) > bar(4)) go(bar(0), story()); },
-    on() { if (now.loop[0] === song.quiz.from) go(bar(song.bars.groove), story()); },
-    quiz() { if (now.loop[0] !== song.quiz.from) go(song.quiz.from, waiting()); },
-    answer() { go(bar(song.bars.chorus - 2), story()); }, // the build: the next slide comes a bar later, and the chorus a bar after it
-    drop() { // unless the chorus is about to come anyway
-      const chorus = bar(song.bars.chorus), wait = chorus - place(now, ctx.currentTime);
-      if (now.loop[0] === song.quiz.from || wait < .4 || wait > 2.4) go(chorus - 2 * BEAT, story()); },
+    intro: x => x > bar(4) && [bar(0), story()],
+    on: (x, waits) => waits && [bar(song.bars.groove), story()],
+    quiz: (x, waits) => !waits && [song.quiz.from, waiting()],
+    answer: () => [bar(song.bars.chorus - 2), story()], // the build: the next slide comes a bar later, and the chorus a bar after it
+    drop(x, waits) { const wait = bar(song.bars.chorus) - x; return (waits || !(wait > .4 && wait < 2.4)) && [bar(song.bars.chorus) - 2 * BEAT, story()]; }, // the chorus may be about to come anyway
   };
   return {
     get on() { return started && !muted; }, get muted() { return muted; },
@@ -452,7 +452,7 @@ const Music = (() => {
       }
       if (halted) ctx.suspend(); else ctx.resume(); // turning the sound on does not end a pause
       this.applyVol(); await ready;
-      if (!now && buffer) { now = part(ctx.currentTime + .05, bar(0), story()); this.act(act); return true; }
+      if (!now && buffer) { now = part(ctx.currentTime + .05, ...(ACTS[act]() || [bar(0), story()])); return true; }
     },
     applyVol() {
       if (!ctx) return; const t = ctx.currentTime, g = master.gain, to = muted ? 0 : VOL; g.cancelScheduledValues(t);
@@ -463,9 +463,9 @@ const Music = (() => {
     async toggle(play) { muted = !muted; if (muted) this.applyVol(); else if (play) return this.start(); },
     suspend() { halted = true; if (!ctx) return; ctx.suspend(); if (muted) this.applyVol(); }, resume() { halted = false; if (ctx) ctx.resume(); },
     // what the story does now: a key of ACTS
-    act(name) { act = name; if (now) { settle(); unplan(); ACTS[name](); } },
-    // the length of a slide in ms, moved by up to half a bar so that it ends on a bar
-    fit(ms) { if (!now || !ms) return ms; const d = toNext(last(), ctx.currentTime + ms / 1000, BAR); let x = ms + 1000 * (d > BAR / 2 ? d - BAR : d); while (x < 500) x += 1000 * BAR; return x; },
+    act(name) { act = name; if (!now) return; settle(); unplan(); const to = ACTS[name](place(now, ctx.currentTime), now.loop[0] === song.quiz.from); if (to) go(...to); },
+    // the length of a slide in ms, moved by up to half a bar so that it ends on a bar, but not sooner than in `least` ms
+    fit(ms, least = 500) { if (!now || !ms) return ms; const d = toNext(last(), ctx.currentTime + ms / 1000, BAR); let x = ms + 1000 * (d > BAR / 2 ? d - BAR : d); while (x < least) x += 1000 * BAR; return x; },
   };
 })();
 
@@ -1023,7 +1023,9 @@ const Player = (() => {
   }
   function loop(now) {
     raf = requestAnimationFrame(loop);
-    const s = S[idx], dt = last ? Math.min(now - last, 250) : 0; last = now;
+    const s = S[idx], dt = last ? Math.min(now - last, 250) : 0;
+    if (!last) { len = len && elapsed + Music.fit(len - elapsed, 1); wait = wait && Music.fit(wait, 1); } // back from a hidden tab, the song was a frame faster
+    last = now;
     if (paused || held || !started) return;
     if (s.quiz) { if (wait > 0 && (wait -= dt) <= 0) next(); return; }
     if (!s.dur) return;
