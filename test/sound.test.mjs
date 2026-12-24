@@ -64,13 +64,13 @@ test('an accent starts on an eighth note; while it sounds only the chord goes on
     assert.ok(near(Math.round((from - .08) / STEP / 2), (from - .08) / STEP / 2), 'on the grid');
     p.at(from + 4);
     const band = p.sources.filter(s => !own.includes(s) && !isChord(s));
-    for (let x = from + .031; x < end; x += .01) assert.ok(!band.some(s => heard(s, x)), `${name} at ${t}: the band is heard ${(x - from).toFixed(2)} s into the accent`);
-    assert.ok(band.filter(s => s.from < from).every(s => way(s, from + .031) === 0), 'its reverb tail is gone too');
+    for (let x = from; x < end; x += .01) assert.ok(!band.some(s => heard(s, x)), `${name} at ${t}: the band is heard ${(x - from).toFixed(2)} s into the accent`);
+    assert.ok(band.filter(s => s.from < from).every(s => way(s, from) < 1e-6), 'its reverb tail is gone too');
     const back = Math.min(...band.filter(s => s.from >= end).map(s => s.from));
     assert.ok(back < end + .3, 'the band is back');
     assert.ok(own.every(s => way(s, back) < 1e-6), 'after the accent and its reverb are gone');
     assert.ok(own.some(s => way(s, end - .1) > .3), 'which are not cut short');
-    assert.ok(band.some(s => heard(s, from - .05)), 'and it played until the accent');
+    assert.ok(band.some(s => heard(s, from - .04)), 'and it played until the accent');
   }
 });
 
@@ -89,6 +89,15 @@ test('never two accents at once: quick swipes, a late timer, a page that was bus
     const p = on(4), accents = moves.map(([how, t]) => { p[how](t); return p.accent('impact'); });
     for (let t = .7; t < 9; t += .005) assert.ok(accents.filter(a => a.some(s => heard(s, t))).length <= 1, `two accents at ${t.toFixed(3)}`);
     p.at(9); assert.ok(accents.at(-1).some(s => s.until - s.from > .5), 'the last one plays in full');
+  }
+});
+
+test('the band waits until an accent that was cut off has faded, also after a late timer', () => {
+  for (const [start, lag] of [[1, 1.41], [1, 1.3], [1, 1.54], [2, 2.6]]) {
+    const p = on(4); p.at(start); const own = p.accent('impact'); p.lag(lag); p.Music.cut(); p.stall(lag); p.at(lag + 2);
+    const band = p.sources.filter(s => !own.includes(s) && !isChord(s) && s.from > start + .2);
+    for (let t = lag; t < lag + .3; t += .002) assert.ok(!(own.some(s => heard(s, t)) && band.some(s => heard(s, t))), `both at ${t.toFixed(3)}`);
+    assert.ok(band.some(s => heard(s, lag + .5)), 'the band is back');
   }
 });
 

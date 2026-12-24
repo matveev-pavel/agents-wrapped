@@ -394,9 +394,9 @@ function shapes(list) {
 
 /* ============================== music (all generated live, no samples) ==============================
    Sounds take turns. Chords follow each other without a jump. An accent starts on the beat; the band (melody, bass and
-   drums) fades out as it starts and comes back when it is over. The next slide or accent cuts the previous one off. */
+   drums) is gone by then and comes back when it is over. The next slide or accent cuts the previous one off. */
 const Music = (() => {
-  let ctx, master, echo, verbIn, noise, timer, step = 0, nextT = 0, padBar = -1, energy = 0, level = 0, band = null, accent = null;
+  let ctx, master, echo, verbIn, noise, timer, step = 0, nextT = 0, padBar = -1, energy = 0, level = 0, band = null, accent = null, quiet = 0;
   let muted = MUTED_START, started = false, halted = false;
   const BPM = 112, SPB = 60 / BPM / 4, VOL = 0.5;
   const f = n => 440 * Math.pow(2, (n - 69) / 12);
@@ -439,7 +439,9 @@ const Music = (() => {
     if (E <= 0) return;
     if (bar !== padBar) { padBar = bar; pad(t, { dry: master, wet: verbIn }, ch, (16 - i)*SPB, 500 + E*650); }
     if (accent && s >= accent.from) { if (s < accent.to) return; if (band === accent.band) { band.dry.disconnect(); band = null; } } // the accent has the floor
-    const B = band ||= newBus();
+    if (t < quiet) return; // an accent that was cut off is still fading
+    if (!band) band = newBus();
+    const B = band;
     if (i % 2 === 0) pluck(t, B, ch[(i/2) % ch.length] + 12, E >= 3 ? .9 : .55);
     if (E >= 2 && (i === 0 || i === 8 || (E >= 3 && (i === 4 || i === 12)))) kick(t, B);
     if (E >= 3 && (i === 4 || i === 12)) clap(t, B);
@@ -460,7 +462,7 @@ const Music = (() => {
     const end = () => { a.dry.disconnect(); a.band.dry.disconnect(); };
     if (halted) return end();
     a.dry.gain.cancelScheduledValues(t); fade(a, t, CUT, Math.max(0, Math.min(1, (a.back - t) / TAIL)));
-    a.src.forEach(s => s.stop(t + CUT)); setTimeout(end, 200);
+    a.src.forEach(s => s.stop(t + CUT)); quiet = t + CUT; setTimeout(end, 200);
   }
   // on the next eighth note that is not scheduled yet, once the previous accent is gone
   function play(voices) {
@@ -468,8 +470,9 @@ const Music = (() => {
     let from = step + step % 2, t = nextT + (from - step)*SPB; while (t < ctx.currentTime + CUT) { from += 2; t += 2*SPB; }
     const a = { ...newBus(), src: [], end: 0 }; voices(t, a);
     const steps = Math.ceil((a.end - t) / SPB / 2) * 2, back = t + steps*SPB; // the band is back when the accent and its reverb are gone
-    Object.assign(a, { from, start: t, to: from + steps, back, band: band ||= newBus() });
-    fade(band, t, .03); fade(a, back - TAIL, TAIL); accent = a;
+    if (!band) band = newBus();
+    Object.assign(a, { from, start: t, to: from + steps, back, band });
+    fade(band, t - .03, .03); fade(a, back - TAIL, TAIL); accent = a;
   }
   return {
     get on() { return started && !muted; },
