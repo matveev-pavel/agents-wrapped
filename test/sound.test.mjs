@@ -33,7 +33,7 @@ function fakeAudio({ delay = 0, broken = false } = {}) {
 const tick = () => new Promise(r => setImmediate(r));
 // The page with the song on its fake clock; run(seconds) shows frames like a browser does.
 async function story(opts = {}, search = '') {
-  const audio = fakeAudio(opts), page = runPage(HTML, search, { ...audio, song: { ...SONG, mp3: 'AAAA' } }); await tick();
+  const audio = fakeAudio(opts), page = runPage(opts.html || HTML, search, { ...audio, song: { ...SONG, mp3: 'AAAA' } }); await tick();
   let clock = 0;
   const s = { audio, page, key: k => page.on.keydown({ key: k, preventDefault() {}, target: null }), now: () => audio.ctx.currentTime, id: () => page.ids[page.idx],
     run(sec) { for (let i = Math.round(sec * 100); i > 0; i--) { clock += .01; if (audio.ctx.state === 'running') audio.ctx.currentTime += .01; page.frame(clock * 1000); } }, // on pause the sound's clock stands still
@@ -134,6 +134,22 @@ test('coming back to the tab many times does not take a slide off the bar', asyn
   while (s.id() === 'crew') s.run(.01); assert.ok(near(((s.place() - SONG.lead) / BAR + .5) % 1, .5, .015), `${(s.place() - SONG.lead) / BAR}`);
 });
 
+test('pausing many times does not take a slide off the bar', async () => {
+  const s = await begun(); s.go('crew');
+  for (let i = 0; i < 12; i++) { s.run(.4); s.audio.ctx.currentTime += .012; s.key('p'); s.run(.3); s.key('p'); s.audio.ctx.currentTime += .003; }
+  while (s.id() === 'crew') s.run(.01); assert.ok(near(((s.place() - SONG.lead) / BAR + .5) % 1, .5, .015), `${(s.place() - SONG.lead) / BAR}`);
+});
+
+test('muted before the song has been decoded: no song and no change to the slide until the sound is on', async () => {
+  const s = await story(); s.page.el('startBtn').onclick({ stopPropagation() {} }); s.key('m'); await tick(); s.run(7.9); assert.equal(s.id(), 'first'); s.run(.2); assert.equal(s.id(), 'days');
+  assert.equal(s.audio.sources.length, 0); s.key('m'); await tick(); s.run(1); assert.equal(s.audio.heard(s.now()).length, 1);
+});
+
+test('a private page has no first prompt: the song still begins, and begins again, with its first slide', async () => {
+  const s = await begun({ html: renderHtml({ ...SAMPLE, private: true }, { locale: 'en' }).html }); assert.equal(s.id(), 'days'); assert.ok(s.place() < bar(1));
+  s.run(4); s.go('summary'); s.run(20); s.page.go(1); s.run(1); assert.ok(s.place() < bar(1), `${(s.place() - SONG.lead) / BAR}`);
+});
+
 test('muting and unmuting leave the length of a slide alone', async () => {
   const plain = await begun(); while (plain.id() === 'first') plain.run(.01); const end = plain.now();
   for (const [off, on] of [[1, 2], [end - .3, end - .2], [end - .2, end + 9], [end - .1, end - .05]]) {
@@ -180,7 +196,7 @@ test('changes made on pause: only the last one counts when the story goes on', a
 test('?mute=1: no sound until it is turned on, then the song joins the slide that is shown', async () => {
   const s = await begun({}, '?mute=1'); s.go('quiz'); s.run(2); assert.equal(s.audio.sources.length, 0);
   s.key('m'); await tick(); const from = s.now(); s.run(2); for (let t = from + .06; t < s.now(); t += .01) assert.ok(s.place(t) >= SONG.quiz.from - .02, 'the quiet loop from the first note');
-  const b = await begun({}, '?mute=1'); b.go('hours'); b.run(1); b.key('m'); await tick(); b.run(2); assert.ok(near(b.place(), CHORUS - 2 * BEAT + 1.95, .02), 'a big number: the chorus');
+  const b = await begun({}, '?mute=1'); b.go('hours'); b.run(1); b.key('m'); await tick(); b.run(2); assert.ok(near(b.place(), CHORUS + 1.95, .02), 'a big number: the chorus at once');
 });
 
 test('turning the sound on during a pause keeps the pause', async () => {

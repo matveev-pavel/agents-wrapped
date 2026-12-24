@@ -440,7 +440,10 @@ const Music = (() => {
     on: (x, waits) => waits && [bar(song.bars.groove), story()],
     quiz: (x, waits) => !waits && [song.quiz.from, waiting()],
     answer: () => [bar(song.bars.chorus - 2), story()], // the build: the next slide comes a bar later, and the chorus a bar after it
-    drop(x, waits) { const wait = bar(song.bars.chorus) - x; return (waits || !(wait > .4 && wait < 2.4)) && [bar(song.bars.chorus) - 2 * BEAT, story()]; }, // the chorus may be about to come anyway
+    drop(x, waits) {
+      const chorus = bar(song.bars.chorus), wait = chorus - x; if (x == null) return [chorus, story()]; // the number has been there for a while
+      return (waits || wait < .4 || wait > 2.4) && [chorus - 2 * BEAT, story()]; // or it is about to come anyway
+    },
   };
   return {
     get on() { return started && !muted; }, get muted() { return muted; },
@@ -452,7 +455,7 @@ const Music = (() => {
       }
       if (halted) ctx.suspend(); else ctx.resume(); // turning the sound on does not end a pause
       this.applyVol(); await ready;
-      if (!now && buffer) { now = part(ctx.currentTime + .05, ...(ACTS[act]() || [bar(0), story()])); return true; }
+      if (!now && buffer && !muted) { now = part(ctx.currentTime + .05, ...(ACTS[act]() || [bar(0), story()])); return true; }
     },
     applyVol() {
       if (!ctx) return; const t = ctx.currentTime, g = master.gain, to = muted ? 0 : VOL; g.cancelScheduledValues(t);
@@ -500,7 +503,7 @@ add({ id: 'cover', theme: 'cream', dur: 0, html: () => {
 // 2. First prompt (not in private mode: the text is not in the data)
 if (D.firstPrompt && D.firstPrompt.text) {
   const fp = D.firstPrompt;
-  add({ id: 'first', theme: 'ink', dur: 8000, music: 'intro', html: () => `
+  add({ id: 'first', theme: 'ink', dur: 8000, html: () => `
     ${shapes([{k:'half',x:-8,y:68,w:64,c:'#E2653A',t:15}])}
     <div class="content">
       <div class="h1 a" style="--d:.1s">${th(D.coverage?.partial ? 'first.titlePartial' : 'first.title', { date: dateLong(fp.date) })}</div>
@@ -982,6 +985,7 @@ const Card = (() => {
 /* ============================== player ============================== */
 const Player = (() => {
   const stage = $('#stage'), host = $('#slides'), barsEl = $('#bars');
+  if (S[1]?.music === 'on') S[1].music = 'intro'; // the song begins, and begins again, with the first slide after the cover
   const ANSWERED = 2400; // ms the quiz stays after an answer
   let idx = 0, len = 0, last = 0, elapsed = 0, wait = 0, paused = false, raf = 0, holdTimer = 0, held = false, started = false;
   host.innerHTML = S.map((s, i) => `<section class="slide" data-i="${i}" inert style="background:${P[s.theme].bg};color:${P[s.theme].fg}">${s.html()}</section>`).join('');
@@ -1024,7 +1028,7 @@ const Player = (() => {
   function loop(now) {
     raf = requestAnimationFrame(loop);
     const s = S[idx], dt = last ? Math.min(now - last, 250) : 0;
-    if (!last) { len = len && elapsed + Music.fit(len - elapsed, 1); wait = wait && Music.fit(wait, 1); } // back from a hidden tab, the song was a frame faster
+    if (!last) { len = len && elapsed + Music.fit(len - elapsed, 1); wait = wait && Music.fit(wait, 1); } // after a stop the song and the slide are up to a frame apart
     last = now;
     if (paused || held || !started) return;
     if (s.quiz) { if (wait > 0 && (wait -= dt) <= 0) next(); return; }
@@ -1036,7 +1040,7 @@ const Player = (() => {
   function next() { if (idx < S.length - 1) { show(idx + 1); } }
   function prev() { show(idx - 1 < 1 && started ? 1 : idx - 1); }
   // the button, a held finger and a hidden tab each stop the story; it goes on when none of them does
-  function sync() { stage.classList.toggle('paused', paused || held); paused || held || document.hidden ? Music.suspend() : Music.resume(); }
+  function sync() { last = 0; stage.classList.toggle('paused', paused || held); paused || held || document.hidden ? Music.suspend() : Music.resume(); }
   function setPaused(p) { paused = p; $('#btnPause').setAttribute('aria-label', t(p ? 'ui.resume' : 'ui.pause')); $('#icoPause').innerHTML = p ? '<path d="M7 4v16l13-8z"/>' : '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>'; sync(); }
   // the shown slide ends on a bar of the song; asked again when the song has begun, which may be some time after the slide
   function fit() { const s = S[idx]; len = s.dur && elapsed + Music.fit(s.dur - elapsed); if (wait > 0) wait = Music.fit(ANSWERED); }
@@ -1074,7 +1078,7 @@ const Player = (() => {
     if (e.key === 'p') setPaused(!paused);
     if (e.key === 'm') toggleSound();
   });
-  document.addEventListener('visibilitychange', () => { last = 0; sync(); }); // no frames come to a hidden tab: that time is not counted
+  document.addEventListener('visibilitychange', sync); // no frames come to a hidden tab: that time is not counted
 
   // navigation buttons: labels from the dictionary; in RTL "next" sits on the left
   $('#navPrev').setAttribute('aria-label', t('ui.prev')); $('#navNext').setAttribute('aria-label', t('ui.next'));
