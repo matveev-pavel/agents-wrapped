@@ -16,7 +16,8 @@ function fakeContext() {
   const sources = [], ctx = { currentTime: 0, sampleRate: 8000, state: 'running', destination: { to: [], speakers: true } };
   const param = base => { let events = []; const add = (k, v, t) => { assert.ok(t >= ctx.currentTime - 1e-6, 'nothing is scheduled in the past'); events.push({ k, v, t }); };
     return { get value() { return this.at(ctx.currentTime); }, set value(v) { base = v; }, setValueAtTime: (v, t) => add('set', v, t), linearRampToValueAtTime: (v, t) => add('ramp', v, t), exponentialRampToValueAtTime: (v, t) => { assert.ok(v > 0); add('ramp', v, t); },
-      cancelScheduledValues: t => { events = events.filter(e => e.t < t); },
+      cancelScheduledValues(t) { // what has been played stays as it was; from now on the last value set before counts
+        const now = this.at(t), kept = events.filter(e => e.t < t); events = [...kept, { k: 'ramp', v: now, t }, { k: 'set', v: kept.length ? kept.at(-1).v : base, t }]; },
       at(t) { let v = base, from = 0; for (const e of [...events].sort((a, b) => a.t - b.t)) { if (e.t <= t) { v = e.v; from = e.t; } else { if (e.k === 'ramp') v += (e.v - v) * (t - from) / (e.t - from); break; } } return v; } }; };
   const node = extra => { const n = { to: [], gain: param(1), frequency: param(440), Q: param(1), detune: param(0), threshold: param(0), ratio: param(1), connect(x) { n.to.push(x); }, off: Infinity, disconnect() { n.off = Math.min(n.off, ctx.currentTime); }, ...extra }; return n; };
   const source = kind => () => { const s = node({ kind, start(t) { assert.ok(t >= ctx.currentTime - 1e-6, 'nothing starts in the past'); s.from = t; s.note = Math.round(69 + 12 * Math.log2(s.frequency.value / 440)); },
@@ -92,12 +93,19 @@ test('never two accents at once: quick swipes, a late timer, a page that was bus
   }
 });
 
-test('the band waits until an accent that was cut off has faded, also after a late timer', () => {
-  for (const [start, lag] of [[1, 1.41], [1, 1.3], [1, 1.54], [2, 2.6]]) {
-    const p = on(4); p.at(start); const own = p.accent('impact'); p.lag(lag); p.Music.cut(); p.stall(lag); p.at(lag + 2);
-    const band = p.sources.filter(s => !own.includes(s) && !isChord(s) && s.from > start + .2);
-    for (let t = lag; t < lag + .3; t += .002) assert.ok(!(own.some(s => heard(s, t)) && band.some(s => heard(s, t))), `both at ${t.toFixed(3)}`);
-    assert.ok(band.some(s => heard(s, lag + .5)), 'the band is back');
+test('an accent cut off at any moment never meets the band, and no level jumps', () => {
+  // densely around the start of the accent (1.15) and the return of the band (2.49 or 1.95), sparsely in between
+  const moments = back => [...Array(12)].map((_, i) => 1.105 + i * .005).concat([...Array(14)].map((_, i) => back - .055 + i * .005), [1, 1.3, 1.41, 1.6, 1.8, back - .12, back + .3]);
+  for (const [name, back] of [['impact', 2.491], ['wrong', 1.955]]) for (const late of [false, true]) for (const at of moments(back)) {
+    const p = on(4); p.at(1); const own = p.accent(name);
+    if (late) { p.at(Math.max(1, at - .12)); p.lag(at); } else p.at(at);
+    p.Music.cut(); p.stall(at); p.at(at + .5);
+    const band = p.sources.filter(s => !own.includes(s) && !isChord(s)), both = [own, band];
+    for (let t = at - .002; t < at + .2; t += .002) {
+      assert.ok(!both.every(list => list.some(s => heard(s, t))), `${name} cut at ${at.toFixed(3)}: both at ${t.toFixed(3)}`);
+      for (const s of both.flat().filter(s => s.from < t && s.until > t + .002)) assert.ok(Math.abs(way(s, t) - way(s, t + .002)) < .06, `${name} cut at ${at.toFixed(3)}: a jump at ${t.toFixed(3)}`);
+    }
+    assert.ok(band.some(s => heard(s, at + .45)), `${name} cut at ${at.toFixed(3)}: the band is back`);
   }
 });
 
@@ -141,14 +149,15 @@ const story = () => { const ctx = fakeContext(), page = runPage(renderHtml(SAMPL
 
 test('the button, a held finger and a hidden tab each stop the sound; it goes on when none of them does', () => {
   const { ctx, page, key } = story(), stage = page.el('stage');
+  let mark = false; stage.classList.toggle = (name, on) => { if (name === 'paused') mark = on; }; const shown = () => mark;
   const hide = v => { page.document.hidden = v; page.on.visibilitychange(); };
   assert.equal(ctx.state, 'running');
   const finger = pointerId => ({ pointerId, isPrimary: true, target: { closest: () => null }, clientX: 90 });
   page.timers.length = 0; stage.on.pointerdown(finger(1)); page.timers.at(-1)(); assert.equal(ctx.state, 'suspended');
-  key('p'); key('p'); assert.equal(ctx.state, 'suspended', 'still held');
+  key('p'); key('p'); assert.equal(ctx.state, 'suspended', 'still held'); assert.equal(shown(), true, 'and the page says so');
   hide(true); hide(false); assert.equal(ctx.state, 'suspended', 'still held');
   const at = page.idx; stage.on.pointerdown(finger(2)); stage.on.pointerup(finger(2)); assert.equal(ctx.state, 'suspended', 'a second finger or the mouse changes nothing');
-  stage.on.pointerup(finger(1)); assert.equal(ctx.state, 'running'); assert.equal(page.idx, at, 'a hold does not turn the slide');
+  stage.on.pointerup(finger(1)); assert.equal(ctx.state, 'running'); assert.equal(shown(), false); assert.equal(page.idx, at, 'a hold does not turn the slide');
   stage.on.pointerdown(finger(3)); stage.on.pointerup(finger(3)); assert.equal(page.idx, at + 1, 'a tap does');
   key('p'); hide(true); hide(false); assert.equal(ctx.state, 'suspended', 'still paused'); key('p'); assert.equal(ctx.state, 'running');
   hide(true); key('p'); key('p'); assert.equal(ctx.state, 'suspended', 'still hidden');

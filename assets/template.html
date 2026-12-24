@@ -452,17 +452,20 @@ const Music = (() => {
   // steps missed while the page was busy are skipped: played late, they would all sound at once
   function catchUp() { const late = Math.ceil((ctx.currentTime - nextT) / SPB); if (late > 0) { step += late; nextT += late*SPB; } }
   function tick() { if (!ctx) return; catchUp(); while (nextT < ctx.currentTime + .14) { schedule(step, nextT); nextT += SPB; step++; } }
-  const CUT = .05, TAIL = .15; // seconds to fade: an accent cut off, an accent that ends by itself
+  const DUCK = .03, CUT = .05, TAIL = .15; // seconds to fade: the band before an accent, an accent cut off, an accent that ends by itself
   function cut() {
-    const a = accent; accent = null; if (!a) return; const t = ctx.currentTime;
-    if (t < a.start) { // it has not sounded yet, so it never does, and the band plays on
-      a.src.forEach(s => s.stop(t)); a.dry.disconnect(); a.band.dry.gain.cancelScheduledValues(t); return;
+    const a = accent; accent = null; if (!a) return; const t = ctx.currentTime, hush = a.band.dry.gain;
+    if (t < a.start) { // it has not sounded yet, so it never does, and the band plays on, from where its fade has got to
+      a.src.forEach(s => s.stop(t)); a.dry.disconnect(); hush.cancelScheduledValues(t);
+      const level = (a.start - t) / DUCK; if (level < 1) { hush.setValueAtTime(level, t); hush.linearRampToValueAtTime(1, t + .02); }
+      return;
     }
     if (band === a.band) band = null;
     const end = () => { a.dry.disconnect(); a.band.dry.disconnect(); };
-    if (halted) return end();
-    a.dry.gain.cancelScheduledValues(t); fade(a, t, CUT, Math.max(0, Math.min(1, (a.back - t) / TAIL)));
-    a.src.forEach(s => s.stop(t + CUT)); quiet = t + CUT; setTimeout(end, 200);
+    if (halted || t >= a.back) return end(); // on pause the clock stands still: a fade would be heard when the story goes on
+    const dur = Math.min(CUT, a.back - t); quiet = t + dur; // never past the moment the band is back
+    a.dry.gain.cancelScheduledValues(t); fade(a, t, dur, Math.min(1, (a.back - t) / TAIL));
+    a.src.forEach(s => s.stop(t + dur)); setTimeout(end, 200);
   }
   // on the next eighth note that is not scheduled yet, once the previous accent is gone
   function play(voices) {
@@ -472,7 +475,7 @@ const Music = (() => {
     const steps = Math.ceil((a.end - t) / SPB / 2) * 2, back = t + steps*SPB; // the band is back when the accent and its reverb are gone
     if (!band) band = newBus();
     Object.assign(a, { from, start: t, to: from + steps, back, band });
-    fade(band, t - .03, .03); fade(a, back - TAIL, TAIL); accent = a;
+    fade(band, t - DUCK, DUCK); fade(a, back - TAIL, TAIL); accent = a;
   }
   return {
     get on() { return started && !muted; },
@@ -1059,21 +1062,21 @@ const Player = (() => {
   }
   function next() { if (idx < S.length - 1) { show(idx + 1); } }
   function prev() { show(idx - 1 < 1 && started ? 1 : idx - 1); }
-  // the button, a held finger and a hidden tab each stop the music; it goes on when none of them does
-  function syncSound() { paused || held || document.hidden ? Music.suspend() : Music.resume(); }
-  function setPaused(p) { paused = p; stage.classList.toggle('paused', p); $('#btnPause').setAttribute('aria-label', t(p ? 'ui.resume' : 'ui.pause')); $('#icoPause').innerHTML = p ? '<path d="M7 4v16l13-8z"/>' : '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>'; syncSound(); }
+  // the button, a held finger and a hidden tab each stop the story; it goes on when none of them does
+  function sync() { stage.classList.toggle('paused', paused || held); paused || held || document.hidden ? Music.suspend() : Music.resume(); }
+  function setPaused(p) { paused = p; $('#btnPause').setAttribute('aria-label', t(p ? 'ui.resume' : 'ui.pause')); $('#icoPause').innerHTML = p ? '<path d="M7 4v16l13-8z"/>' : '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>'; sync(); }
   function begin() { if (started) return; started = true; if (!MUTED_START) Music.start(); updateSound(); show(1); }
   function updateSound() { $('#icoSound').style.opacity = Music.on ? 1 : .4; $('#btnSound').setAttribute('aria-label', t(Music.on ? 'ui.soundOff' : 'ui.soundOn')); }
 
   // input: tap the near third = back (left, or right in RTL), rest = next, press and hold = pause. Buttons keep their own clicks.
   // One pointer at a time: a second finger or the mouse is ignored until the first one is up.
   let down = null;
-  const letGo = () => { clearTimeout(holdTimer); const wasHeld = held; down = null; held = false; if (wasHeld) { stage.classList.toggle('paused', paused); syncSound(); } return wasHeld; };
+  const letGo = () => { clearTimeout(holdTimer); const wasHeld = held; down = null; held = false; if (wasHeld) sync(); return wasHeld; };
   stage.addEventListener('pointerdown', e => {
     if (down && e.pointerId !== down.id) return;
     letGo(); if (e.target.closest('button, a[href]') || !started) return;
     down = { id: e.pointerId, x: e.clientX };
-    holdTimer = setTimeout(() => { held = true; stage.classList.add('paused'); syncSound(); }, 260);
+    holdTimer = setTimeout(() => { held = true; sync(); }, 260);
   });
   stage.addEventListener('pointerup', e => {
     if (e.pointerId !== down?.id) return; const { x } = down; if (letGo()) return;
@@ -1094,7 +1097,7 @@ const Player = (() => {
     if (e.key === 'p') setPaused(!paused);
     if (e.key === 'm') { Music.toggle(); updateSound(); }
   });
-  document.addEventListener('visibilitychange', () => { last = 0; syncSound(); }); // no frames come to a hidden tab: that time is not counted
+  document.addEventListener('visibilitychange', () => { last = 0; sync(); }); // no frames come to a hidden tab: that time is not counted
 
   // navigation buttons: labels from the dictionary; in RTL "next" sits on the left
   $('#navPrev').setAttribute('aria-label', t('ui.prev')); $('#navNext').setAttribute('aria-label', t('ui.next'));
