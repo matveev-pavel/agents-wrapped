@@ -441,7 +441,8 @@ const Music = (() => {
   function kick(t, a, long = 0) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(40, t + .13 + long*.2); env(g, t, .003, .9, .32 + long); o.connect(g); out(g, a); run(o, a, t, t + .4 + long); }
   function bass(t, a, n, dur) { const o = osc('sawtooth', n), lp = filter('lowpass', 1300), g = ctx.createGain(); lp.frequency.setValueAtTime(1300,t); lp.frequency.exponentialRampToValueAtTime(380,t+dur); env(g, t, .006, .2, dur); o.connect(lp); lp.connect(g); out(g, a); run(o, a, t, t + dur + .05); }
   function pad(t, a, notes, dur, cut) { const lp = filter('lowpass', cut), g = ctx.createGain(); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.06,t+Math.min(.18,dur/2)); g.gain.setValueAtTime(.06,t+dur); g.gain.linearRampToValueAtTime(0,t+dur+.18); lp.connect(g); out(g, a, true);
-    return notes.map(n => [-7, 7].map(dc => { const o = osc('sawtooth', n); o.detune.value=dc; o.connect(lp); return run(o, a, t, t + dur + .2); })).flat().includes(true); }
+    const whole = notes.map(n => [-7, 7].map(dc => { const o = osc('sawtooth', n); o.detune.value=dc; o.connect(lp); return run(o, a, t, t + dur + .2); })).flat().every(Boolean);
+    if (!whole) g.disconnect(); return whole; } // a chord sounds whole or not at all: the next step tries again
   function pluck(t, a, n, v = 1) { const o = osc('triangle', n), lp = filter('lowpass', 4200), g = ctx.createGain(); lp.frequency.setValueAtTime(4200,t); lp.frequency.exponentialRampToValueAtTime(700,t+.25); env(g, t, .004, .11*v, .26); o.connect(lp); lp.connect(g); out(g, a, true); run(o, a, t, t + .3); }
   function bell(t, a, n, v) { [1, 2.01, 3.98].forEach((m, i) => { const o = osc('sine', n), g = ctx.createGain(); o.frequency.value = f(n)*m; env(g, t, .004, (.07/(i+1))*v, 1/(i+1)); o.connect(g); out(g, a, true); run(o, a, t, t + .05 + 1/(i+1)); }); }
   function schedule(s, t) {
@@ -482,7 +483,7 @@ const Music = (() => {
   function play(voices) {
     cut(); if (!ctx || muted) return; catchUp();
     let from = step + step % 2, t = nextT + (from - step)*SPB; while (t < ctx.currentTime + CUT) { from += 2; t += 2*SPB; }
-    const a = { ...newBus(), src: [], end: 0 }; voices(t, a);
+    const a = { ...newBus(), src: [], end: 0 }; voices(t, a); if (!a.src.length) return a.dry.disconnect(); // too late for all of it
     const steps = Math.ceil((a.end - t) / SPB / 2) * 2, back = t + steps*SPB; // the band is back when the accent and its reverb are gone
     if (!band) band = newBus();
     Object.assign(a, { from, start: t, to: from + steps, back, band });

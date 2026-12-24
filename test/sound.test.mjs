@@ -125,8 +125,20 @@ test('no note starts late, wherever in a timer call the page stalls', () => {
     p.ctx.creep = null; p.at(4);
     const onsets = p.sources.slice(n).filter(s => s.from != null && !isChord(s)).map(s => s.from);
     assert.ok(onsets.length > 20, 'the band goes on');
-    for (let t = 2.7; t < 3.9; t += .05) assert.ok(p.sources.some(s => isChord(s) && heard(s, t)), `stall ${k}: no chord at ${t.toFixed(2)}`);
+    for (let t = 2.7; t < 3.9; t += .05) assert.ok(p.sources.filter(s => isChord(s) && heard(s, t)).length >= 8, `stall ${k}: no whole chord at ${t.toFixed(2)}`);
   }
+});
+
+test('an accent that comes too late as a whole does not silence the band', () => {
+  let quiet = 0;
+  for (let k = 1; k < 40; k++) {
+    const p = on(4); p.at(1); const n = p.sources.length; let looks = 0;
+    p.ctx.creep = () => (++looks === k ? .31 : 0); p.Music.impact(); p.ctx.creep = null;
+    const own = p.sources.slice(n).filter(s => s.from != null), t = p.ctx.currentTime; if (own.length) continue;
+    const band = bus(p.sources.slice(0, n).filter(s => !isChord(s)).at(-1)).gain; p.at(t + .5); quiet++;
+    for (let x = t; x < t + .4; x += .01) assert.equal(band.at(x), 1, `look ${k}`);
+  }
+  assert.ok(quiet, 'the case was met');
 });
 
 test('accents replaced one after another while the band is fading out: its volume never jumps, also when the clock runs on during a call', () => {
