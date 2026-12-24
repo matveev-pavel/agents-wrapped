@@ -27,11 +27,11 @@ function fakeContext() {
     suspend() { ctx.state = 'suspended'; }, resume() { ctx.state = 'running'; } });
   return ctx;
 }
+const envelope = s => { let n = s; while (!n.isGain) n = n.to[0]; return n; }, bus = s => envelope(s).to[0];
 // The loudest way from a source's own envelope to the speakers at a moment; the reverb tail takes the same ways.
 function way(s, t) {
   const walk = n => (n.speakers ? 1 : n.to.length && t < n.off ? (n.isGain ? n.gain.at(t) : 1) * Math.max(...n.to.map(walk)) : 0);
-  let env = s; while (!env.isGain) env = env.to[0];
-  return Math.max(0, ...env.to.map(walk));
+  return Math.max(0, ...envelope(s).to.map(walk));
 }
 const heard = (s, t) => s.from <= t && s.until > t && way(s, t) > 1e-3;
 const rings = (s, t) => s.from <= t && s.until + 1.6 > t && way(s, t) > 1e-3; // the note or its reverb
@@ -42,7 +42,8 @@ function player({ muted = false } = {}) {
   const ctx = fakeContext(), timers = []; let tick = null;
   const Music = vm.runInNewContext(`${engine}; Music`, { MUTED_START: muted, window: { AudioContext: function () { return ctx; } }, setInterval: fn => { tick = fn; }, setTimeout: fn => timers.push(fn), Math });
   const at = t => { while (ctx.currentTime + .025 < t) { ctx.currentTime += .025; tick(); } ctx.currentTime = t; tick(); };
-  const accent = name => { const n = ctx.sources.length; Music[name](); return ctx.sources.slice(n); };
+  // the sources of the accent itself: the call may also give the band back the notes left out for an accent taken back
+  const accent = name => { const n = ctx.sources.length; Music[name](); const made = ctx.sources.slice(n); return made.filter(s => bus(s) === bus(made.at(-1))); };
   const chords = () => [...new Set(ctx.sources.filter(isChord).map(s => s.from))].map(from => { const v = ctx.sources.filter(s => isChord(s) && s.from === from); return { from, to: v[0].until, voices: v.length }; });
   return { Music, ctx, sources: ctx.sources, at, accent, chords, stall: t => { ctx.currentTime = t; tick(); }, lag: t => { ctx.currentTime = t; } };
 }
@@ -108,6 +109,22 @@ test('an accent cut off at any moment never meets the band, and no level jumps',
     }
     assert.ok(band.some(s => heard(s, at + .45)), `${name} cut at ${at.toFixed(3)}: the band is back`);
   }
+});
+
+test('an accent that was taken back before it started leaves no gap in the band', () => {
+  const notes = accentAt => { const p = on(4); let own = []; p.at(1); if (accentAt) { p.at(accentAt); own = p.accent('impact'); p.at(accentAt + .06); p.Music.cut(); } p.at(4);
+    return p.sources.filter(s => !own.includes(s) && s.from > 1).map(s => `${s.kind} ${s.note} ${s.from.toFixed(4)}`).sort(); };
+  for (const at of [1.01, 1.05, 1.09, 1.2, 1.3]) assert.deepEqual(notes(at), notes(0), `accent at ${at}`);
+});
+
+test('nothing is scheduled in the past, even when the page stalls in the middle of a timer call', () => {
+  const p = on(4); p.at(2); const n = p.sources.length, start = p.ctx.currentTime + .12; let jumped = 0;
+  // the clock jumps between two steps: when the timer loop looks at it again after the first one
+  Object.defineProperty(p.ctx, 'currentTime', { set() {}, get() {
+    if (!jumped && p.sources.length > n && /at (tick|catchUp) /.test(new Error().stack.split('\n')[2])) jumped = .275;
+    return start + jumped; } });
+  p.stall(start); // the fake context checks every start
+  assert.ok(jumped && p.sources.length > n);
 });
 
 test('whatever the viewer does, and however fast: one accent at a time, never with the band, no jumps, full volume in the end', () => {

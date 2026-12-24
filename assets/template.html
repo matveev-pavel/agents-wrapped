@@ -445,27 +445,32 @@ const Music = (() => {
   function bell(t, a, n, v) { [1, 2.01, 3.98].forEach((m, i) => { const o = osc('sine', n), g = ctx.createGain(); o.frequency.value = f(n)*m; env(g, t, .004, (.07/(i+1))*v, 1/(i+1)); o.connect(g); out(g, a, true); run(o, a, t, t + .05 + 1/(i+1)); }); }
   function schedule(s, t) {
     const i = s % 16, bar = Math.floor(s/16); if (i % 4 === 0) level = energy; // a new slide changes the band on the beat
-    const E = level, ch = CH[bar % 4];
-    if (E <= 0) return;
-    if (bar !== padBar) { padBar = bar; pad(t, { dry: master, wet: verbIn }, ch, (16 - i)*SPB, 500 + E*650); }
+    if (level <= 0) return;
+    if (bar !== padBar) { padBar = bar; pad(t, { dry: master, wet: verbIn }, CH[bar % 4], (16 - i)*SPB, 500 + level*650); }
     if (accent && s >= accent.from) { if (s < accent.to) return; if (band === accent.band) { band.dry.disconnect(); band = null; } } // the accent has the floor
-    if (t < quiet) return; // an accent that was cut off is still fading
+    if (t >= quiet) beat(s, t); // or an accent that was cut off is still fading
+  }
+  function beat(s, t) {
     if (!band) band = newBus();
-    const B = band;
-    if (i % 2 === 0) pluck(t, B, ch[(i/2) % ch.length] + 12, E >= 3 ? .9 : .55);
+    const i = s % 16, bar = Math.floor(s/16) % 4, E = level, B = band;
+    if (i % 2 === 0) pluck(t, B, CH[bar][(i/2) % 4] + 12, E >= 3 ? .9 : .55);
     if (E >= 2 && (i === 0 || i === 8 || (E >= 3 && (i === 4 || i === 12)))) kick(t, B);
     if (E >= 3 && (i === 4 || i === 12)) clap(t, B);
     if (E >= 2 && i % 4 === 2) hat(t, B);
     if (E >= 4 && i % 2 === 1) hat(t, B, .45);
-    if (E >= 2 && [0,3,6,8,11,14].includes(i)) bass(t, B, BASS[bar % 4], SPB*1.7);
+    if (E >= 2 && [0,3,6,8,11,14].includes(i)) bass(t, B, BASS[bar], SPB*1.7);
   }
   // steps missed while the page was busy are skipped: played late, they would all sound at once
   function catchUp() { const late = Math.ceil((ctx.currentTime - nextT) / SPB); if (late > 0) { step += late; nextT += late*SPB; } }
-  function tick() { if (!ctx) return; catchUp(); while (nextT < ctx.currentTime + .14) { schedule(step, nextT); nextT += SPB; step++; } }
+  function tick() { if (!ctx) return; while (catchUp(), nextT < ctx.currentTime + .14) { schedule(step, nextT); nextT += SPB; step++; } }
   const DUCK = .03, CUT = .05, TAIL = .15; // seconds to fade: the band before an accent, an accent cut off, an accent that ends by itself
   function cut() {
     const a = accent; accent = null; if (!a) return; const t = ctx.currentTime;
-    if (t < a.start) { a.src.forEach(s => s.stop(t)); a.dry.disconnect(); return glide(a.band, t, .02, 1); } // it never sounds, and the band plays on
+    if (t < a.start) { // it never sounds, and the band plays on, with the steps that were already left out for it
+      a.src.forEach(s => s.stop(t)); a.dry.disconnect(); glide(a.band, t, .02, 1);
+      for (let s = a.from; s < step; s++) { const at = nextT - (step - s)*SPB; if (at > t) beat(s, at); }
+      return;
+    }
     if (band === a.band) band = null;
     const end = () => { a.dry.disconnect(); a.band.dry.disconnect(); };
     if (halted || t >= a.back) return end(); // on pause the clock stands still: a fade would be heard when the story goes on
