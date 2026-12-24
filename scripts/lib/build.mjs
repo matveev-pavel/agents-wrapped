@@ -67,6 +67,18 @@ export function uncoveredTokens(m) {
 
 function phi(z) { const t = 1 / (1 + 0.2316419 * Math.abs(z)); const d = 0.3989423 * Math.exp(-z * z / 2); const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return z > 0 ? 1 - p : p; }
 
+// "Top N %" for Claude Code: API-price spend per active day on a log-normal curve. The anchor is Anthropic's
+// "below $30 for 90% of users"; the spread comes from Jellyfish, Cursor and Viberank data (README, "Top N %").
+const TOP_ANCHOR_USD = 30;    // P90, dollars per active day
+const TOP_ANCHOR_Z = 1.2816;  // standard normal quantile of 0.9
+const TOP_SIGMA = 1.3;        // standard deviation of ln(dollars per active day)
+const TOP_STEPS = [0.1, 0.5, 1, 2, 3, 5, 10, 15, 20, 25, 30, 40, 50]; // nothing finer than 0.1 %: the data can't tell
+export function topPercent(perDay) {
+  if (!(perDay > 0)) return null;
+  const above = (1 - phi(TOP_ANCHOR_Z + Math.log(perDay / TOP_ANCHOR_USD) / TOP_SIGMA)) * 100;
+  return TOP_STEPS.find(step => above <= step) ?? null;
+}
+
 // opts: { year, brand, product, name, pricing, benchmark (Claude Code only), coverage: {...}, notes: [],
 //         private: true — drop the first prompt's text, project names and chat titles from the JSON }
 // The result holds keys and numbers only (useCases[].key, clock.labelKey, personality.key…); slide text comes from locales.
@@ -136,13 +148,9 @@ export function buildData({ A: A0, minuteMap: wall, extra }, opts) {
   const langTotal = Object.values(A.langs || {}).reduce((a, b) => a + b, 0) || 1;
   const langs = top(A.langs, 8).map(l => ({ ...l, share: l.count / langTotal }));
 
-  // перцентиль — только для Claude Code (бенчмарк Anthropic)
+  // перцентиль — только для Claude Code (см. topPercent)
   const perDay = usd / tokenDays;
-  let topPct = null;
-  if (opts.benchmark && perDay > 0) {
-    const topRaw = (1 - phi((Math.log(perDay) - Math.log(8.33)) / 1.0)) * 100;
-    topPct = [0.01, 0.1, 0.5, 1, 2, 3, 5, 10, 15, 20, 25, 30, 40, 50].find(b => topRaw <= b) ?? null;
-  }
+  const topPct = opts.benchmark ? topPercent(perDay) : null;
 
   // личность
   const T = A.tools || {};

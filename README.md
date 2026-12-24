@@ -79,6 +79,33 @@ Hours are active time: the time between messages in a session, with any pause lo
 
 The dollar figure applies public API list prices ([data/prices.json](data/prices.json), with the date they were checked) to the tokens your agents logged. It isn't what a subscription cost you, and models without a public price aren't counted; the page says how many tokens that leaves out.
 
+## Top N %
+
+The "Top N %" slide is an estimate, and only for Claude Code. It takes your Claude Code cost per active day at API list prices and places it on a log-normal curve with a 90th percentile of $30 and σ = 1.3:
+
+```
+z = 1.2816 + ln(cost per active day / 30) / 1.3
+share of users above you = 1 − Φ(z)
+```
+
+The share is rounded up to one of 0.1, 0.5, 1, 2, 3, 5, 10, 15, 20, 25, 30, 40 or 50 %. Anything finer than 0.1 % is shown as 0.1 %; above 50 % there is no slide.
+
+| Source | What it gives | Used for |
+|---|---|---|
+| Anthropic, [Claude Code costs](https://code.claude.com/docs/en/costs) | Enterprise deployments: about $13 per developer per active day on average, below $30 for 90 % of users | The level: P90 = $30 |
+| Jellyfish, [State of AI in Software Engineering, H1 2026](https://jellyfish.co/state-of-ai-software-engineering/) | Claude Code, May 2026. Weekly tokens per user: P50 23M, P90 173M (σ 1.57). Monthly spend per user: mean $248 = 3.5 × median, P99 $2,452 = 35 × median (σ 1.53–1.58) | The spread |
+| Cursor, [The asymmetry of token consumption](https://cursor.com/insights/the-asymmetry-of-token-consumption), 1 September 2026 | Over four weeks the top 1 % used 22.8 % of tokens, the top 10 % used 63.6 % (σ 1.58–1.63) | The spread |
+| [Viberank](https://www.viberank.app/data), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), retrieved 2026-12-24 | 1,451 developers, spend per month: P50 $1,667, P90 $10,747, P99 $48,636 (σ 1.45) | The spread only, not the level |
+
+The two Anthropic figures don't fix σ: with P90 = $30, any σ from 1.0 to 1.6 gives a mean of $13–14. So σ comes from the other three, which measure weeks or months. A single active day spreads less: in 468 weeks of Viberank users who only used Claude Code, σ was 2.00 for a week and 1.68 for an active day, a ratio of 0.84. 1.55 × 0.84 ≈ 1.3.
+
+Limits:
+
+- There are no official figures for P95 to P99.9: the far end of the curve is extrapolated.
+- The Anthropic and Jellyfish data are about companies, not personal accounts.
+- Viberank users chose to publish their numbers, so only the shape of their distribution is used.
+- The result is an estimate with a range. For $183 per active day, σ from 1.1 to 1.6 moves the share from 0.17 % to 0.79 %; σ = 1.3 gives 0.38 %.
+
 ## Add an agent
 
 Each agent is one file in `scripts/collectors/`, each launcher one file in `scripts/launchers/`, plus a tiny synthetic fixture under `test/fixtures/`. See [CONTRACT.md](CONTRACT.md); `node --test "test/*.test.mjs"` runs everything.

@@ -306,7 +306,7 @@
   "toppct": {
     "big": "Top {pct}",
     "of": "of {product} users",
-    "foot": "Estimate from the spending figures Anthropic publishes."
+    "foot": "Estimate from Anthropic, Jellyfish, Cursor and Viberank data."
   },
   "persona": {
     "title": "Your type",

@@ -370,7 +370,7 @@
   "toppct": {
     "big": "Топ {pct}",
     "of": "самых активных пользователей {product}",
-    "foot": "Оценка по статистике расходов, которую публикует Anthropic."
+    "foot": "Оценка по данным Anthropic, Jellyfish, Cursor и Viberank."
   },
   "persona": {
     "title": "Твой тип",

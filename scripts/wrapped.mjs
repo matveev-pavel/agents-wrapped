@@ -196,7 +196,7 @@ for (const [id, m] of Object.entries(all.A.models || {})) {
 }
 
 const data = buildData(all, { ...base, brand: null, product: null, sourceId: 'all', origin: 'all' });
-// "Top N %" exists only for Claude Code (Anthropic published that distribution); the slide says so.
+// "Top N %" is an estimate and exists only for Claude Code (the curve is built on Claude Code spend, see README); the slide says so.
 const claude = present.find(a => a.id === 'claude');
 if (claude?.data.value.topPct != null) Object.assign(data.value, { topPct: claude.data.value.topPct, benchmark: claude.data.value.benchmark });
 Object.assign(data, {
