@@ -34,6 +34,7 @@ function way(s, t) {
   return Math.max(0, ...env.to.map(walk));
 }
 const heard = (s, t) => s.from <= t && s.until > t && way(s, t) > 1e-3;
+const rings = (s, t) => s.from <= t && s.until + 1.6 > t && way(s, t) > 1e-3; // the note or its reverb
 const isChord = s => s.type === 'sawtooth' && s.note >= 50;
 
 // `at(t)` moves the clock like a page that keeps up; `stall(t)` like one that was busy; `lag(t)` moves it with no timer call at all
@@ -100,10 +101,10 @@ test('an accent cut off at any moment never meets the band, and no level jumps',
     const p = on(4); p.at(1); const own = p.accent(name);
     if (late) { p.at(Math.max(1, at - .12)); p.lag(at); } else p.at(at);
     p.Music.cut(); p.stall(at); p.at(at + .5);
-    const band = p.sources.filter(s => !own.includes(s) && !isChord(s)), both = [own, band];
+    const band = p.sources.filter(s => !own.includes(s) && !isChord(s));
     for (let t = at - .002; t < at + .2; t += .002) {
-      assert.ok(!both.every(list => list.some(s => heard(s, t))), `${name} cut at ${at.toFixed(3)}: both at ${t.toFixed(3)}`);
-      for (const s of both.flat().filter(s => s.from < t && s.until > t + .002)) assert.ok(Math.abs(way(s, t) - way(s, t + .002)) < .06, `${name} cut at ${at.toFixed(3)}: a jump at ${t.toFixed(3)}`);
+      assert.ok(!(own.some(s => rings(s, t)) && band.some(s => heard(s, t))), `${name} cut at ${at.toFixed(3)}: both at ${t.toFixed(3)}`);
+      for (const s of [...own, ...band].filter(s => s.from < t && s.until + 1.6 > t)) assert.ok(Math.abs(way(s, t) - way(s, t + .002)) < .06, `${name} cut at ${at.toFixed(3)}: a jump at ${t.toFixed(3)}`);
     }
     assert.ok(band.some(s => heard(s, at + .45)), `${name} cut at ${at.toFixed(3)}: the band is back`);
   }
