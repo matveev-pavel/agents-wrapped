@@ -44,7 +44,7 @@ body{display:grid;place-items:center;transition:background .8s ease}
 .slide{position:absolute;inset:0;padding:17cqw 8cqw 9cqw;display:flex;flex-direction:column;overflow:clip;opacity:0;pointer-events:none;transition:opacity .45s ease}
 .slide.active{opacity:1;pointer-events:auto}
 .slide .shapes{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-[dir=rtl] .slide .shapes{transform:scaleX(-1)}
+[dir=rtl] .slide .shapes{transform:scaleX(-1)}[dir=rtl] .slide .art .shapes{transform:none}
 .slide .content{position:relative;z-index:2;display:flex;flex-direction:column;height:100%}
 .a{opacity:0}
 .active .a{animation:rise .9s cubic-bezier(.2,.9,.2,1) both;animation-delay:var(--d,0s)}
@@ -924,7 +924,8 @@ const Card = (() => {
     if (crew.length > 1) col(t('card.topAgents'), crew.map(a => a.product), 80);
     else if ((D.models || []).length) col(t('card.topModels'), D.models.map(m => m.name), 80);
     else col(t('card.topGenres'), genres, 80);
-    const sk = SKILLS.length ? SKILLS.map(s => '/' + s.name) : SLASH.length ? SLASH.map(s => '/' + s.name) : crew.length > 1 && (D.models || []).length ? D.models.map(m => m.name) : (D.tools || []).map(n => toolLabel(n.name));
+    const cmd = s => (RTL ? '\u200E/' : '/') + s.name; // the mark keeps the slash in front in right-to-left text
+    const sk = SKILLS.length ? SKILLS.map(cmd) : SLASH.length ? SLASH.map(cmd) : crew.length > 1 && (D.models || []).length ? D.models.map(m => m.name) : (D.tools || []).map(n => toolLabel(n.name));
     const skTitle = SKILLS.length ? 'card.topSkills' : SLASH.length ? 'card.topCommands' : crew.length > 1 && (D.models || []).length ? 'card.topModels' : 'card.topTools';
     if (sk.length) col(t(skTitle), sk, 560);
     else if (CH) col(t('card.inApp'), [t('count.chat', { n: CH.conversations || 0 }), t('count.artifact', { n: CH.artifacts || 0 }), t('count.project', { n: CH.projects || 0 })], 560);

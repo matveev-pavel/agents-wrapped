@@ -342,6 +342,12 @@ test('month names under the chart differ in every language', () => {
   }
 });
 
+test('commands on a right-to-left card keep the slash in front', async () => {
+  const card = lang => runPage(renderHtml(SAMPLE, { locale: { lang, dict: EN, base: EN } }).html).card();
+  assert.ok((await card('he')).includes('\u200E/frontend-design'));
+  assert.ok((await card('en')).includes('/frontend-design'));
+});
+
 test('dates are Gregorian in every language, like the counts behind them', () => {
   const { slides } = runPage(renderHtml(SAMPLE, { locale: { lang: 'fa', dict: EN, base: EN } }).html);
   assert.match(slides, /Busiest month: <span[^>]*>اکتبر</);
