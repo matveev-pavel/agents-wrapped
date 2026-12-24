@@ -327,7 +327,7 @@ test('the model slide names what its shares count: replies, tokens, or nothing w
 });
 
 test('the direction follows the script of the language', () => {
-  for (const [lang, dir] of [['ps', 'rtl'], ['ckb', 'rtl'], ['he', 'rtl'], ['az-Arab', 'rtl'], ['az', 'ltr'], ['de', 'ltr']]) {
+  for (const [lang, dir] of [['ps', 'rtl'], ['ckb', 'rtl'], ['he', 'rtl'], ['az-Arab', 'rtl'], ['ku-Yezi', 'rtl'], ['az', 'ltr'], ['de', 'ltr']]) {
     const { html } = renderHtml(SAMPLE, { locale: { lang, dict: EN, base: EN } });
     assert.ok(html.includes(`<html lang="${lang}" dir="${dir}">`), lang);
     assert.equal(runPage(html).dir, dir, lang);
@@ -335,11 +335,16 @@ test('the direction follows the script of the language', () => {
 });
 
 test('month names under the chart differ in every language', () => {
-  for (const lang of ['en', 'ru', 'fr', 'de', 'es', 'ar', 'ja', 'pt-BR', 'tr', 'hy']) {
+  for (const lang of ['en', 'ru', 'fr', 'de', 'es', 'ar', 'ja', 'pt-BR', 'tr', 'hy', 'fa', 'he-u-ca-hebrew']) {
     const { slides } = runPage(renderHtml(SAMPLE, { locale: { lang, dict: EN, base: EN } }).html);
     const months = slides.match(/<div class="tlm">(.*?)<\/div>/)[1].match(/>[^<]+</g);
     assert.equal(new Set(months).size, 12, `${lang}: ${months.join(' ')}`);
   }
+});
+
+test('dates are Gregorian in every language, like the counts behind them', () => {
+  const { slides } = runPage(renderHtml(SAMPLE, { locale: { lang: 'fa', dict: EN, base: EN } }).html);
+  assert.match(slides, /Busiest month: <span[^>]*>اکتبر</);
 });
 
 test('text on slides and on the card has a contrast of at least 4.5:1', () => {
@@ -351,6 +356,10 @@ test('text on slides and on the card has a contrast of at least 4.5:1', () => {
   const slides = [...tpl.matchAll(/^  (\w+): +\{bg:'(#\w{6})', fg:'(#\w{6})'/gm)];
   assert.equal(slides.length, 10);
   for (const [, name, bg, fg] of slides) assert.ok(ratio(rgb(bg), rgb(fg)) >= 4.5, `slide ${name}: ${ratio(rgb(bg), rgb(fg)).toFixed(2)}`);
+  // a wrong quiz answer stays readable: a darker button, not a faded one
+  const [, shade] = tpl.match(/\.opt\.wrong\{background:rgba\(22,20,18,([.\d]+)\)/), violet = slides.find(s => s[1] === 'violet');
+  assert.ok(ratio(mix(rgb('#161412'), rgb(violet[2]), +shade), rgb(violet[3])) >= 4.5);
+  assert.ok(!/\.opt\.wrong\{[^}]*opacity/.test(tpl));
   const themes = vm.runInNewContext(tpl.match(/const THEMES = (\[\s+\{ key:[\s\S]*?\]);/)[1]);
   assert.equal(themes.length, 4);
   for (const z of themes) {

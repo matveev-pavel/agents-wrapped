@@ -29,7 +29,7 @@ body{display:grid;place-items:center;transition:background .8s ease}
 .bars{position:absolute;top:2.6cqw;left:3cqw;right:3cqw;display:flex;gap:1cqw;z-index:50}
 .bar{flex:1;height:.8cqw;min-height:3px;border-radius:9px;background:rgba(127,127,127,.35);overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:currentColor;border-radius:9px}
-.chrome{position:absolute;top:5.2cqw;left:4cqw;right:max(4cqw,22px - 4.3cqw);display:flex;justify-content:flex-end;align-items:center;z-index:50;pointer-events:none}
+.chrome{position:absolute;top:max(5.2cqw,22px - 4.3cqw);left:4cqw;right:max(4cqw,22px - 4.3cqw);display:flex;justify-content:flex-end;align-items:center;z-index:50;pointer-events:none}
 .chrome .btns{display:flex;gap:max(2cqw,44px - 8.6cqw)}
 .chrome button{all:unset;pointer-events:auto;position:relative;cursor:pointer;width:8.6cqw;height:8.6cqw;border-radius:50%;display:grid;place-items:center;background:rgba(127,127,127,.18)}
 /* at least 44px to touch, whatever the drawn size */
@@ -94,7 +94,7 @@ body{display:grid;place-items:center;transition:background .8s ease}
 .opt{all:unset;box-sizing:border-box;min-height:44px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:4.6cqw 5cqw;border-radius:99cqw;font-weight:800;font-size:6.6cqw;border:.6cqw solid currentColor;transition:transform .2s, background .3s, color .3s;position:relative;z-index:35}
 .opt:hover{transform:scale(1.02)}
 .opt.right{background:var(--lime);color:var(--ink);border-color:var(--lime)}
-.opt.wrong{opacity:.4;animation:shake .4s}
+.opt.wrong{background:rgba(22,20,18,.22);border-color:transparent;animation:shake .4s}
 @keyframes shake{25%{transform:translateX(-2cqw)}75%{transform:translateX(2cqw)}}
 /* tiles */
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:3cqw}
@@ -119,7 +119,7 @@ body{display:grid;place-items:center;transition:background .8s ease}
 .actions button.ghost{background:transparent;color:#fff;border:.5cqw solid rgba(255,255,255,.6)}
 .start{all:unset;box-sizing:border-box;min-height:44px;cursor:pointer;display:inline-flex;align-items:center;gap:3cqw;padding:4.4cqw 8cqw;border-radius:99cqw;background:var(--ink);color:var(--cream);font-weight:800;font-size:5.4cqw;position:relative;z-index:35}
 .start svg{width:5cqw;height:5cqw;fill:currentColor}
-.cta{display:block;position:relative;z-index:35;text-align:center;margin-bottom:2.4cqw;padding:3.8cqw 4cqw;border-radius:99cqw;background:var(--lime);color:var(--ink);font-weight:800;font-size:4.8cqw;line-height:1.15;text-decoration:none;overflow-wrap:anywhere}
+.cta{display:grid;place-items:center;box-sizing:border-box;min-height:44px;position:relative;z-index:35;text-align:center;margin-bottom:2.4cqw;padding:3.8cqw 4cqw;border-radius:99cqw;background:var(--lime);color:var(--ink);font-weight:800;font-size:4.8cqw;line-height:1.15;text-decoration:none;overflow-wrap:anywhere}
 .stage :focus-visible{outline:max(2px,.7cqw) solid var(--focus,currentColor);outline-offset:max(2px,.7cqw)}
 .books{display:grid;grid-template-columns:repeat(18,1fr);align-items:end;gap:2cqw .8cqw;border-bottom:1cqw solid #161412}
 .books i{width:100%;border-radius:.8cqw .8cqw .3cqw .3cqw;opacity:0;transform:translateY(-60cqw)}
@@ -305,19 +305,20 @@ const PF1 = new Intl.NumberFormat(LANG, { style: 'percent', maximumFractionDigit
 const percent = p => PF1.format((p || 0) / 100); // p is already in percent (2 → 2%)
 const pct = x => { const p = (x || 0) * 100; return p >= 10 ? PF0.format(x) : p >= 1 ? PF1.format(Math.round(p * 10) / 1000) : t('common.lessThan', { v: PF0.format(0.01) }); };
 const dt = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
-const DFL = new Intl.DateTimeFormat(LANG, { day: 'numeric', month: 'long' });
+// the data is counted by Gregorian months, whatever calendar the language uses by default (fa, he-u-ca-hebrew)
+const DFL = new Intl.DateTimeFormat(LANG, { calendar: 'gregory', day: 'numeric', month: 'long' });
 const dateLong = k => DFL.format(dt(k));
 const dateRange = (a, b) => { try { return DFL.formatRange(dt(a), dt(b)); } catch { return `${dateLong(a)} – ${dateLong(b)}`; } };
-const monthShort = m => new Intl.DateTimeFormat(LANG, { month: 'short' }).format(new Date(2026, m, 15)).replace(/\.$/, '');
+const monthShort = m => new Intl.DateTimeFormat(LANG, { calendar: 'gregory', month: 'short' }).format(new Date(2026, m, 15)).replace(/\.$/, '');
 // under narrow columns: three letters ("Sept" → "Sep"), else one letter, else a number; whichever keeps the months apart
 const monthTiny = (() => {
   const all = Array.from({ length: 12 }, (_, m) => monthShort(m)); if (all.every(x => x.length <= 3)) return m => all[m];
   const cut = all.map(x => x.slice(0, 3)), distinct = xs => new Set(xs).size === 12;
   if (distinct(cut) && all.every(x => /^[\p{Script=Latin}\p{Script=Cyrillic}]+$/u.test(x))) return m => cut[m];
-  const named = month => { const f = new Intl.DateTimeFormat(LANG, { month }); return Array.from({ length: 12 }, (_, m) => f.format(new Date(2026, m, 15))); };
+  const named = month => { const f = new Intl.DateTimeFormat(LANG, { calendar: 'gregory', month }); return Array.from({ length: 12 }, (_, m) => f.format(new Date(2026, m, 15))); };
   const narrow = named('narrow'), list = distinct(narrow) ? narrow : named('numeric'); return m => list[m];
 })();
-const monthLong = m => new Intl.DateTimeFormat(LANG, { month: 'long' }).format(new Date(2026, m, 15));
+const monthLong = m => new Intl.DateTimeFormat(LANG, { calendar: 'gregory', month: 'long' }).format(new Date(2026, m, 15));
 const weekday = (d, style = 'long') => new Intl.DateTimeFormat(LANG, { weekday: style }).format(new Date(2026, 0, 4 + d)); // 2026-01-04 is a Sunday
 const hourLabel = h => new Intl.DateTimeFormat(LANG, { hour: 'numeric', minute: '2-digit' }).format(new Date(2026, 0, 1, h));
 const listFmt = items => { try { return new Intl.ListFormat(LANG, { type: 'conjunction' }).format(items); } catch { return items.join(', '); } };
