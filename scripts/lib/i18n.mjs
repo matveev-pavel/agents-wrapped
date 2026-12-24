@@ -22,11 +22,14 @@ export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 export const BUILTIN_DIR = path.join(ROOT, 'locales');
 export const DEFAULT_USER_DIR = path.join(os.homedir(), 'agents-wrapped', 'locales');
 export const BASE_LANG = 'en';
-export const RTL_LANGS = ['ar', 'he', 'fa', 'ur'];
+const RTL_SCRIPTS = ['Arab', 'Hebr', 'Syrc', 'Thaa', 'Nkoo', 'Adlm', 'Rohg', 'Mand', 'Samr'];
 const PLURAL_KEYS = ['zero', 'one', 'two', 'few', 'many', 'other'];
 export const GLOBAL_PLACEHOLDERS = ['year', 'name', 'product', 'brand', 'withBrand', 'brandGen'];
 
-export const isRtl = lang => RTL_LANGS.includes(String(lang || '').toLowerCase().split('-')[0]);
+// By the script the language is written in: ar, he, fa, ur, but also ps, ckb, ug, dv; "az-Arab" yes, "az" no.
+export function isRtl(lang) {
+  try { return RTL_SCRIPTS.includes(new Intl.Locale(normalizeLang(lang) || BASE_LANG).maximize().script); } catch { return false; }
+}
 
 // BCP 47 tag as Intl understands it ('pt_br' → 'pt-BR'); null if Intl rejects it.
 export function normalizeLang(lang) {

@@ -195,7 +195,8 @@
   },
   "model": {
     "title": "Model of the year",
-    "share": "{share} of all replies"
+    "share": "{share} of all replies",
+    "shareTokens": "{share} of all tokens"
   },
   "projects": {
     "title": "Top projects",

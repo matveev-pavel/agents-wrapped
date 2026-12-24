@@ -203,7 +203,7 @@ export function buildData({ A: A0, minuteMap: wall, extra }, opts) {
     },
     chat: null,
     value: { usd: Math.round(usd), perActiveDay: Math.round(perDay * 100) / 100, topPct, benchmark: opts.benchmark ? 'anthropic-claude-code' : null },
-    models: models.slice(0, 6), allModels: models,
+    models: models.slice(0, 6), allModels: models, modelsBy: byMsgs ? 'replies' : 'tokens',
     projects: projects.slice(0, 5).map(projRow),
     allProjects: projects.slice(0, 30).map(projRow),
     skills: top(A.skills, 5), slash: top(A.slash, 5), tools: top(A.tools, 8),

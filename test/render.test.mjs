@@ -33,7 +33,7 @@ function fakeLocaleDir() {
 
 // Runs the page script against a fake DOM and returns the slide ids, the slides' HTML, the slide events and a way to
 // draw the share card (its texts are recorded).
-function runPage(html, search = '', { readyState = 'complete', url = 'https://matveev.ai/wrapped/demo/' } = {}) {
+function runPage(html, search = '', { readyState = 'complete', url = 'https://matveev.ai/wrapped/demo/', calm = false } = {}) {
   const block = id => html.match(new RegExp(`<script id="${id}" type="application/json">([\\s\\S]*?)</script>`))[1];
   const code = html.slice(html.indexOf('<script>\n"use strict";') + '<script>'.length, html.lastIndexOf('</script>'));
   const els = new Map();
@@ -69,7 +69,7 @@ function runPage(html, search = '', { readyState = 'complete', url = 'https://ma
     document, location: { search, protocol: new URL(url).protocol, hostname: new URL(url).hostname }, URL: FakeURL, URLSearchParams, CustomEvent, dispatchEvent: e => events.push(e), Intl, Math, Date, JSON, Promise, Object, Array, String, Number, Set, Map, RegExp,
     getComputedStyle: () => ({ getPropertyValue: () => '', animationDelay: '0s' }),
     requestAnimationFrame: () => 0, performance: { now: () => 0 }, setTimeout: () => 0, setInterval: () => 0, clearInterval() {}, clearTimeout() {},
-    navigator: {}, console,
+    navigator: {}, console, matchMedia: q => ({ matches: calm && /reduced-motion/.test(q) }),
   };
   ctx.window = ctx;
   vm.runInNewContext(code, ctx, { filename: 'template.html' });
@@ -273,8 +273,8 @@ test('a translation made for an older version: strings with unknown placeholders
   assert.match(page.slides, /Where the work happened/);
   assert.match(page.slides, /Где|Мелочи года/);
   const texts = await page.card();
-  assert.ok(texts.includes('с агентами') && texts.includes('Мой тип с агентами'), texts.join(' | '));
-  assert.ok(!texts.some(s => /card\.|\{\w+\}|with AI agents/i.test(s)), texts.join(' | '));
+  assert.ok(texts.includes('with AI agents') && texts.includes('My type') && texts.includes('hours with agents'), texts.join(' | '));
+  assert.ok(!texts.some(s => /card\.|\{\w+\}/.test(s)), texts.join(' | '));
 });
 
 test('an English dictionary of the user\'s own may be incomplete', () => {
@@ -302,6 +302,62 @@ test('lines do not break before a dash or after a number, and month names under 
   assert.ok(!page.rawSlides.includes(' — '), 'the space before a dash does not break');
   const months = html => html.match(/<div class="tlm">(.*?)<\/div>/)[1].replace(/<[^>]+>/g, ' ').trim().split(/\s+/);
   assert.deepEqual(months(page.slides), ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек']);
+});
+
+test('the card of a 1.0.0 translation has no "your"', async () => {
+  const dict = clone(EN);
+  for (const k of Object.keys(dict.card)) if (k.endsWith('All')) delete dict.card[k];
+  Object.assign(dict.brand, { all: 'your agents', allWith: 'with your agents', allGen: 'your agents' });
+  const texts = await runPage(renderHtml(SAMPLE, { locale: { lang: 'de', dict, base: EN } }).html).card();
+  assert.ok(!texts.some(s => /\byour?\b/i.test(s)), texts.join(' | '));
+});
+
+test('the model slide names what its shares count: replies, tokens, or nothing when an old JSON does not say', () => {
+  const line = change => { const d = clone(SAMPLE); change(d); return runPage(renderHtml(d, { locale: 'en' }).html).slides; };
+  assert.match(line(() => {}), /41% of all replies/);
+  assert.match(line(d => { d.modelsBy = 'tokens'; }), /41% of all tokens/);
+  assert.match(line(d => { delete d.modelsBy; d.models.forEach(m => { m.msgs = 0; m.tokens = 5; }); }), /41% of all tokens/);
+  assert.match(line(d => { delete d.modelsBy; d.models[0].msgs = 9; }), /41% of all replies/);
+  assert.match(line(d => { delete d.modelsBy; }), />41%<\/div>/);
+  const A = newAgg(); A.models = { 'gpt-6.2-sol': { input: 75, output: 0, cacheRead: 0, cacheWrite: 0, msgs: 0, usd: 0 } };
+  const minuteMap = new Uint8Array(367 * 1440);
+  assert.equal(buildData({ A, minuteMap, extra: {} }, { year: 2026, name: 'Sam' }).modelsBy, 'tokens');
+  A.models['gpt-6.2-sol'].msgs = 3;
+  assert.equal(buildData({ A, minuteMap, extra: {} }, { year: 2026, name: 'Sam' }).modelsBy, 'replies');
+});
+
+test('the direction follows the script of the language', () => {
+  for (const [lang, dir] of [['ps', 'rtl'], ['ckb', 'rtl'], ['he', 'rtl'], ['az-Arab', 'rtl'], ['az', 'ltr'], ['de', 'ltr']]) {
+    const { html } = renderHtml(SAMPLE, { locale: { lang, dict: EN, base: EN } });
+    assert.ok(html.includes(`<html lang="${lang}" dir="${dir}">`), lang);
+    assert.equal(runPage(html).dir, dir, lang);
+  }
+});
+
+test('month names under the chart differ in every language', () => {
+  for (const lang of ['en', 'ru', 'fr', 'de', 'es', 'ar', 'ja', 'pt-BR', 'tr', 'hy']) {
+    const { slides } = runPage(renderHtml(SAMPLE, { locale: { lang, dict: EN, base: EN } }).html);
+    const months = slides.match(/<div class="tlm">(.*?)<\/div>/)[1].match(/>[^<]+</g);
+    assert.equal(new Set(months).size, 12, `${lang}: ${months.join(' ')}`);
+  }
+});
+
+test('text on slides and on the card has a contrast of at least 4.5:1', () => {
+  const tpl = fs.readFileSync(path.join(HERE, '..', 'assets', 'template.html'), 'utf8');
+  const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  const lum = c => { const [r, g, b] = c.map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); };
+  const mix = (over, under, a) => over.map((v, i) => v * a + under[i] * (1 - a));
+  const slides = [...tpl.matchAll(/^  (\w+): +\{bg:'(#\w{6})', fg:'(#\w{6})'/gm)];
+  assert.equal(slides.length, 10);
+  for (const [, name, bg, fg] of slides) assert.ok(ratio(rgb(bg), rgb(fg)) >= 4.5, `slide ${name}: ${ratio(rgb(bg), rgb(fg)).toFixed(2)}`);
+  const themes = vm.runInNewContext(tpl.match(/const THEMES = (\[\s+\{ key:[\s\S]*?\]);/)[1]);
+  assert.equal(themes.length, 4);
+  for (const z of themes) {
+    const tile = mix(rgb(z.tile || z.fg), rgb(z.bg), .14);
+    for (const [what, a, b] of [['text', z.bg, z.fg], ['panel', z.panel, z.pfg]]) assert.ok(ratio(rgb(a), rgb(b)) >= 4.5, `card ${z.key} ${what}`);
+    assert.ok(ratio(tile, rgb(z.fg)) >= 4.5, `card ${z.key} tile: ${ratio(tile, rgb(z.fg)).toFixed(2)}`);
+  }
 });
 
 test('plugin skills are shown without the plugin name, unless two would get the same one', async () => {

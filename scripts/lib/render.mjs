@@ -69,7 +69,7 @@ export function renderHtml(data, { locale } = {}) {
   const loc = !locale ? loadLocale(data?.lang || 'en') : typeof locale === 'string' ? loadLocale(locale) : locale;
   const d = stripPrivate(upgradeLegacy(data));
   const lang = loc.lang || 'en';
-  const payload = { lang, dict: loc.base ? pageDict(loc.dict, loc.base) : loc.dict, base: loc.dict === loc.base ? {} : loc.base };
+  const payload = { lang, rtl: isRtl(lang), dict: loc.base ? pageDict(loc.dict, loc.base) : loc.dict, base: loc.dict === loc.base ? {} : loc.base };
   const tpl = fs.readFileSync(TEMPLATE, 'utf8');
   const html = tpl
     .replace('<html lang="en" dir="ltr">', `<html lang="${lang.replace(/[^A-Za-z0-9-]/g, '')}" dir="${isRtl(lang) ? 'rtl' : 'ltr'}">`)

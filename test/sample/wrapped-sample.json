@@ -78,6 +78,7 @@
       "Gemini 3 Flash Preview"
     ]
   },
+  "modelsBy": "replies",
   "models": [
     {
       "name": "Opus 5.5",
