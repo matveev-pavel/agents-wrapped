@@ -81,7 +81,7 @@ test('the next slide cuts an accent off, together with its reverb', () => {
 });
 
 test('never two accents at once: quick swipes, a late timer, a page that was busy', () => {
-  const rows = [Array.from({ length: 30 }, (_, i) => ['at', 1 + i * .2]), [['at', .8], ['lag', .86], ['lag', .9], ['lag', .97], ['at', 1.1]], [['at', 1], ['lag', 1.24], ['stall', 1.3], ['at', 1.5]]];
+  const rows = [Array.from({ length: 30 }, (_, i) => ['at', 1 + i * .2]), [['at', .8], ['lag', .86], ['lag', .9], ['lag', .97], ['at', 1.1]], [['at', 1], ['lag', 1.24], ['stall', 1.3], ['at', 1.5]], [['at', 1], ['lag', 1.41]]];
   for (const moves of rows) {
     const p = on(4), accents = moves.map(([how, t]) => { p[how](t); return p.accent('impact'); });
     for (let t = .7; t < 9; t += .005) assert.ok(accents.filter(a => a.some(s => heard(s, t))).length <= 1, `two accents at ${t.toFixed(3)}`);
