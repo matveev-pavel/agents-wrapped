@@ -13,12 +13,12 @@ const STEP = 60 / 112 / 4, near = (a, b) => Math.abs(a - b) < 1e-6;
 
 // A context that remembers its sources, the gain curves and what is connected to what.
 function fakeContext() {
-  const sources = [], ctx = { currentTime: 0, sampleRate: 8000, state: 'running', destination: { to: [] } };
+  const sources = [], ctx = { currentTime: 0, sampleRate: 8000, state: 'running', destination: { to: [], speakers: true } };
   const param = base => { let events = []; const add = (k, v, t) => { assert.ok(t >= ctx.currentTime - 1e-6, 'nothing is scheduled in the past'); events.push({ k, v, t }); };
     return { get value() { return this.at(ctx.currentTime); }, set value(v) { base = v; }, setValueAtTime: (v, t) => add('set', v, t), linearRampToValueAtTime: (v, t) => add('ramp', v, t), exponentialRampToValueAtTime: (v, t) => { assert.ok(v > 0); add('ramp', v, t); },
       cancelScheduledValues: t => { events = events.filter(e => e.t < t); },
       at(t) { let v = base, from = 0; for (const e of [...events].sort((a, b) => a.t - b.t)) { if (e.t <= t) { v = e.v; from = e.t; } else { if (e.k === 'ramp') v += (e.v - v) * (t - from) / (e.t - from); break; } } return v; } }; };
-  const node = extra => { const n = { to: [], gain: param(1), frequency: param(440), Q: param(1), detune: param(0), threshold: param(0), ratio: param(1), connect(x) { n.to.push(x); }, disconnect() { n.to = []; }, ...extra }; return n; };
+  const node = extra => { const n = { to: [], gain: param(1), frequency: param(440), Q: param(1), detune: param(0), threshold: param(0), ratio: param(1), connect(x) { n.to.push(x); }, off: Infinity, disconnect() { n.off = Math.min(n.off, ctx.currentTime); }, ...extra }; return n; };
   const source = kind => () => { const s = node({ kind, start(t) { assert.ok(t >= ctx.currentTime - 1e-6, 'nothing starts in the past'); s.from = t; s.note = Math.round(69 + 12 * Math.log2(s.frequency.value / 440)); },
     stop(t) { if (s.until == null || ctx.currentTime < s.until) s.until = t; } }); sources.push(s); return s; }; // once it has ended, stop() does nothing
   Object.assign(ctx, { sources, createGain: () => node({ isGain: true }), createConvolver: () => node(), createDynamicsCompressor: () => node(), createBiquadFilter: () => node(),
@@ -28,9 +28,9 @@ function fakeContext() {
 }
 // The loudest way from a source's own envelope to the speakers at a moment; the reverb tail takes the same ways.
 function way(s, t) {
-  const walk = n => (n.isGain ? n.gain.at(t) : 1) * (n.to.length ? Math.max(...n.to.map(walk)) : 1);
+  const walk = n => (n.speakers ? 1 : n.to.length && t < n.off ? (n.isGain ? n.gain.at(t) : 1) * Math.max(...n.to.map(walk)) : 0);
   let env = s; while (!env.isGain) env = env.to[0];
-  return env.to.length ? Math.max(...env.to.map(n => (n.to.length ? walk(n) : 0))) : 0;
+  return Math.max(0, ...env.to.map(walk));
 }
 const heard = (s, t) => s.from <= t && s.until > t && way(s, t) > 1e-3;
 const isChord = s => s.type === 'sawtooth' && s.note >= 50;
