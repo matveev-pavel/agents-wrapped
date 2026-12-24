@@ -64,14 +64,17 @@ body{display:grid;place-items:center;transition:background .8s ease}
 .big{font-weight:800;font-size:25cqw;line-height:.85;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
 .body{font-weight:500;font-size:4.5cqw;line-height:1.28}
 .spacer{flex:1}
+/* a decoration that takes only the free height between texts, so it cannot cross them on a short screen */
+.art{flex:1;min-height:0;position:relative;margin-inline-end:-22cqw}.art .shapes{overflow:visible}.art .shape{inset:0;display:flex;align-items:center;justify-content:flex-end;animation:none}
+.art svg{height:min(100%,var(--w));width:auto;aspect-ratio:1;animation:drift var(--t,14s) ease-in-out infinite}
 .mt1{margin-top:2cqw}.mt2{margin-top:4cqw}.mt3{margin-top:7cqw}
 /* ranked list: name and value on one line, the bar under them; the list sits at the bottom and fills what the title leaves */
-.meters{flex:1 0 auto;display:flex;flex-direction:column;justify-content:flex-end;gap:min(5.4cqw,2.6cqh);padding-top:6cqw}
+.meters{flex:1 0 auto;display:flex;flex-direction:column;justify-content:flex-end;gap:min(5.4cqw,2.4cqh);padding-top:min(6cqw,3cqh)}
 .meter{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:min(1.7cqw,.95cqh) 4cqw;font-size:min(5.8cqw,3.4cqh);line-height:1.1;font-weight:700;letter-spacing:-.01em}
 .meter .lab{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.meter .lab[dir=ltr]{text-align:start}
 .meter .val{font-variant-numeric:tabular-nums;white-space:nowrap}
 .meter .track{grid-column:1/-1;height:min(4.6cqw,2.6cqh);border-radius:1.4cqw;overflow:hidden}
-.meters.some{gap:min(6.6cqw,3.4cqh)}.meters.some .meter{font-size:min(6.8cqw,3.9cqh)}.meters.some .track{height:min(7.4cqw,4.2cqh)}
+.meters.some{gap:min(6.6cqw,2.9cqh)}.meters.some .meter{font-size:min(6.8cqw,3.9cqh)}.meters.some .track{height:min(7.4cqw,3.8cqh)}
 .meters.few{gap:min(9cqw,5cqh)}.meters.few .meter{font-size:min(8cqw,4.6cqh)}.meters.few .track{height:min(13cqw,7.4cqh)}
 .meters.tight{gap:min(4.4cqw,2.2cqh)}.meters.tight .meter{font-size:min(5.4cqw,3.1cqh)}.meters.tight .track{height:min(3.8cqw,2.2cqh)}
 .meter .fill{display:block;height:100%;border-radius:1.4cqw;width:0;transition:width 1.3s cubic-bezier(.2,.9,.2,1)}
@@ -364,7 +367,9 @@ const P = {
 /* decorative shapes: cut-paper feel, never logos */
 function shapes(list) {
   return `<div class="shapes">${list.map(s => {
-    const st = `left:${s.x}cqw;top:${s.y}cqh;width:${s.w}cqw;height:${s.w}cqw;--t:${s.t||14}s;--dx:${s.dx||3}cqw;--dy:${s.dy||-4}cqw;--rot:${s.r||18}deg;opacity:${s.o??1}`;
+    // x, y: fixed place (min: not above this many cqw); without them the shape fills an .art box
+    const place = s.x == null ? '' : `left:${s.x}cqw;top:${s.min ? `max(${s.y}cqh,${s.min}cqw)` : `${s.y}cqh`};width:${s.w}cqw;height:${s.w}cqw;`;
+    const st = `${place}--t:${s.t||14}s;--dx:${s.dx??3}cqw;--dy:${s.dy??-4}cqw;--w:${s.w}cqw;--rot:${s.r||18}deg;opacity:${s.o??1}`;
     let svg = '';
     if (s.k === 'circle') svg = `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="${s.c}"/></svg>`;
     if (s.k === 'ring') svg = `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="${s.c}" stroke-width="12"/></svg>`;
@@ -460,7 +465,7 @@ const CTA = (() => { const c = D.cta; if (!c || typeof c.label !== 'string' || !
 add({ id: 'cover', theme: 'cream', dur: 0, energy: 0, html: () => {
   const top = t('cover.titleTop'), bottom = t('cover.titleBottom');
   return `
-  ${shapes([{k:'circle',x:66,y:-4,w:44,c:'#6C4BFF',t:12},{k:'flower',x:-24,y:68,w:78,c:P.cream.ac,t:18,dy:-3}])}
+  ${shapes([{k:'circle',x:66,y:-4,w:44,c:'#6C4BFF',t:12},{k:'flower',x:-24,y:68,min:firstName && vlen(firstName) > 14 ? 126 : 114,w:78,c:P.cream.ac,t:18,dy:-3}])}
   <div class="content">
     <div class="h2 a" style="--d:.1s">${firstName ? th('cover.kickerName') : th('cover.kicker')}</div>
     <div class="h1 a mt1" style="--d:.2s;font-size:${bigSize(top, 36)}cqw">${esc(top)}</div>
@@ -508,11 +513,10 @@ add({ id: 'days', theme: 'lime', dur: 8500, energy: 2, html: () => {
   if (new Set(opts).size < 3) opts = [actual, actual + 7, Math.max(1, Math.round(actual / 3))];
   opts = opts.map(v => ({ v, right: v === actual })).sort(() => Math.random() - .5);
   add({ id: 'quiz', theme: 'violet', dur: 0, energy: 2, quiz: true, html: () => `
-    ${shapes([{k:'star',x:70,y:34,w:34,c:'#C8F43A',t:22,r:90}])}
     <div class="content">
       <div class="h1 a" style="--d:.1s">${th(useHours ? 'quiz.hours' : 'quiz.prompts')}</div>
-      <div class="spacer"></div>
-      <div class="opts">${opts.map((o, i) => `<button class="opt a" style="--d:${.5 + i*.15}s" data-right="${o.right}"><span>${fmt(o.v)}</span><span class="mark"></span></button>`).join('')}</div>
+      <div class="art mt3">${shapes([{k:'star',w:34,c:'#C8F43A',t:22,r:90,dx:0,dy:0}])}</div>
+      <div class="opts mt3">${opts.map((o, i) => `<button class="opt a" style="--d:${.5 + i*.15}s" data-right="${o.right}"><span>${fmt(o.v)}</span><span class="mark"></span></button>`).join('')}</div>
       <div class="h3 mt2" id="quizMsg" role="status" style="min-height:8cqw"></div>
     </div>`,
     enter(el) { el.querySelectorAll('.opt').forEach(b => { b.classList.remove('right', 'wrong'); b.disabled = false; b.querySelector('.mark').textContent = ''; b.onclick = (e) => {
@@ -550,7 +554,7 @@ const BIG_LAUNCHERS = LAUNCHERS.filter(l => whereShare(l.id) >= 0.08 || (l.hours
 // A ranked list with bars: the name and the value on one line, the bar under them. items: { label, value, part (0..1), color, dir }
 const meters = (items, track, delay = .5, size = items.length <= 3 ? 'few' : items.length <= 5 ? 'some' : '') => `<div class="meters ${size}">${items.map((x, i) => `<div class="meter a" style="--d:${(delay + i*.12).toFixed(2)}s"><span class="lab"${x.dir ? ` dir="${x.dir}"` : ''}>${esc(x.label)}</span><span class="val">${esc(x.value)}</span><span class="track" style="background:${track}"><span class="fill" data-w="${Math.max(2, x.part * 100)}" style="background:${x.color}"></span></span></div>`).join('')}</div>`;
 // Number tiles that share the free height of the slide. tiles: { n | text, label, bg, fg }
-const tileGrid = tiles => `<div class="tiles fill mt3">${tiles.map((x, i) => `<div class="tile pop" style="--d:${(.7 + i*.15).toFixed(2)}s;background:${x.bg};color:${x.fg}">${x.text != null ? `<b style="font-size:${Math.min(9.5, 60 / Math.max(...String(x.text).split(/\s+/).map(vlen)))}cqw;overflow-wrap:anywhere">${esc(x.text)}</b>` : `<b data-count="${x.n}" style="font-size:${Math.min(17, 70 / Math.max(1, vlen(fmt(x.n))))}cqw">0</b>`}<span>${esc(x.label)}</span></div>`).join('')}</div>`;
+const tileGrid = tiles => `<div class="tiles fill mt3">${tiles.map((x, i) => `<div class="tile pop" style="--d:${(.7 + i*.15).toFixed(2)}s;background:${x.bg};color:${x.fg}">${x.text != null ? `<b style="font-size:${Math.min(9.5, 60 / Math.max(...String(x.text).split(/\s+/).map(vlen)))}cqw;overflow-wrap:anywhere">${esc(x.text)}</b>` : `<b data-count="${x.n}" style="font-size:min(${Math.min(17, 70 / Math.max(1, vlen(fmt(x.n))))}cqw,${tiles.length > 4 ? 8 : 9}cqh)">0</b>`}<span>${esc(x.label)}</span></div>`).join('')}</div>`;
 
 function addCrewSlides() {
   if (LINEUP.length < 2) return;
@@ -658,7 +662,7 @@ if (topModel) {
     ${shapes([{k:'star',x:46,y:4,w:66,c:'#FFFFFF',t:26,r:120,o:.55}])}
     <div class="content">
       <div class="h2 a" style="--d:.1s">${th('model.title')}</div>
-      <div class="big pop" style="--d:.25s;font-size:${bigSize(nameLines.reduce((a, w) => w.length > a.length ? w : a, ''), nameLines.length > 2 ? 26 : 36)}cqw;margin-top:3cqw;line-height:.86" dir="ltr">${nameLines.map(esc).join('<br>')}</div>
+      <div class="big pop" style="--d:.25s;font-size:min(${bigSize(nameLines.reduce((a, w) => w.length > a.length ? w : a, ''), nameLines.length > 2 ? 26 : 36)}cqw,${nameLines.length > 2 ? 14 : 20}cqh);margin-top:3cqw;line-height:.86" dir="ltr">${nameLines.map(esc).join('<br>')}</div>
       <div class="h3 a mt2" style="--d:.8s">${th('model.share', { share: pct(topModel.share) })}</div>
       ${others.length ? meters(others.map(m => ({ label: m.name, value: pct(m.share), part: m.share / maxShare, color: '#161412' })), 'rgba(22,20,18,.12)', 1.2, 'tight') : ''}
     </div>` });
@@ -725,11 +729,12 @@ if ((D.useCases || []).length) {
         if (circles.every(c => Math.hypot(c.x - x, c.y - y) >= c.r + r + 1)) best = { x, y, r }; }
       if (best) circles.push({ ...best, u, i }); else ok = false; });
     if (ok) break; }
+  const top0 = Math.min(...circles.map(c => c.y - c.r)), bottom = Math.max(...circles.map(c => c.y + c.r));
   add({ id: 'usecases', theme: 'pink', dur: 8500, energy: 3, html: () => `
     <div class="content">
       <div class="h1 a" style="--d:.1s">${th('usecases.title')}</div>
       <div class="spacer"></div>
-      <div style="position:relative;width:${W}cqw;height:${H}cqw;flex:none" dir="ltr">${circles.map(c => `<div class="pop" style="--d:${.6 + c.i*.15}s;position:absolute;left:${c.x - c.r}cqw;top:${c.y - c.r}cqw;width:${2*c.r}cqw;height:${2*c.r}cqw;border-radius:50%;background:${cols[c.i]};color:${fg[c.i]};display:grid;place-items:center;text-align:center;padding:1.2cqw"><div dir="auto"><div style="font-weight:800;font-size:${Math.max(5, c.r/3)}cqw;line-height:1">${esc(pct(c.u.share))}</div><div style="font-weight:700;font-size:${Math.max(3.1, c.r/6.4)}cqw;line-height:1.1;margin-top:.8cqw">${esc(genreName(useKey(c.u)))}</div></div></div>`).join('')}</div>
+      <div style="--u:min(1cqw,.62cqh);position:relative;width:calc(${W}*var(--u));height:calc(${(bottom - top0).toFixed(1)}*var(--u));flex:none;align-self:center" dir="ltr">${circles.map(c => `<div class="pop" style="--d:${.6 + c.i*.15}s;position:absolute;left:calc(${(c.x - c.r).toFixed(2)}*var(--u));top:calc(${(c.y - c.r - top0).toFixed(2)}*var(--u));width:calc(${(2*c.r).toFixed(2)}*var(--u));height:calc(${(2*c.r).toFixed(2)}*var(--u));border-radius:50%;background:${cols[c.i]};color:${fg[c.i]};display:grid;place-items:center;text-align:center;padding:1.2cqw"><div dir="auto"><div style="font-weight:800;font-size:${Math.max(5, c.r/3)}cqw;line-height:1">${esc(pct(c.u.share))}</div><div style="font-weight:700;font-size:${Math.max(3.1, c.r/6.4)}cqw;line-height:1.1;margin-top:.8cqw">${esc(genreName(useKey(c.u)))}</div></div></div>`).join('')}</div>
       <div class="spacer"></div>
     </div>` });
 }
@@ -800,12 +805,11 @@ const unpriced = D.unpriced || (T.unpricedTokens ? { tokens: T.unpricedTokens, m
 const tokensTxt = n => (n || 0) >= 10000 ? t('value.tokensCompact', { v: short(n) }) : t('count.token', { n: n || 0 });
 if ((D.value?.usd || 0) > 0) {
   add({ id: 'value', theme: 'ink', dur: 9000, energy: 4, cue: 'impact', html: () => `
-    ${shapes([{k:'star',x:44,y:47,w:60,c:'#FFC53D',t:30,r:180,o:.9}])}
     <div class="content">
       <div class="h1 a" style="--d:.1s">${th('value.title')}</div>
       <div class="big a mt3" style="--d:.5s;color:#FFC53D;font-size:${Math.min(28, 128 / Math.max(1, vlen(usd(D.value.usd))))}cqw" data-count="${D.value.usd}" data-fmt="usd">${esc(usd(0))}</div>
       <div class="h3 a mt3" style="--d:1.3s">${esc(tokensTxt(T.tokens))}</div>
-      <div class="spacer"></div>
+      <div class="art mt3">${shapes([{k:'star',w:62,c:'#FFC53D',t:30,r:180,o:.9,dx:0,dy:0}])}</div>
       <div class="foot a" style="--d:1.8s">${th('value.foot')}${unpriced?.tokens ? ' ' + th('value.unpriced', { tokens: tokensTxt(unpriced.tokens) }) : ''}</div>
     </div>` });
 }
@@ -867,9 +871,9 @@ add({ id: 'summary', theme: 'ink', dur: 0, energy: 1, html: () => `
 const Card = (() => {
   const THEMES = [
     { key: 'orange', bg: '#E2653A', fg: '#161412', panel: '#161412', pfg: '#FFF6EA', ac: '#FFF6EA' },
-    { key: 'violet', bg: '#6C4BFF', fg: '#FFF8EE', panel: '#C8F43A', pfg: '#161412', ac: '#C8F43A' },
+    { key: 'violet', bg: '#6C4BFF', fg: '#FFF8EE', panel: '#C8F43A', pfg: '#161412', ac: '#6C4BFF' },
     { key: 'ink', bg: '#161412', fg: '#F3EEE3', panel: '#E2653A', pfg: '#161412', ac: '#FFC53D' },
-    { key: 'pink', bg: '#FF7AB8', fg: '#161412', panel: '#161412', pfg: '#FF7AB8', ac: '#161412' },
+    { key: 'pink', bg: '#FF7AB8', fg: '#161412', panel: '#161412', pfg: '#FF7AB8', ac: '#FF7AB8' },
   ];
   let theme = 0, blob = null, seq = 0;
   // The slides talk to the viewer ("your agents"); the card is posted by them. With several agents it uses the
