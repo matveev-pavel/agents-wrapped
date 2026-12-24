@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1
+
+- "Top N %" no longer overstates your place. The curve had too few heavy users: Anthropic publishes only an average and a 90th percentile, and those two fit a wide range of spreads. The spread now comes from Jellyfish, Cursor and Viberank data. For example, $200 per active day is now top 0.5 %, not top 0.1 %.
+- Nothing finer than 0.1 % is shown: the data can't tell.
+- The slide names its sources, and the README explains the method, the numbers behind it and their limits.
+
 ## 1.1.0
 
 - A real soundtrack instead of generated notes: "Stylish Funk Smooth Party" by MiroMaxMusic (Pixabay Content License, see README).
