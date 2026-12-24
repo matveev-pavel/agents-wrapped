@@ -66,7 +66,10 @@ test('an accent starts on an eighth note; while it sounds only the chord goes on
     const band = p.sources.filter(s => !own.includes(s) && !isChord(s));
     for (let x = from + .031; x < end; x += .01) assert.ok(!band.some(s => heard(s, x)), `${name} at ${t}: the band is heard ${(x - from).toFixed(2)} s into the accent`);
     assert.ok(band.filter(s => s.from < from).every(s => way(s, from + .031) === 0), 'its reverb tail is gone too');
-    assert.ok(band.some(s => heard(s, end + .3)), 'the band is back');
+    const back = Math.min(...band.filter(s => s.from >= end).map(s => s.from));
+    assert.ok(back < end + .3, 'the band is back');
+    assert.ok(own.every(s => way(s, back) < 1e-6), 'after the accent and its reverb are gone');
+    assert.ok(own.some(s => way(s, end - .1) > .3), 'which are not cut short');
     assert.ok(band.some(s => heard(s, from - .05)), 'and it played until the accent');
   }
 });
@@ -81,7 +84,7 @@ test('the next slide cuts an accent off, together with its reverb', () => {
 });
 
 test('never two accents at once: quick swipes, a late timer, a page that was busy', () => {
-  const rows = [Array.from({ length: 30 }, (_, i) => ['at', 1 + i * .2]), [['at', .8], ['lag', .86], ['lag', .9], ['lag', .97], ['at', 1.1]], [['at', 1], ['lag', 1.24], ['stall', 1.3], ['at', 1.5]], [['at', 1], ['lag', 1.41]]];
+  const rows = [Array.from({ length: 30 }, (_, i) => ['at', 1 + i * .2]), [['at', .8], ['lag', .86], ['lag', .9], ['lag', .97], ['at', 1.1]], [['at', 1], ['lag', 1.24], ['stall', 1.3], ['at', 1.5]], [['at', 1], ['lag', 1.41]], [['at', 1], ['at', 2.38]], [['at', 1], ['at', 2.44]]];
   for (const moves of rows) {
     const p = on(4), accents = moves.map(([how, t]) => { p[how](t); return p.accent('impact'); });
     for (let t = .7; t < 9; t += .005) assert.ok(accents.filter(a => a.some(s => heard(s, t))).length <= 1, `two accents at ${t.toFixed(3)}`);
@@ -131,11 +134,11 @@ test('the button, a held finger and a hidden tab each stop the sound; it goes on
   const { ctx, page, key } = story(), stage = page.el('stage');
   const hide = v => { page.document.hidden = v; page.on.visibilitychange(); };
   assert.equal(ctx.state, 'running');
-  const finger = (pointerId, isPrimary = true) => ({ pointerId, isPrimary, target: { closest: () => null }, clientX: 90 });
+  const finger = pointerId => ({ pointerId, isPrimary: true, target: { closest: () => null }, clientX: 90 });
   page.timers.length = 0; stage.on.pointerdown(finger(1)); page.timers.at(-1)(); assert.equal(ctx.state, 'suspended');
   key('p'); key('p'); assert.equal(ctx.state, 'suspended', 'still held');
   hide(true); hide(false); assert.equal(ctx.state, 'suspended', 'still held');
-  const at = page.idx; stage.on.pointerdown(finger(2, false)); stage.on.pointerup(finger(2, false)); assert.equal(ctx.state, 'suspended', 'the first finger still holds');
+  const at = page.idx; stage.on.pointerdown(finger(2)); stage.on.pointerup(finger(2)); assert.equal(ctx.state, 'suspended', 'a second finger or the mouse changes nothing');
   stage.on.pointerup(finger(1)); assert.equal(ctx.state, 'running'); assert.equal(page.idx, at, 'a hold does not turn the slide');
   stage.on.pointerdown(finger(3)); stage.on.pointerup(finger(3)); assert.equal(page.idx, at + 1, 'a tap does');
   key('p'); hide(true); hide(false); assert.equal(ctx.state, 'suspended', 'still paused'); key('p'); assert.equal(ctx.state, 'running');

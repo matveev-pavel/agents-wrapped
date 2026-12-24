@@ -418,7 +418,7 @@ const Music = (() => {
   function room(to) { const g = gain(to), conv = ctx.createConvolver(); g.gain.value = .26; conv.buffer = echo; conv.connect(g); return conv; }
   // The band and each accent play into a bus with a reverb of its own, so a bus that fades takes its tail along.
   const newBus = () => { const dry = gain(master); return { dry, wet: room(dry) }; };
-  const fade = (bus, t, dur) => { bus.dry.gain.setValueAtTime(1, t); bus.dry.gain.linearRampToValueAtTime(0, t + dur); };
+  const fade = (bus, t, dur, level = 1) => { bus.dry.gain.setValueAtTime(level, t); bus.dry.gain.linearRampToValueAtTime(0, t + dur); };
   const out = (g, bus, wet) => { g.connect(bus.dry); if (wet) g.connect(bus.wet); };
   const run = (src, bus, t, end) => { src.start(t); src.stop(end); if (bus.src) { bus.src.push(src); bus.end = Math.max(bus.end, end); } };
   const env = (g, t, a, peak, dec) => { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + dec); };
@@ -450,7 +450,7 @@ const Music = (() => {
   // steps missed while the page was busy are skipped: played late, they would all sound at once
   function catchUp() { const late = Math.ceil((ctx.currentTime - nextT) / SPB); if (late > 0) { step += late; nextT += late*SPB; } }
   function tick() { if (!ctx) return; catchUp(); while (nextT < ctx.currentTime + .14) { schedule(step, nextT); nextT += SPB; step++; } }
-  const CUT = .05;
+  const CUT = .05, TAIL = .15; // seconds to fade: an accent cut off, an accent that ends by itself
   function cut() {
     const a = accent; accent = null; if (!a) return; const t = ctx.currentTime;
     if (t < a.start) { // it has not sounded yet, so it never does, and the band plays on
@@ -459,15 +459,17 @@ const Music = (() => {
     if (band === a.band) band = null;
     const end = () => { a.dry.disconnect(); a.band.dry.disconnect(); };
     if (halted) return end();
-    fade(a, t, CUT); a.src.forEach(s => s.stop(t + CUT)); setTimeout(end, 200);
+    a.dry.gain.cancelScheduledValues(t); fade(a, t, CUT, Math.max(0, Math.min(1, (a.back - t) / TAIL)));
+    a.src.forEach(s => s.stop(t + CUT)); setTimeout(end, 200);
   }
   // on the next eighth note that is not scheduled yet, once the previous accent is gone
   function play(voices) {
     cut(); if (!ctx || muted) return; catchUp();
     let from = step + step % 2, t = nextT + (from - step)*SPB; while (t < ctx.currentTime + CUT) { from += 2; t += 2*SPB; }
     const a = { ...newBus(), src: [], end: 0 }; voices(t, a);
-    Object.assign(a, { from, start: t, to: from + Math.ceil((a.end - t) / SPB / 2) * 2, band: band ||= newBus() });
-    fade(band, t, .03); accent = a;
+    const steps = Math.ceil((a.end - t) / SPB / 2) * 2, back = t + steps*SPB; // the band is back when the accent and its reverb are gone
+    Object.assign(a, { from, start: t, to: from + steps, back, band: band ||= newBus() });
+    fade(band, t, .03); fade(a, back - TAIL, TAIL); accent = a;
   }
   return {
     get on() { return started && !muted; },
@@ -1061,11 +1063,11 @@ const Player = (() => {
   function updateSound() { $('#icoSound').style.opacity = Music.on ? 1 : .4; $('#btnSound').setAttribute('aria-label', t(Music.on ? 'ui.soundOff' : 'ui.soundOn')); }
 
   // input: tap the near third = back (left, or right in RTL), rest = next, press and hold = pause. Buttons keep their own clicks.
-  // One pointer at a time: a second finger is ignored until the first one is up.
+  // One pointer at a time: a second finger or the mouse is ignored until the first one is up.
   let down = null;
   const letGo = () => { clearTimeout(holdTimer); const wasHeld = held; down = null; held = false; if (wasHeld) { stage.classList.toggle('paused', paused); syncSound(); } return wasHeld; };
   stage.addEventListener('pointerdown', e => {
-    if (down && !e.isPrimary) return;
+    if (down && e.pointerId !== down.id) return;
     letGo(); if (e.target.closest('button, a[href]') || !started) return;
     down = { id: e.pointerId, x: e.clientX };
     holdTimer = setTimeout(() => { held = true; stage.classList.add('paused'); syncSound(); }, 260);
