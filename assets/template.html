@@ -395,7 +395,8 @@ function shapes(list) {
 /* ============================== music ==============================
    One song (assets/soundtrack.json) follows the story. The intro opens it, the quiz waits in a quiet loop, and a slide with
    a big number sends the song to the half bar of silence before its chorus, so that the chorus lands with the number.
-   The song changes place only on a beat, and slides that turn by themselves turn on a bar. */
+   The song changes place only on a beat, and slides that turn by themselves turn on a bar. The loops need no crossfade here:
+   in the file the last 15 ms of each already melt into its beginning. */
 const Music = (() => {
   const VOL = .8, FADE = .012;
   let ctx, master, song, buffer, shift = 0, BEAT = 0, BAR = 0, muted = MUTED_START, started = false, halted = false, act = 'on';
@@ -425,23 +426,24 @@ const Music = (() => {
     src.start(at - FADE, Math.max(0, from - FADE + shift)); return { src, gain, at, from, loop };
   }
   function settle() { if (next && ctx.currentTime >= next.at - FADE) { now.src.stop(next.at); now = next; next = null; } }
-  // to another place of the song on the next beat; a change that was planned but has not come yet is dropped
+  // a change that was planned for the last slide and has not come yet is taken back
+  function unplan() { if (next) { next.src.stop(); next.gain.disconnect(); next = null; now.gain.gain.cancelScheduledValues(ctx.currentTime); } }
+  // to another place of the song on the next beat
   function go(from, loop) {
-    if (next) { next.src.stop(); next.gain.disconnect(); now.gain.gain.cancelScheduledValues(ctx.currentTime); }
     const t = ctx.currentTime + .06, at = t + toNext(now, t, BEAT);
     next = part(at, from, loop); now.gain.gain.setValueAtTime(1, at - FADE); now.gain.gain.linearRampToValueAtTime(0, at);
   }
   const ACTS = {
-    intro() { if (place(last(), ctx.currentTime) > bar(4)) go(bar(0), story()); },
-    on() { if (last().loop[0] === song.quiz.from) go(bar(song.bars.groove), story()); },
-    quiz() { if (last().loop[0] !== song.quiz.from) go(song.quiz.from, waiting()); },
-    answer() { go(bar(song.bars.chorus) - 7 * BEAT, story()); }, // the build: the next slide comes in 2.4 s, its number a second later
+    intro() { if (place(now, ctx.currentTime) > bar(4)) go(bar(0), story()); },
+    on() { if (now.loop[0] === song.quiz.from) go(bar(song.bars.groove), story()); },
+    quiz() { if (now.loop[0] !== song.quiz.from) go(song.quiz.from, waiting()); },
+    answer() { go(bar(song.bars.chorus - 2), story()); }, // the build: the next slide comes a bar later, and the chorus a bar after it
     drop() { // unless the chorus is about to come anyway
-      const p = last(), chorus = bar(song.bars.chorus), wait = chorus - place(p, ctx.currentTime);
-      if (p.loop[0] === song.quiz.from || wait < .4 || wait > 2.4) go(chorus - 2 * BEAT, story()); },
+      const chorus = bar(song.bars.chorus), wait = chorus - place(now, ctx.currentTime);
+      if (now.loop[0] === song.quiz.from || wait < .4 || wait > 2.4) go(chorus - 2 * BEAT, story()); },
   };
   return {
-    get on() { return started && !muted; },
+    get on() { return started && !muted; }, get muted() { return muted; },
     async start() {
       if (!started) {
         const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
@@ -456,12 +458,13 @@ const Music = (() => {
       if (halted) g.setValueAtTime(to, t); // on pause the clock stands still: a fade would be heard when the story goes on
       else { g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(to, t + .3); }
     },
-    toggle() { muted = !muted; if (muted) this.applyVol(); else this.start(); return muted; },
+    // before the story starts only the choice is remembered
+    async toggle(play) { muted = !muted; if (muted) this.applyVol(); else if (play) await this.start(); },
     suspend() { halted = true; if (!ctx) return; ctx.suspend(); if (muted) this.applyVol(); }, resume() { halted = false; if (ctx) ctx.resume(); },
     // what the story does now: a key of ACTS
-    act(name) { act = name; if (now) { settle(); ACTS[name](); } },
+    act(name) { act = name; if (now) { settle(); unplan(); ACTS[name](); } },
     // the length of a slide in ms, moved by up to half a bar so that it ends on a bar
-    fit(ms) { if (!now || !ms) return ms; const d = toNext(last(), ctx.currentTime + ms / 1000, BAR); return ms + 1000 * (d > BAR / 2 ? d - BAR : d); },
+    fit(ms) { if (!now || !ms) return ms; const d = toNext(last(), ctx.currentTime + ms / 1000, BAR), x = ms + 1000 * (d > BAR / 2 ? d - BAR : d); return x > 500 ? x : x + 1000 * BAR; },
   };
 })();
 
@@ -542,7 +545,7 @@ add({ id: 'days', theme: 'lime', dur: 8500, html: () => {
       e.stopPropagation(); if (el.dataset.done) return; el.dataset.done = 1; const ok = b.dataset.right === 'true';
       el.querySelectorAll('.opt').forEach(x => { if (x.dataset.right === 'true') { x.classList.add('right'); x.querySelector('.mark').textContent = '✓'; } else x.classList.add('wrong'); });
       el.querySelector('#quizMsg').textContent = t(ok ? 'quiz.right' : 'quiz.wrong');
-      Music.act('answer'); Player.resumeAfter(2400); }; }); delete el.dataset.done; el.querySelector('#quizMsg').textContent = ''; } });
+      Music.act('answer'); Player.resumeAfter(Music.fit(2400)); }; }); delete el.dataset.done; el.querySelector('#quizMsg').textContent = ''; } });
 }
 
 // 5. Hours reveal
@@ -1033,7 +1036,8 @@ const Player = (() => {
   function setPaused(p) { paused = p; $('#btnPause').setAttribute('aria-label', t(p ? 'ui.resume' : 'ui.pause')); $('#icoPause').innerHTML = p ? '<path d="M7 4v16l13-8z"/>' : '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>'; sync(); }
   // the shown slide ends on a bar of the song; asked again when the song starts, which may be a moment after the slide
   function fit() { const s = S[idx]; len = s.dur && elapsed + Music.fit(s.dur - elapsed); }
-  function begin() { if (started) return; started = true; if (!MUTED_START) Music.start().then(fit); updateSound(); show(1); }
+  function begin() { if (started) return; started = true; if (!Music.muted) Music.start().then(fit); updateSound(); show(1); }
+  function toggleSound() { Music.toggle(started).then(fit); updateSound(); }
   function updateSound() { $('#icoSound').style.opacity = Music.on ? 1 : .4; $('#btnSound').setAttribute('aria-label', t(Music.on ? 'ui.soundOff' : 'ui.soundOn')); }
 
   // input: tap the near third = back (left, or right in RTL), rest = next, press and hold = pause. Buttons keep their own clicks.
@@ -1054,7 +1058,7 @@ const Player = (() => {
   ['pointerleave', 'pointercancel'].forEach(type => stage.addEventListener(type, e => { if (e.pointerId === down?.id) letGo(); }));
   $('#navPrev').onclick = () => started && prev(); $('#navNext').onclick = () => started ? next() : begin();
   $('#btnPause').onclick = e => { e.stopPropagation(); setPaused(!paused); };
-  $('#btnSound').onclick = e => { e.stopPropagation(); Music.toggle(); updateSound(); };
+  $('#btnSound').onclick = e => { e.stopPropagation(); toggleSound(); };
   document.addEventListener('keydown', e => {
     const fwd = RTL ? 'ArrowLeft' : 'ArrowRight', bwd = RTL ? 'ArrowRight' : 'ArrowLeft';
     // Enter/Space belong to a focused control (quiz answers, card buttons, links): let it activate
@@ -1063,7 +1067,7 @@ const Player = (() => {
     if (e.key === fwd || e.key === ' ' || e.key === 'Enter') { e.preventDefault(); started ? next() : begin(); }
     if (e.key === bwd) started && prev();
     if (e.key === 'p') setPaused(!paused);
-    if (e.key === 'm') { Music.toggle(); updateSound(); }
+    if (e.key === 'm') toggleSound();
   });
   document.addEventListener('visibilitychange', () => { last = 0; sync(); }); // no frames come to a hidden tab: that time is not counted
 
@@ -1076,8 +1080,8 @@ const Player = (() => {
   raf = requestAnimationFrame(loop);
   return { go: i => { if (!started) begin(); show(i); }, resumeAfter: ms => { wait = ms; }, get idx() { return idx; }, count: S.length };
 })();
-// for automated checks: window.wrapped.go(i), .ids, .card(i), .music(act)
-window.wrapped = { go: i => Player.go(i), get idx() { return Player.idx; }, ids: S.map(s => s.id), card: (i) => Card.select(i), music: name => Music.act(name) };
+// for automated checks: window.wrapped.go(i), .ids, .card(i), .music(act), .answered(ms)
+window.wrapped = { go: i => Player.go(i), get idx() { return Player.idx; }, ids: S.map(s => s.id), card: (i) => Card.select(i), music: name => Music.act(name), answered: ms => Player.resumeAfter(Music.fit(ms)) };
 </script>
 <script id="wrapped-song" type="application/json">/*__WRAPPED_SONG__*/null</script>
 </body>

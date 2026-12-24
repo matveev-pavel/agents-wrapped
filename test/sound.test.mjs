@@ -86,9 +86,9 @@ test('a slide is never more than half a bar longer or shorter than planned', asy
 test('the quiz waits in its quiet loop; the answer builds up to the chorus on the next slide', async () => {
   const s = await begun(); s.go('quiz'); s.run(1);
   for (let i = 0; i < 40; i++) { s.run(.7); const x = s.place(); assert.ok(x >= SONG.quiz.from && x < SONG.quiz.from + 4 * BAR); }
-  s.page.act('answer'); const t = s.now(); s.run(2.4); s.go('hours'); const shown = s.now(); s.run(3);
-  const land = [...Array(400)].map((_, i) => t + i * .01).find(x => { const h = s.audio.heard(x); return h.length === 1 && h[0].x >= CHORUS && h[0].x < CHORUS + .5; });
-  assert.ok(land - shown > .9 && land - shown < 1.9, `the chorus comes ${(land - shown).toFixed(2)} s after the slide`);
+  s.page.act('answer'); const t = s.now(); s.run(2.3); s.go('hours'); const shown = s.now(); s.run(3);
+  const land = [...Array(520)].map((_, i) => t + i * .01).find(x => { const h = s.audio.heard(x); return h.length === 1 && h[0].x >= CHORUS && h[0].x < CHORUS + .5; });
+  assert.ok(land - shown > 1.2 && land - shown < 2.5, `the chorus comes ${(land - shown).toFixed(2)} s after the slide`);
   assert.equal(cuts(s, t + .7, s.now()).length, 0, 'nothing is cut on the way');
 });
 
@@ -109,6 +109,26 @@ test('the song only moves from beat to beat, with one short crossfade, and never
     const h = s.audio.heard(t); assert.ok(h.length >= 1, `silence at ${t.toFixed(3)}`); assert.ok(h.length === 1 || h.length === 2 && h.reduce((a, x) => a + x.v, 0) < 1.05, `two parts at ${t.toFixed(3)}`);
     if (h.length === 1) { const x = h[0].x, grid = x > bar(SONG.bars.end) + .1 ? SONG.quiz.from : SONG.lead, phase = ((x - grid) / BEAT % 1 + 1) % 1; if (old != null) { const d = Math.abs(((phase - old.phase - (t - old.t) / BEAT) % 1 + 1.5) % 1 - .5); assert.ok(d < .02, `off the beat at ${t.toFixed(3)}`); } old = { t, phase }; }
   }
+});
+
+test('the slide after an answer turns on a bar, one bar before the chorus', async () => {
+  for (const wait of [1, 1.3, 1.77, 2.6]) {
+    const s = await begun(); s.go('quiz'); s.run(wait); s.page.act('answer'); s.page.resumeAfter(2400); const t = s.now(); while (s.id() === 'quiz') s.run(.01);
+    assert.ok(s.now() - t > 1.3 && s.now() - t < 3.5, `${s.now() - t}`); assert.ok(near(s.place(), CHORUS - BAR, .03), `${(s.place() - SONG.lead) / BAR}`);
+    s.run(1); assert.equal(cuts(s, s.now() - .9, s.now()).length, 0, 'the big number leaves the build alone');
+  }
+});
+
+test('a change planned for a slide that is already gone does not come', async () => {
+  for (const paused of [true, false]) { const s = await begun(); s.run(18); s.go('crew'); s.run(1); const x = s.place(), t = s.now(); if (paused) s.key('p'); s.go('hours'); s.go('crew'); if (paused) s.key('p'); s.run(3);
+    assert.ok(near(s.place(), x + s.now() - t, .02), 'the song just goes on'); assert.equal(s.audio.heard(s.now()).length, 1); }
+});
+
+test('sound turned on in the middle of a slide: the slide still ends on a bar; on the cover nothing plays yet', async () => {
+  for (const wait of [3, 5.5, 7]) { const s = await begun({}, '?mute=1'); s.run(wait); s.key('m'); await tick(); s.run(.1); while (s.id() === 'first') s.run(.01);
+    assert.ok(near(((s.place() - SONG.lead) / BAR + .5) % 1, .5, .02), `after ${wait} s: ${(s.place() - SONG.lead) / BAR}`); }
+  const s = await story({}, '?mute=1'); s.key('m'); await tick(); s.run(5); assert.equal(s.audio.sources.length, 0, 'the cover is silent');
+  s.page.el('startBtn').onclick({ stopPropagation() {} }); await tick(); s.run(.1); assert.ok(near(s.place(), bar(0) + .05, .02), 'and the song starts with the story');
 });
 
 test('leaving the quiz without an answer brings the groove back; the first slide starts the song again', async () => {

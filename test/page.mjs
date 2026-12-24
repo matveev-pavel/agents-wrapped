@@ -49,5 +49,5 @@ export function runPage(html, search = '', { readyState = 'complete', url = 'htt
   const plain = s => s.replace(/\u00a0/g, ' ');
   const card = async () => { cardTexts.length = 0; await ctx.wrapped.card(0); return cardTexts.map(plain); };
   return { ids: ctx.wrapped.ids, sections: byId('slides').children, slides: plain(byId('slides').innerHTML), rawSlides: byId('slides').innerHTML, title: document.title, lang: documentElement.lang, dir: documentElement.dir,
-    go: i => ctx.wrapped.go(i), act: name => ctx.wrapped.music(name), card, events, el: byId, document, on: docOn, timers, frame: now => frame(now), get idx() { return ctx.wrapped.idx; }, domReady: () => ready.forEach(fn => fn()) };
+    go: i => ctx.wrapped.go(i), act: name => ctx.wrapped.music(name), resumeAfter: ms => ctx.wrapped.answered(ms), card, events, el: byId, document, on: docOn, timers, frame: now => frame(now), get idx() { return ctx.wrapped.idx; }, domReady: () => ready.forEach(fn => fn()) };
 }
