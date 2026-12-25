@@ -205,7 +205,7 @@ export function entrypoint(meta, automation) {
   if (/vscode|vs ?code/i.test(meta.originator)) return 'vscode';
   if (/jetbrains/i.test(meta.originator)) return 'jetbrains';
   if (/acp/i.test(meta.originator)) return 'acp';
-  if (meta.originator === 'bb') return 'ide';
+  if (meta.originator === 'bb') return 'bb';
   return meta.source === 'vscode' ? 'vscode' : 'cli';
 }
 
