@@ -10,6 +10,22 @@ Two kinds of plug-ins feed it:
 
 Every session is counted exactly once and carries a **via** label: `direct` or a launcher id.
 
+## Rules of the calculation
+
+1. **A request is priced once, when it is read.** `usage()` puts it into the journal `A.usage[day][model] =
+   { msgs, input, output, cacheRead, cacheWrite, usd, unpriced }` with its price (`requestCost()`, or the cost the tool
+   itself logged). Every total (models, months, the year, $ per day) is a sum over the journal.
+2. **A day has one source.** Claude Code's day is complete when the transcripts hold at least the tool calls that
+   `stats-cache.json` has for it (and no session of `history.jsonl` of that day lacks a transcript). An incomplete day
+   takes its tokens from `stats-cache.json` alone, as `A.recorded[day][model] = { tokens: [low, high], usd: [low, high] }`;
+   whatever the journal and launchers hold for that day is dropped. Claude Code before 2.1.354 (2026-12-21) wrote totals
+   two to three times too high, so earlier days are `recorded / 3 … recorded / 2`
+   ([changelog](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md)).
+3. **What a person started counts.** A session started by a script or an agent gives tokens and tools, not prompts,
+   hours, days or sessions.
+4. **Time is stretches.** A session keeps the stretches it was active (a pause counts as at most 10 minutes); hours of
+   any slice (year, agent, project) are their union.
+
 Rules for everyone:
 
 - **Read only.** Never write, lock, migrate or "touch" anything inside a tool's data directory. SQLite goes through
@@ -74,10 +90,10 @@ export const label = 'Codex';            // product name on slides
 export async function collect(ctx) {
   const split = new Split(ctx);          // scripts/lib/via.mjs — one Builder per via label
   for (const file of files) {
-    const s = split.session({ id, cwd, parentId, isSub, entry, project });
+    const s = split.session({ id, cwd, parentId, isSub, entry, project }); // entry: see the list below
     s.prompt(ts, text);                  // human-typed prompt only (see below)
     s.reply(ts, modelId, text);          // one assistant message
-    s.usage(ts, modelId, { input, output, cacheRead, cacheWrite, reasoning, usd });
+    s.usage(ts, modelId, { input, output, cacheRead, cacheWrite, cacheWrite1h, reasoning, usd, oneRequest });
     s.tool(ts, canonicalName, { command, file_path, file_paths, content, new_string, lines, skill, subagent_type });
     s.event(ts);                         // other timestamped activity (tool results, …) for active time
     s.interrupt(ts);                     // user pressed Esc / cancelled (ts optional; outside the year it is ignored)
@@ -88,6 +104,8 @@ export async function collect(ctx) {
     coverage: {                          // optional but expected
       firstDay: '2026-03-02',            // first day with data this year (or null)
       partial: false,                    // true if the tool deleted older history (auto-cleanup)
+      logsFrom: null,                    // first day from which the logs are complete (null: the whole year); left out,
+                                         // it is firstDay when partial has a retention, else null
       retention: { setting: 'cleanupPeriodDays in ~/.claude/settings.json', howTo: 'Set "cleanupPeriodDays": 400 to keep a full year.' } // when the tool auto-deletes
     },
     notes: ['English one-liners: what could not be read, assumptions'],
@@ -100,21 +118,47 @@ Session semantics (see `scripts/lib/agg.mjs`):
 - `id` — the agent's own session id (used by launchers to label it). `parentId` — parent session for subagents/forks;
   a child inherits its parent's via label. `isSub: true` for subagents: tokens and tools count, prompts/hours/sessions don't.
 - **Prompts**: only text a human typed. Drop system wrappers, tool results, injected AGENTS.md/rules/context, compaction
-  summaries, `<command-…>` envelopes and messages from other agents. Slash commands count (`/foo`), so do `$skill` calls.
+  summaries, `<command-…>` envelopes and messages from other agents. Slash commands count (`/foo`), so do `$skill` calls;
+  commands that manage the app (`/clear`, `/exit`, `/model`, `/mcp`, …) and shell lines (`!cmd`) do not: `prompt()`
+  drops them for every agent (`scripts/lib/common.mjs`), and strips paste marks (`[Pasted text …]`, `[Image …]`).
+  Speech logged in pieces is one request per turn.
 - **Tokens, never twice**: `input` = uncached input only (OpenAI-style logs: `input_tokens - cached_input_tokens`),
   `cacheRead`, `cacheWrite` (Anthropic `cache_creation`), `output` (OpenAI `output_tokens` already includes reasoning;
   pass `reasoning` for information only). If the source writes running totals, take deltas or the last total.
-  `usd` only if the tool itself logged a real cost.
+  `usd` only if the tool itself logged a real cost. `cacheWrite1h` is the part of `cacheWrite` kept for an hour.
+  `oneRequest: true` when the record is one request to the model (not a turn's or a session's total): only then the
+  long-prompt rate can apply.
 - **Tools**: map names to canonical ones — `Bash` (any shell command), `Read`, `Edit` (edit/patch), `Write` (create),
   `Grep`, `Glob`, `LS`, `WebSearch`, `WebFetch`, `Agent` (spawn subagent), `Skill`, `TodoWrite`; MCP as
   `mcp__<server>__<tool>`; anything else as is.
-- `entry` — how the agent was run: `cli`, `desktop`, `vscode`, `jetbrains`, `exec`, `sdk`… (via labels are added automatically).
+- `entry` — how the agent was run, a closed list; name it honestly from the logs, never from the folder:
+
+  | entry | meaning |
+  |---|---|
+  | `cli` | a person in the terminal (also when the logs do not say) |
+  | `desktop` | a person in the agent's desktop app, Cowork or the web |
+  | `vscode`, `jetbrains`, `ide` | a person in an editor |
+  | `serve`, `acp`, `gateway` | a person in a client that drives the agent (server mode, Agent Client Protocol, chat gateway) |
+  | `claude.ai` | the claude.ai chat export |
+  | `subagent` | a sub-session of another session (`isSub`) |
+  | `exec` | a headless run (`codex exec`, `grok -p`) |
+  | `sdk` | driven by a program or another agent (Agent/Codex SDK, `claude -p`, MCP server, Codex called from Claude Code) |
+  | `automation`, `scheduled` | a run the app itself started on a schedule |
+  | a launcher id | started in that launcher, the agent's logs do not say more |
+
+  A `direct` session with `exec`, `sdk`, `automation` or `scheduled` is a script's run and behaves like a sub-session
+  (one rule, in `scripts/lib/via.mjs`).
 - Timestamps are epoch ms; events outside `ctx.year` are dropped by the Builder.
 
 Prices: don't hardcode them in the collector. Add the models the tool uses to `data/prices.json`
-(or, while several people work in parallel, a fragment `data/prices.d/<id>.json` that is merged on load)
-(`{ "models": [{ "id", "aliases", "name", "family", "price": [in, out, cacheRead, cacheWrite], "source", "checked" }] }`).
-Claude ids are priced automatically. A model without a public price stays unpriced; don't guess.
+(or, while several people work in parallel, a fragment `data/prices.d/<id>.json` that is merged on load):
+`{ "models": [{ "id", "aliases", "name", "family", "price": [in, out, cacheRead, cacheWrite], "write1h", "long": { "over",
+"price", "write1h" }, "source", "checked" }] }`. `write1h` is an hour-long cache write, `long` the rates of a request whose
+prompt is longer than `over` (the whole request is billed by them). Claude ids in other spellings
+(`claude-3-5-sonnet-…`, effort suffixes) find their row by family and version. A model without a public price stays
+unpriced; don't guess.
+
+An agent that only a launcher knows (no collector of its own) is listed only if it ever ran a tool.
 
 ## Launcher module
 
