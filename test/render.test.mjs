@@ -109,14 +109,35 @@ test('estimates show as ranges, and what comes from logs says since when they ar
   assert.ok((await runPage(renderHtml({ ...RANGED, value: { ...RANGED.value, topPct: null } }, { locale: 'en' }).html).card()).some(s => /^19B\s–\s25B$/.test(s)));
 });
 
-test('what was not recognized is a line under the circles, not a circle; without named genres there is no slide', () => {
+test('what was not recognized is a line under the circles, not a circle, also when nothing else was recognized', () => {
   const d = clone(SAMPLE);
   d.useCases = [{ key: 'other', share: 0.7 }, { key: 'bugs', share: 0.3 }];
   const page = runPage(renderHtml(d, { locale: 'en' }).html);
   assert.equal(page.slides.match(/border-radius:50%;background:#161412/g).length, 1);
   assert.match(page.slides, /Not recognized: 70%/);
   d.useCases = [{ key: 'other', share: 1 }];
+  const alone = runPage(renderHtml(d, { locale: 'en' }).html);
+  assert.ok(alone.ids.includes('usecases') && !/border-radius:50%;background:#161412|Infinity|NaN/.test(alone.slides));
+  assert.match(alone.slides, /Not recognized: 100%/);
+  d.useCases = [];
   assert.ok(!runPage(renderHtml(d, { locale: 'en' }).html).ids.includes('usecases'));
+});
+
+test('the split of the value lists every agent that cost something, also one without hours or prompts', () => {
+  const d = clone(SAMPLE);
+  d.lineup.push({ id: 'batch', product: 'Batch Agent', hours: 0, prompts: 0, usd: { low: 90000, high: 90000 }, tokens: { low: 1, high: 1 }, monthly: Array(12).fill(0), via: {} });
+  const { slides } = runPage(renderHtml(d, { locale: 'en' }).html);
+  assert.equal(slides.split('Batch Agent').length - 1, 1, 'in the split only');
+});
+
+test('a date of another year is written with the year', () => {
+  const d = clone(SAMPLE);
+  d.coverage.agents = [{ id: 'claude', product: 'Claude Code', logsFrom: '2027-01-01' }];
+  for (const [locale, text] of [['en', 'Claude Code: since January 1, 2027'], ['ru', 'Claude Code — с 1 января 2027']]) {
+    const slides = runPage(renderHtml(d, { locale }).html).slides.replace(/[\u00a0\u2009\u202f]/g, ' ');
+    assert.ok(slides.includes(text), `${locale}: ${text}`);
+    assert.ok(!/2027 г\./.test(slides));
+  }
 });
 
 test('the template has no AIS and no assets/ais-logo files', () => {

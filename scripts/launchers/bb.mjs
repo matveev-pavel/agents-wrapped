@@ -58,7 +58,8 @@ function locate(P) {
   return { dbs, roots };
 }
 
-const childOf = t => (!!t.parent_thread_id && !/^(user|human|manual|fork)$/i.test(t.origin_kind || '')) || (t.origin_plugin_id === 'workflows');
+// Not started by a person: an agent's sub-thread, a workflow step, a run of an automation. A side chat is opened by hand.
+const childOf = t => (!!t.parent_thread_id && !/^(user|human|manual|fork)$/i.test(t.origin_kind || '')) || ['workflows', 'automations'].includes(t.origin_plugin_id);
 
 function readThreads(db, notes) {
   const tc = columnSet(db, 'threads');

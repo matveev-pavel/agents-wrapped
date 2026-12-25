@@ -90,6 +90,7 @@ function messageText(m) {
 }
 
 const CHAT_PROJECT = 'Claude app chats';
+const senderOf = m => String(m.sender || m.role || m.author?.role || m.author || '').toLowerCase();
 
 // Feeds the export through the builder every agent uses, plus a chat summary.
 export function scanChatExport(input, year) {
@@ -111,11 +112,12 @@ export function scanChatExport(input, year) {
     for (const x of all) { const y = new Date(x.ts).getFullYear(); seen.years[y] = (seen.years[y] || 0) + 1; }
     const msgs = all.filter(x => new Date(x.ts).getFullYear() === year).sort((a, b) => a.ts - b.ts);
     seen.inYear += msgs.length;
-    if (!msgs.length) continue;
+    // a conversation the person said nothing in this year is not part of the story
+    if (!msgs.some(({ m }) => /^(human|user)$/.test(senderOf(m)) && messageText(m).trim())) continue;
     const s = builder.session({ project: CHAT_PROJECT, entry: 'claude.ai' });
     for (const { m, ts } of msgs) {
       s.event(ts, 'msg');
-      const sender = String(m.sender || m.role || m.author?.role || m.author || '').toLowerCase();
+      const sender = senderOf(m);
       const text = messageText(m).trim();
       for (const b of Array.isArray(m.content) ? m.content : []) {
         if (b?.type !== 'tool_use') continue;
@@ -132,7 +134,6 @@ export function scanChatExport(input, year) {
         s.prompt(ts, text);
       }
     }
-    if (!s.prompts) continue;
     s.end();
     chat.conversations++;
     if (!chat.longest || msgs.length > chat.longest.messages)

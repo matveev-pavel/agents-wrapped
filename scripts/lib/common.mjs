@@ -144,7 +144,7 @@ export function newAgg() {
     gitCommits: 0, gitPushes: 0, webSearches: 0, webFetches: 0, subagentsSpawned: 0, todoUpdates: 0,
     linesWritten: 0,
     entrypoints: {}, versions: {},
-    firstPrompt: null, longestPrompt: null,
+    firstPrompt: null,
   };
 }
 

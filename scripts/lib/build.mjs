@@ -9,7 +9,6 @@ export function mergeAgg(acc, p) {
     const old = own(acc, k);
     if (k === 'sessions' && Array.isArray(v)) acc[k] = (old || []).concat(v);
     else if (k === 'firstPrompt' && typeof v !== 'number') { if (v && (!old || v.ts < old.ts)) acc[k] = v; }
-    else if (k === 'longestPrompt' && typeof v !== 'number') { if (v && (!old || v.words > old.words)) acc[k] = v; }
     else if (typeof v === 'number') acc[k] = (old || 0) + v;
     else if (Array.isArray(v)) acc[k] = v.map((x, i) => (old?.[i] || 0) + x);
     else if (v && typeof v === 'object') acc[k] = mergeAgg(old || {}, v);
@@ -132,9 +131,10 @@ export function buildData({ A: A0, minuteMap: wall, extra }, opts) {
     const name = s.project || '';
     let p = projMap.get(name);
     if (!p) projMap.set(name, p = { name, spans: [], sessions: 0, prompts: 0 });
-    p.spans.push(...(s.spans || [])); p.sessions++; p.prompts += s.prompts;
+    p.sessions++; p.prompts += s.prompts;
   }
-  // hours of a project: the union of its sessions' stretches
+  // hours of a project: the union of the stretches of all its sessions, those without a request too
+  for (const s of A.sessions) projMap.get(s.project || '')?.spans.push(...(s.spans || []));
   const projects = [...projMap.values()].map(p => ({ ...p, minutes: spanMinutes(p.spans) })).sort((a, b) => b.minutes - a.minutes || b.prompts - a.prompts);
   const caseMap = {};
   for (const s of sessionsMain) { const k = s.cat || 'other'; const c = (caseMap[k] ||= { key: k, sessions: 0, prompts: 0 }); c.sessions++; c.prompts += s.prompts; }

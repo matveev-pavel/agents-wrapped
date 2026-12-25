@@ -318,7 +318,12 @@ const pct = x => { const p = (x || 0) * 100; return p >= 10 ? PF0.format(x) : p 
 const dt = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
 // the data is counted by Gregorian months, whatever calendar the language uses by default (fa, he-u-ca-hebrew)
 const DFL = new Intl.DateTimeFormat(LANG, { calendar: 'gregory', day: 'numeric', month: 'long' });
-const dateLong = k => DFL.format(dt(k));
+const DFY = new Intl.DateTimeFormat(LANG, { calendar: 'gregory', day: 'numeric', month: 'long', year: 'numeric' });
+// a date of another year is written with it, without the word for "year" some languages abbreviate after it (its full stop would double)
+const dateLong = k => {
+  const parts = (Number(k.slice(0, 4)) === D.year ? DFL : DFY).formatToParts(dt(k)), last = parts.at(-1);
+  return (last.type === 'literal' && /^\s/.test(last.value) ? parts.slice(0, -1) : parts).map(p => p.value).join('');
+};
 const dateRange = (a, b) => { try { return DFL.formatRange(dt(a), dt(b)); } catch { return `${dateLong(a)} – ${dateLong(b)}`; } };
 const monthShort = m => new Intl.DateTimeFormat(LANG, { calendar: 'gregory', month: 'short' }).format(new Date(2026, m, 15)).replace(/\.$/, '');
 // under narrow columns: three letters ("Sept" → "Sep"), else one letter, else a number; whichever keeps the months apart
@@ -757,8 +762,9 @@ if ((D.tools || []).length) {
 }
 
 // 11. Use cases ("genres")
-if (GENRES.length) {
-  const uc = GENRES.slice(0, 6), other = D.useCases.find(u => u.key === 'other');
+const OTHER = (D.useCases || []).find(u => u.key === 'other');
+if (GENRES.length || OTHER?.share > 0) {
+  const uc = GENRES.slice(0, 6);
   const cols = ['#161412', '#6C4BFF', '#E2653A', '#FFF6EA', '#0F3B2D', '#55C6F5'];
   const fg = ['#FF7AB8', '#FFF8EE', '#161412', '#161412', '#A3F0C4', '#161412'];
   // simple circle packing
@@ -772,14 +778,14 @@ if (GENRES.length) {
         if (circles.every(c => Math.hypot(c.x - x, c.y - y) >= c.r + r + 1)) best = { x, y, r }; }
       if (best) circles.push({ ...best, u, i }); else ok = false; });
     if (ok) break; }
-  const top0 = Math.min(...circles.map(c => c.y - c.r)), bottom = Math.max(...circles.map(c => c.y + c.r));
+  const top0 = Math.min(H, ...circles.map(c => c.y - c.r)), bottom = Math.max(top0, ...circles.map(c => c.y + c.r)); // no genre named: no circles, no height
   add({ id: 'usecases', theme: 'pink', dur: 8500, html: () => `
     <div class="content">
       <div class="h1 a" style="--d:.1s">${th('usecases.title')}</div>
       <div class="spacer"></div>
       <div style="--u:min(1cqw,.62cqh);position:relative;width:calc(${W}*var(--u));height:calc(${(bottom - top0).toFixed(1)}*var(--u));flex:none;align-self:center" dir="ltr">${circles.map(c => `<div class="pop" style="--d:${.6 + c.i*.15}s;position:absolute;left:calc(${(c.x - c.r).toFixed(2)}*var(--u));top:calc(${(c.y - c.r - top0).toFixed(2)}*var(--u));width:calc(${(2*c.r).toFixed(2)}*var(--u));height:calc(${(2*c.r).toFixed(2)}*var(--u));border-radius:50%;background:${cols[c.i]};color:${fg[c.i]};display:grid;place-items:center;text-align:center;padding:1.2cqw"><div dir="auto"><div style="font-weight:800;font-size:${Math.max(5, c.r/3)}cqw;line-height:1">${esc(pct(c.u.share))}</div><div style="font-weight:700;font-size:${Math.max(3.1, c.r/6.4)}cqw;line-height:1.1;margin-top:.8cqw">${esc(genreName(c.u.key))}</div></div></div>`).join('')}</div>
       <div class="spacer"></div>
-      ${other?.share > 0 ? `<div class="body a" style="--d:1.8s">${th('usecases.other', { share: pct(other.share) })}</div>` : ''}
+      ${OTHER?.share > 0 ? `<div class="body a" style="--d:1.8s">${th('usecases.other', { share: pct(OTHER.share) })}</div>` : ''}
     </div>` });
 }
 
@@ -862,8 +868,8 @@ if (mid(D.value?.usd) > 0) {
 }
 
 // 16b. Where the money went (all-agents carousel)
-if (LINEUP.length > 1 && mid(D.value?.usd) > 0) {
-  const byUsd = [...LINEUP].filter(a => mid(a.usd) >= 1).sort((a, b) => mid(b.usd) - mid(a.usd)).slice(0, 6); const maxU = mid(byUsd[0]?.usd) || 1;
+if (mid(D.value?.usd) > 0) {
+  const byUsd = (D.lineup || []).filter(a => mid(a.usd) > 0).sort((a, b) => mid(b.usd) - mid(a.usd)).slice(0, 6); const maxU = mid(byUsd[0]?.usd) || 1;
   if (byUsd.length > 1) add({ id: 'value-split', theme: 'ink', dur: 8000, html: () => `
     <div class="content">
       <div class="h1 a" style="--d:.1s">${th('valueSplit.title')}</div>

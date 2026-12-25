@@ -5,10 +5,13 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { DatabaseSync } from 'node:sqlite';
 import { Builder } from '../scripts/lib/agg.mjs';
 import { buildData, mergeResults } from '../scripts/lib/build.mjs';
 import { makeContext, runCollector, summarizePart } from '../scripts/lib/ctx.mjs';
 import { Split, Via } from '../scripts/lib/via.mjs';
+import { scanChatExport } from '../scripts/lib/chat-export.mjs';
 
 const at = (day, hour = 10) => new Date(2026, 0, day, hour).getTime();
 const jsonl = rows => rows.map(r => JSON.stringify(r)).join('\n') + '\n';
@@ -87,7 +90,7 @@ test('Codex voice: a conversation that runs over two pages of a session is one r
     [dir + 'rollout-2026-01-05T10-00-00-v.jsonl']: jsonl([meta(0), said(1, 1, 'one'), said(2, 2, 'two')]),
     [dir + 'rollout-2026-01-05T11-00-00-v_2.jsonl']: jsonl([meta(3, { history_base: { thread_id: 'v', end_ordinal_exclusive: 3 } }), said(4, 3, 'three')]),
   });
-  assert.deepEqual([res.parts.direct.A.prompts, res.parts.direct.A.longestPrompt.words], [1, 3]);
+  assert.deepEqual([res.parts.direct.A.prompts, res.parts.direct.A.promptWords], [1, 3]);
 });
 
 test('copies of a profile are one record of a day: the latest snapshot, not their sum', async () => {
@@ -112,4 +115,36 @@ test('commits and pushes are the git subcommand, not a word further down the lin
   for (const c of ['git commit -m x', 'git -C /repo commit', 'git -c user.name="A B" --no-pager commit', 'git --git-dir=.git commit', 'git add . && git commit']) assert.deepEqual(count(c), [1, 0], c);
   assert.deepEqual(count('git -C "my repo" push origin main'), [0, 1]);
   for (const c of ['git log --grep=commit', 'git log --oneline | grep commit', 'git commit-tree abc', 'git show commit', 'git stash list # push later']) assert.deepEqual(count(c), [0, 0], c);
+});
+
+test('bb: a thread an automation started gives no prompts or hours, in the agent logs and in bb.db', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aw-12-bb-'));
+  try {
+    fs.cpSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures', 'bb', 'home'), dir, { recursive: true });
+    const db = new DatabaseSync(path.join(dir, '.bb', 'bb.db'));
+    db.exec("update threads set origin_plugin_id = 'automations' where parent_thread_id is null");
+    db.close();
+    const { ctx, launchers } = await makeContext({ year: 2026, home: dir, env: {}, platform: 'darwin', log: () => {}, launchers: ['bb'] });
+    const logs = (await runCollector('claude', ctx)).res.parts;
+    const own = (await launchers[0].mod.collect({ ...ctx, foundSessionIds: new Set() })).agents.map(a => a.parts.bb);
+    for (const part of [logs.bb, ...own]) assert.deepEqual([part.A.prompts, part.A.sessions.length, summarizePart(part).activeMinutes], [0, 0, 0]);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('hours of a project include its sessions without a request', () => {
+  const b = new Builder(2026), one = b.session({ id: 'a', project: 'p' }), two = b.session({ id: 'b', project: 'p' });
+  one.prompt(at(5), 'go'); one.event(at(5) + 9 * 60000); one.end();
+  two.event(at(6)); two.event(at(6) + 9 * 60000); two.end();
+  const p = buildData(b.result(), { year: 2026 }).projects[0];
+  assert.deepEqual([p.hours, p.sessions], [0.3, 1]);
+});
+
+test('claude.ai export: a conversation without a message of the person leaves no time behind', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aw-12-chat-'));
+  try {
+    const msg = (sender, minute) => ({ sender, text: 'hello', created_at: new Date(at(5) + minute * 60000).toISOString() });
+    fs.writeFileSync(path.join(dir, 'conversations.json'), JSON.stringify([{ chat_messages: [msg('assistant', 0), msg('assistant', 5)] }]));
+    const { agg, minuteMap, chat } = scanChatExport(path.join(dir, 'conversations.json'), 2026);
+    assert.deepEqual([chat.conversations, agg.sessions.length, minuteMap.some(Boolean), Object.keys(agg.usage)], [0, 0, false, []]);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });

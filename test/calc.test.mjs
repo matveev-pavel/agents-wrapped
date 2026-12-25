@@ -58,11 +58,11 @@ test('every usage is priced when read and lands in the journal by day and model'
 
 test('mergeAgg adds numbers at any depth and lists of numbers item by item', () => {
   const a = newAgg();
-  const one = { recorded: { d: { m: { tokens: [1, 2], usd: [3, 4] } } }, days: { d: { prompts: 1, sessions: 2 } }, sessions: [1], firstPrompt: { ts: 5 }, longestPrompt: { words: 3 } };
+  const one = { recorded: { d: { m: { tokens: [1, 2], usd: [3, 4] } } }, days: { d: { prompts: 1, sessions: 2 } }, sessions: [1], firstPrompt: { ts: 5 } };
   mergeAgg(a, structuredClone(one));
-  mergeAgg(a, { ...structuredClone(one), firstPrompt: { ts: 1 }, longestPrompt: { words: 1 }, days: { d: { prompts: 1, sessions: 1, stats: true } } });
-  assert.deepEqual([a.recorded.d.m, a.days.d, a.sessions, a.firstPrompt, a.longestPrompt],
-    [{ tokens: [2, 4], usd: [6, 8] }, { prompts: 2, sessions: 3, stats: true }, [1, 1], { ts: 1 }, { words: 3 }]);
+  mergeAgg(a, { ...structuredClone(one), firstPrompt: { ts: 1 }, days: { d: { prompts: 1, sessions: 1, stats: true } } });
+  assert.deepEqual([a.recorded.d.m, a.days.d, a.sessions, a.firstPrompt],
+    [{ tokens: [2, 4], usd: [6, 8] }, { prompts: 2, sessions: 3, stats: true }, [1, 1], { ts: 1 }]);
 });
 
 test('a day taken from statistics has no other source: its journal is dropped from every part of the agent', () => {
@@ -183,8 +183,7 @@ test('Codex voice: a voice conversation is one request, until an ordinary turn',
     said(7, 'user', 'another talk', 'r2'),
   ]) }, async run => {
     const A = (await run('codex')).parts.direct.A;
-    assert.equal(A.prompts, 4);
-    assert.equal(A.longestPrompt.words, 6); // "so we are building a robot"
+    assert.deepEqual([A.prompts, A.promptWords], [4, 15]); // every piece kept: 6 + 3 + 4 + 2 words
   });
 });
 

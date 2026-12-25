@@ -1183,6 +1183,440 @@
       }
     },
     {
+      "id": "gpt-5.5-pro",
+      "name": "GPT-5.5 Pro",
+      "family": "gpt",
+      "price": [
+        30,
+        180,
+        30,
+        0
+      ],
+      "long": {
+        "over": 272000,
+        "price": [
+          60,
+          270,
+          60,
+          0
+        ]
+      },
+      "source": "https://developers.openai.com/api/docs/pricing",
+      "checked": "2026-12-25"
+    },
+    {
+      "id": "gpt-5.4-pro",
+      "name": "GPT-5.4 Pro",
+      "family": "gpt",
+      "price": [
+        30,
+        180,
+        30,
+        0
+      ],
+      "long": {
+        "over": 272000,
+        "price": [
+          60,
+          270,
+          60,
+          0
+        ]
+      },
+      "source": "https://developers.openai.com/api/docs/pricing",
+      "checked": "2026-12-25"
+    },
+    {
+      "id": "gpt-5.4-nano",
+      "name": "GPT-5.4 Nano",
+      "family": "gpt",
+      "price": [
+        0.2,
+        1.25,
+        0.02,
+        0
+      ],
+      "source": "https://developers.openai.com/api/docs/pricing",
+      "checked": "2026-12-25"
+    },
+    {
+      "id": "gpt-5.2-pro",
+      "name": "GPT-5.2 Pro",
+      "family": "gpt",
+      "price": [
+        21,
+        168,
+        21,
+        0
+      ],
+      "source": "https://developers.openai.com/api/docs/pricing",
+      "checked": "2026-12-25"
+    },
+    {
+      "id": "gpt-6.2-cyber",
+      "name": "GPT-6.2 Cyber",
+      "family": "gpt",
+      "price": [
+        40,
+        200,
+        2,
+        50
+      ],
+      "long": {
+        "over": 272000,
+        "price": [
+          80,
+          300,
+          4,
+          100
+        ]
+      },
+      "source": "https://developers.openai.com/api/docs/pricing",
+      "checked": "2026-12-25"
+    },
+    {
+      "id": "gpt-6-cyber",
+      "name": "GPT-6 Cyber",
+      "family": "gpt",
+      "price": [
+        20,
+        100,
+        2,
+        25
+      ],
+      "long": {
+        "over": 272000,
+        "price": [
+          40,
+          150,
+          4,
+          50
+        ]
+      },
+      "source": "https://developers.openai.com/api/docs/pricing",
+      "checked": "2026-12-25"
+    },
+    {
+      "id": "gpt-5.6-cyber",
+      "name": "GPT-5.6 Cyber",
+      "family": "gpt",
+      "price": [
+        12.5,
+        75,
+        1.25,
+        15.625
+      ],
+      "source": "https://developers.openai.com/api/docs/pricing",
+      "checked": "2026-12-25"
+    },
+    {
+      "id": "gpt-5.5-cyber-preview",
+      "name": "GPT-5.5 Cyber Preview",
+      "family": "gpt",
+      "price": [
+        12.5,
+        75,
+        1.25,
+        0
+      ],
+      "source": "https://developers.openai.com/api/docs/pricing",
+      "checked": "2026-12-25"
+    },
+    {
+      "id": "gpt-6-rosalind",
+      "name": "GPT-6 Rosalind",
+      "family": "gpt",
+      "price": [
+        10,
+        50,
+        1,
+        12.5
+      ],
+      "long": {
+        "over": 272000,
+        "price": [
+          20,
+          75,
+          2,
+          25
+        ]
+      },
+      "source": "https://developers.openai.com/api/docs/pricing",
+      "checked": "2026-12-25"
+    },
+    {
+      "id": "gpt-rosalind-research",
+      "name": "GPT-Rosalind Research",
+      "family": "gpt",
+      "price": [
+        5,
+        25,
+        0.5,
+        0
+      ],
+      "source": "https://developers.openai.com/api/docs/pricing",
+      "checked": "2026-12-25"
+    },
+    {
+      "id": "gpt-rosalind-discovery",
+      "name": "GPT-Rosalind Discovery",
+      "family": "gpt",
+      "price": [
+        5,
+        25,
+        0.5,
+        0
+      ],
+      "source": "https://developers.openai.com/api/docs/pricing",
+      "checked": "2026-12-25"
+    },
+    {
+      "id": "gpt-6.3-astra-law",
+      "name": "GPT-6.3 Astra Law",
+      "family": "gpt",
+      "price": [
+        8,
+        40,
+        0.4,
+        10
+      ],
+      "long": {
+        "over": 272000,
+        "price": [
+          16,
+          60,
+          0.8,
+          20
+        ]
+      },
+      "source": "https://developers.openai.com/api/docs/pricing",
+      "checked": "2026-12-25"
+    },
+    {
+      "id": "gpt-6.2-astra-law",
+      "name": "GPT-6.2 Astra Law",
+      "family": "gpt",
+      "price": [
+        8,
+        40,
+        0.4,
+        10
+      ],
+      "long": {
+        "over": 272000,
+        "price": [
+          16,
+          60,
+          0.8,
+          20
+        ]
+      },
+      "source": "https://developers.openai.com/api/docs/pricing",
+      "checked": "2026-12-25"
+    },
+    {
+      "id": "gpt-6-astra-law",
+      "name": "GPT-6 Astra Law",
+      "family": "gpt",
+      "price": [
+        10,
+        50,
+        1,
+        0
+      ],
+      "long": {
+        "over": 272000,
+        "price": [
+          20,
+          75,
+          2,
+          0
+        ]
+      },
+      "source": "https://developers.openai.com/api/docs/pricing",
+      "checked": "2026-12-25"
+    },
+    {
+      "id": "gpt-6.3-astra-healthcare",
+      "name": "GPT-6.3 Astra Healthcare",
+      "family": "gpt",
+      "price": [
+        8,
+        40,
+        0.4,
+        10
+      ],
+      "long": {
+        "over": 272000,
+        "price": [
+          16,
+          60,
+          0.8,
+          20
+        ]
+      },
+      "source": "https://developers.openai.com/api/docs/pricing",
+      "checked": "2026-12-25"
+    },
+    {
+      "id": "gpt-6.2-astra-healthcare",
+      "name": "GPT-6.2 Astra Healthcare",
+      "family": "gpt",
+      "price": [
+        8,
+        40,
+        0.4,
+        10
+      ],
+      "long": {
+        "over": 272000,
+        "price": [
+          16,
+          60,
+          0.8,
+          20
+        ]
+      },
+      "source": "https://developers.openai.com/api/docs/pricing",
+      "checked": "2026-12-25"
+    },
+    {
+      "id": "gpt-6.2-sol-healthcare",
+      "name": "GPT-6.2 Sol Healthcare",
+      "family": "gpt",
+      "price": [
+        2,
+        10,
+        0.1,
+        2.5
+      ],
+      "long": {
+        "over": 272000,
+        "price": [
+          4,
+          15,
+          0.2,
+          5
+        ]
+      },
+      "source": "https://developers.openai.com/api/docs/pricing",
+      "checked": "2026-12-25"
+    },
+    {
+      "id": "gpt-6-astra-healthcare",
+      "name": "GPT-6 Astra Healthcare",
+      "family": "gpt",
+      "price": [
+        10,
+        50,
+        1,
+        0
+      ],
+      "long": {
+        "over": 272000,
+        "price": [
+          20,
+          75,
+          2,
+          0
+        ]
+      },
+      "source": "https://developers.openai.com/api/docs/pricing",
+      "checked": "2026-12-25"
+    },
+    {
+      "id": "gpt-6.1-sol-healthcare",
+      "name": "GPT-6.1 Sol Healthcare",
+      "family": "gpt",
+      "price": [
+        2,
+        10,
+        0.1,
+        0
+      ],
+      "long": {
+        "over": 272000,
+        "price": [
+          4,
+          15,
+          0.2,
+          0
+        ]
+      },
+      "source": "https://developers.openai.com/api/docs/pricing",
+      "checked": "2026-12-25"
+    },
+    {
+      "id": "gpt-6.1-terra-healthcare",
+      "name": "GPT-6.1 Terra Healthcare",
+      "family": "gpt",
+      "price": [
+        1,
+        5,
+        0.05,
+        1.25
+      ],
+      "long": {
+        "over": 272000,
+        "price": [
+          2,
+          7.5,
+          0.1,
+          2.5
+        ]
+      },
+      "source": "https://developers.openai.com/api/docs/pricing",
+      "checked": "2026-12-25"
+    },
+    {
+      "id": "gpt-6-luna-healthcare",
+      "name": "GPT-6 Luna Healthcare",
+      "family": "gpt",
+      "price": [
+        0.1,
+        0.5,
+        0.01,
+        0.125
+      ],
+      "long": {
+        "over": 272000,
+        "price": [
+          0.2,
+          0.75,
+          0.02,
+          0.25
+        ]
+      },
+      "source": "https://developers.openai.com/api/docs/pricing",
+      "checked": "2026-12-25"
+    },
+    {
+      "id": "chat-latest",
+      "name": "ChatGPT latest",
+      "family": "gpt",
+      "price": [
+        5,
+        30,
+        0.5,
+        0
+      ],
+      "source": "https://developers.openai.com/api/docs/pricing",
+      "checked": "2026-12-25"
+    },
+    {
+      "id": "gpt-5-search-api",
+      "name": "GPT-5 Search API",
+      "family": "gpt",
+      "price": [
+        1.25,
+        10,
+        0.125,
+        0
+      ],
+      "source": "https://developers.openai.com/api/docs/pricing",
+      "checked": "2026-12-25"
+    },
+    {
       "id": "grok-4.5",
       "aliases": [
         "grok-4.5-build"

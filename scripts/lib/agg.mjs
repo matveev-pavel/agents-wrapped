@@ -135,11 +135,10 @@ class Session {
     A.hours[d.getHours()]++;
     A.weekdays[d.getDay()]++;
     if (this.entry) inc(A.entrypoints, this.entry);
-    const words = scorePrompt(A, typed);
+    scorePrompt(A, typed);
     if (this.textPrompts < 3) { this.text += ' ' + typed.slice(0, 1500); this.textPrompts++; }
     // the first prompt of the year is shown on a slide: one that has words in it
     if (/\p{L}/u.test(typed) && (!A.firstPrompt || ts < A.firstPrompt.ts)) A.firstPrompt = { ts, text: typed.replace(/\s+/g, ' ').slice(0, 160), project: this.projectName() };
-    if (!A.longestPrompt || words > A.longestPrompt.words) A.longestPrompt = { ts, words };
   }
 
   interrupt(ts = null) { if (ts && !this.b.inYear(ts)) return; this.A.interrupts++; }
