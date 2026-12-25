@@ -15,11 +15,12 @@ const jsonl = rows => rows.map(r => JSON.stringify(r)).join('\n') + '\n';
 
 // files: path → text; `.claude` is the first root, `second/.claude` one a launcher reports
 async function run(id, files) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aw-12-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aw-12-')); let n = 0;
   try {
     for (const [file, text] of Object.entries(files)) {
       fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
       fs.writeFileSync(path.join(dir, file), text);
+      fs.utimesSync(path.join(dir, file), 1.79e9, 1.79e9 + n++); // saved one after another
     }
     const { ctx } = await makeContext({ year: 2026, home: dir, env: {}, platform: 'darwin', log: () => {}, launchers: [] });
     ctx.via = new Via([{ id: 'orca', label: 'Orca', data: { agentHomes: { claude: [path.join(dir, 'second', '.claude')] } } }]);
@@ -93,8 +94,8 @@ test('copies of a profile are one record of a day: the latest snapshot, not thei
   const snapshot = (messageCount, tokens) => JSON.stringify({ dailyActivity: [{ date: '2026-01-05', messageCount, sessionCount: 1, toolCallCount: 9 }],
     dailyModelTokens: [{ date: '2026-01-05', tokensByModel: { 'claude-sonnet-5-5': tokens } }], modelUsage: {} });
   const res = await run('claude', {
-    [log('a')]: jsonl([reply('a', 5, 'm1', 1)]), '.claude/stats-cache.json': snapshot(2, 600),
-    [second('a')]: jsonl([reply('a', 5, 'm1', 1)]), 'second/.claude/stats-cache.json': snapshot(4, 900), // the same day, later
+    [second('a')]: jsonl([reply('a', 5, 'm1', 1)]), 'second/.claude/stats-cache.json': snapshot(4, 600),
+    [log('a')]: jsonl([reply('a', 5, 'm1', 1)]), '.claude/stats-cache.json': snapshot(4, 900), // saved later, read first
   });
   assert.deepEqual(res.parts.direct.A.recorded['2026-01-05']['claude-sonnet-5-5'].tokens, [300, 450]);
 });

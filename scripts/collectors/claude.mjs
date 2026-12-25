@@ -255,11 +255,11 @@ function dayRecords(sc) {
   return Object.fromEntries(Object.entries(records).map(([d, r]) => [d, JSON.stringify(r)]));
 }
 
-// The snapshots of one profile are copies taken at different times: the latest one is right for every day it has.
+// caches: the snapshots of one profile, oldest first. They are copies saved at different times: the latest one is right
+// for every day it has.
 function combineStats(caches, year) {
-  const byDate = [...caches].sort((a, b) => (a.lastComputedDate || '').localeCompare(b.lastComputedDate || ''));
-  const mix = Object.entries(byDate.at(-1)?.modelUsage || {}).map(([m, u]) => [m, kinds(u)]);
-  return { days: Object.assign({}, ...byDate.map(sc => statsDays(sc, year))), mix: Object.fromEntries(mix) };
+  const mix = Object.entries(caches.at(-1)?.modelUsage || {}).map(([m, u]) => [m, kinds(u)]);
+  return { days: Object.assign({}, ...caches.map(sc => statsDays(sc, year))), mix: Object.fromEntries(mix) };
 }
 
 // The tokens of an incomplete day, as a range with its API price: the split into input, output and cache follows the
@@ -342,7 +342,7 @@ export async function collect(ctx) {
     const bad = !fs.existsSync(file) ? null : stats ? statsProblem(stats) : 'not JSON';
     if (bad) { notes.push(`stats-cache.json skipped (${bad}): ${tilde(ctx.paths.home, file)}`); stats = null; }
     const marks = [...files.map(f => f.sid), ...history.map(h => h.sid).filter(Boolean), ...(stats ? Object.values(dayRecords(stats)) : [])];
-    return { files, history, stats, marks };
+    return { files, history, stats, saved: mtime(file), marks };
   });
   const profiles = groupCopies(held);
 
@@ -400,7 +400,7 @@ export async function collect(ctx) {
     const history = new Split(ctx);
     const h = historySessions(profile.flatMap(r => r.history), history, tr);
     for (const [v, r] of Object.entries(history.result())) addPart(mine, v, r);
-    const stats = combineStats(profile.map(r => r.stats).filter(Boolean), year);
+    const stats = combineStats(profile.filter(r => r.stats).sort((a, b) => a.saved - b.saved).map(r => r.stats), year);
     const logs = {}; // day → tool calls in the transcripts (a day without any message is absent)
     for (const { A } of Object.values(mine)) mergeAgg(logs, A.logDays || {});
     const fromStats = Object.keys(stats.days).filter(d => h.missingDays.has(d) || !(d in logs) || stats.days[d].toolCalls > logs[d]);
