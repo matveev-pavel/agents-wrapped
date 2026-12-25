@@ -126,15 +126,14 @@ export function buildData({ A: A0, minuteMap: wall, extra }, opts) {
   const medianSession = sortedLens.length ? sortedLens[Math.floor(sortedLens.length / 2)] : 0;
 
   // проекты, жанры, тулы
-  const projMap = new Map();
-  for (const s of sessionsMain) {
-    const name = s.project || '';
-    let p = projMap.get(name);
-    if (!p) projMap.set(name, p = { name, spans: [], sessions: 0, prompts: 0 });
-    p.sessions++; p.prompts += s.prompts;
-  }
   // hours of a project: the union of the stretches of all its sessions, those without a request too
-  for (const s of A.sessions) projMap.get(s.project || '')?.spans.push(...(s.spans || []));
+  const projMap = new Map();
+  for (const s of A.sessions) {
+    const name = s.project || '';
+    if (!projMap.has(name)) projMap.set(name, { name, spans: [], sessions: 0, prompts: 0 });
+    const p = projMap.get(name);
+    p.spans.push(...(s.spans || [])); p.sessions++; p.prompts += s.prompts;
+  }
   const projects = [...projMap.values()].map(p => ({ ...p, minutes: spanMinutes(p.spans) })).sort((a, b) => b.minutes - a.minutes || b.prompts - a.prompts);
   const caseMap = {};
   for (const s of sessionsMain) { const k = s.cat || 'other'; const c = (caseMap[k] ||= { key: k, sessions: 0, prompts: 0 }); c.sessions++; c.prompts += s.prompts; }
