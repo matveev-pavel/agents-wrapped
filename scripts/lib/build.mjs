@@ -37,26 +37,21 @@ export function dropRecorded(parts) {
 }
 
 // ---------- personality ----------
-// Names, taglines and descriptions live in locales (persona.<key>.*). `legacy` is the English name old JSON files stored.
-export const ARCHETYPES = [
-  { key: 'architect', legacy: 'The Architect', colors: ['#FF6B35', '#FFD23F'] },
-  { key: 'owl', legacy: 'The Night Owl', colors: ['#5B2EFF', '#00E5FF'] },
-  { key: 'lark', legacy: 'The Early Bird', colors: ['#FFB703', '#FF5D8F'] },
-  { key: 'delegator', legacy: 'The Delegator', colors: ['#00C2A8', '#B4FF39'] },
-  { key: 'shipper', legacy: 'The Shipper', colors: ['#FF3D71', '#FFC93C'] },
-  { key: 'toolsmith', legacy: 'The Toolsmith', colors: ['#7B2FF7', '#F72585'] },
-  { key: 'marathoner', legacy: 'The Marathoner', colors: ['#0EAD69', '#3BCEAC'] },
-  { key: 'speedrunner', legacy: 'The Speedrunner', colors: ['#FF006E', '#3A86FF'] },
-  { key: 'wordsmith', legacy: 'The Wordsmith', colors: ['#E63946', '#F1FAEE'] },
-  { key: 'detective', legacy: 'The Detective', colors: ['#2EC4B6', '#CBF3F0'] },
-  { key: 'explorer', legacy: 'The Explorer', colors: ['#FB8500', '#8ECAE6'] },
-  { key: 'diplomat', legacy: 'The Diplomat', colors: ['#FF8FAB', '#FFE5EC'] },
+// Names, taglines and descriptions live in locales (persona.<key>.*).
+const ARCHETYPES = [
+  { key: 'architect', colors: ['#FF6B35', '#FFD23F'] },
+  { key: 'owl', colors: ['#5B2EFF', '#00E5FF'] },
+  { key: 'lark', colors: ['#FFB703', '#FF5D8F'] },
+  { key: 'delegator', colors: ['#00C2A8', '#B4FF39'] },
+  { key: 'shipper', colors: ['#FF3D71', '#FFC93C'] },
+  { key: 'toolsmith', colors: ['#7B2FF7', '#F72585'] },
+  { key: 'marathoner', colors: ['#0EAD69', '#3BCEAC'] },
+  { key: 'speedrunner', colors: ['#FF006E', '#3A86FF'] },
+  { key: 'wordsmith', colors: ['#E63946', '#F1FAEE'] },
+  { key: 'detective', colors: ['#2EC4B6', '#CBF3F0'] },
+  { key: 'explorer', colors: ['#FB8500', '#8ECAE6'] },
+  { key: 'diplomat', colors: ['#FF8FAB', '#FFE5EC'] },
 ];
-// Peak-hour labels (locales: clock.label.<key>); legacy English labels for old JSON.
-export const CLOCK_LABELS = { owl: 'Night Owl', lark: 'Early Bird', morning: 'Morning Builder', afternoon: 'Afternoon Grinder', evening: 'Evening Shipper' };
-// Trait bars on the personality slide (locales: persona.trait.<key>); legacy English labels for old JSON.
-export const TRAIT_LABELS = { build: 'Builder', night: 'Night owl', delegate: 'Delegator', marathon: 'Marathoner' };
-
 function phi(z) { const t = 1 / (1 + 0.2316419 * Math.abs(z)); const d = 0.3989423 * Math.exp(-z * z / 2); const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return z > 0 ? 1 - p : p; }
 
 // "Top N %" for Claude Code: API-price spend per active day on a log-normal curve. The anchor is Anthropic's

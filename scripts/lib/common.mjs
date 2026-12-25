@@ -76,8 +76,6 @@ export const CATEGORIES = [
   ])],
 ];
 export const OTHER_CATEGORY = 'other';
-// build.mjs still imports this; both go together.
-export const LEGACY_CATEGORY_KEYS = {};
 
 export function categorize(text) {
   if (!text) return OTHER_CATEGORY;

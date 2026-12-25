@@ -130,8 +130,8 @@ test('buildData returns keys, not text; private mode drops names', () => {
   const A = newAgg();
   scorePrompt(A, 'please fix the bug, спасибо'); scoreReply(A, 'You are absolutely right.');
   A.prompts = 3; A.hours[22] = 3; A.weekdays[1] = 3;
-  A.days['2026-03-02'] = { prompts: 3, msgs: 4, minutes: 30, tokens: 100, sessions: 1 };
-  A.sessions.push({ project: 'secret-project', activeMin: 30, prompts: 3, start: new Date(2026, 2, 2, 22).getTime(), cat: categorize('fix this bug please') });
+  A.days['2026-03-02'] = { prompts: 3, sessions: 1 };
+  A.sessions.push({ project: 'secret-project', spans: [[0, 29]], prompts: 3, start: new Date(2026, 2, 2, 22).getTime(), cat: categorize('fix this bug please') });
   A.firstPrompt = { ts: new Date(2026, 2, 2, 22).getTime(), text: 'fix this bug please', project: 'secret-project' };
   const minuteMap = new Uint8Array(367 * 1440); for (let i = 0; i < 30; i++) minuteMap[60 * 24 * 60 + 22 * 60 + i] = 1;
   const d = buildData({ A, minuteMap, extra: { x: 1 } }, { year: 2026, name: 'Sam' });
@@ -312,9 +312,9 @@ test('the hours of the months add up to the total, days without prompts and repl
   const A = newAgg(), minuteMap = new Uint8Array(367 * 1440);
   const work = (month, day, minutes) => { const at = (new Date(2026, month, day) - new Date(2026, 0, 1)) / 60000; for (let i = 0; i < minutes; i++) minuteMap[at + 600 + i] = 1; };
   work(0, 10, 140); work(1, 10, 63);
-  A.days['2026-02-10'] = { prompts: 2, msgs: 2, minutes: 63, tokens: 5, sessions: 1 };
+  A.days['2026-02-10'] = { prompts: 2, sessions: 1 };
   const d = buildData({ A, minuteMap, extra: {} }, { year: 2026, name: 'Sam' });
-  assert.deepEqual([d.monthly['2026-01'], d.monthly['2026-02'].hours, d.monthly['2026-02'].days], [{ days: 0, prompts: 0, tokens: 0, hours: 2.3 }, 1.1, 1]);
+  assert.deepEqual([d.monthly['2026-01'], d.monthly['2026-02'].hours, d.monthly['2026-02'].days], [{ days: 0, prompts: 0, tokens: { low: 0, high: 0 }, hours: 2.3 }, 1.1, 1]);
 });
 
 test('the direction follows the script of the language', () => {
@@ -403,9 +403,9 @@ test('the example data is consistent', () => {
     Object.assign(A, { prompts: d.totals.prompts, hours: d.clock.hours, subagentsSpawned: d.totals.subagents, gitCommits: d.totals.commits,
       please: d.receipts.please, thanks: d.receipts.thanks, slashPrompts: sum(d.slash.map(s => s.count)),
       tools: Object.fromEntries(d.tools.map(t => [t.name, t.count])),
-      days: Object.fromEntries(Object.entries(d.heat).map(([k, prompts]) => [k, { prompts, msgs: prompts, minutes: 0, tokens: 0, sessions: 1 }])) });
+      days: Object.fromEntries(Object.entries(d.heat).map(([k, prompts]) => [k, { prompts, sessions: 1 }])) });
     const cases = d.useCases.flatMap(u => Array(Math.round(u.share * d.totals.codeSessions)).fill(u.key));
-    A.sessions = Array.from({ length: d.totals.codeSessions }, (_, i) => ({ prompts: 1, activeMin: d.totals.medianSessionMin,
+    A.sessions = Array.from({ length: d.totals.codeSessions }, (_, i) => ({ prompts: 1, spans: [[0, d.totals.medianSessionMin - 1]],
       project: `p${i % d.totals.projects}`, cat: cases[i] || 'other', start: Date.UTC(d.year, 0, 6) }));
     const built = buildData({ A, minuteMap: new Uint8Array(367 * 1440), extra: {} }, { year: d.year, name: d.name });
     const percents = traits => traits.map(t => [t.key, Math.round(t.value * 100)]);
