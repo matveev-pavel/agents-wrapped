@@ -318,12 +318,7 @@ const pct = x => { const p = (x || 0) * 100; return p >= 10 ? PF0.format(x) : p 
 const dt = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
 // the data is counted by Gregorian months, whatever calendar the language uses by default (fa, he-u-ca-hebrew)
 const DFL = new Intl.DateTimeFormat(LANG, { calendar: 'gregory', day: 'numeric', month: 'long' });
-const DFY = new Intl.DateTimeFormat(LANG, { calendar: 'gregory', day: 'numeric', month: 'long', year: 'numeric' });
-// a date of another year is written with it, without the word for "year" some languages abbreviate after it (its full stop would double)
-const dateLong = k => {
-  const parts = (Number(k.slice(0, 4)) === D.year ? DFL : DFY).formatToParts(dt(k)), last = parts.at(-1);
-  return (last.type === 'literal' && /^\s/.test(last.value) ? parts.slice(0, -1) : parts).map(p => p.value).join('');
-};
+const dateLong = k => DFL.format(dt(k));
 const dateRange = (a, b) => { try { return DFL.formatRange(dt(a), dt(b)); } catch { return `${dateLong(a)} – ${dateLong(b)}`; } };
 const monthShort = m => new Intl.DateTimeFormat(LANG, { calendar: 'gregory', month: 'short' }).format(new Date(2026, m, 15)).replace(/\.$/, '');
 // under narrow columns: three letters ("Sept" → "Sep"), else one letter, else a number; whichever keeps the months apart
@@ -363,9 +358,6 @@ document.getElementById('pausedLabel').textContent = t('ui.paused');
 const nameOf = (o, i) => (o && o.name) || t('projects.anon', { n: i + 1 });
 const genreName = k => t('usecase.' + k);
 const GENRES = (D.useCases || []).filter(u => u.key !== 'other');
-// What is counted from the logs says since when they are kept, for agents whose older logs are gone.
-const LOGS_SINCE = (D.coverage?.agents || []).filter(a => a.logsFrom).map(a => t('coverage.since', { product: a.product || a.id, date: dateLong(a.logsFrom) })).join(' · ');
-const sinceFoot = (cls = 'foot a') => LOGS_SINCE ? `<div class="${cls}" style="--d:1.6s">${esc(LOGS_SINCE)}</div>` : '';
 const toolLabel = n => { const v = resolve('tool.' + n); return v == null ? n : t('tool.' + n); };
 const langName = n => n === 'Plain text' ? t('langs.plainText') : n;
 const personality = D.personality || {};
@@ -741,7 +733,6 @@ if (CH && CH.conversations) {
       <div class="content">
         <div class="h1 a" style="--d:.1s">${th(SKILLS.length ? 'skills.titleSkills' : 'skills.titleCommands')}</div>
         ${meters(list.map((s, i) => ({ label: '/' + s.name, dir: 'ltr', value: fmt(s.count), part: s.count / Math.max(1, list[0].count), color: i ? '#A3F0C4' : '#FFC53D' })), 'rgba(255,255,255,.12)')}
-        ${sinceFoot()}
       </div>` });
   }
 }
@@ -753,7 +744,6 @@ if ((D.tools || []).length) {
     <div class="content">
       <div class="h1 a" style="--d:.1s">${th('tools.title')}</div>
       ${meters(tl.map((x, i) => ({ label: toolLabel(x.name), value: short(x.count), part: x.count / max, color: i ? '#F3EEE3' : '#C8F43A' })), 'rgba(255,255,255,.1)')}
-      ${sinceFoot()}
     </div>` });
 }
 
@@ -793,7 +783,6 @@ if ((D.langs || []).length) {
       <div class="h1 a" style="--d:.1s">${th('langs.title')}</div>
       <div class="a mt3" style="--d:.5s;display:flex;height:22cqw;border-radius:4.5cqw;overflow:hidden">${L.map((l, i) => `<div style="flex:${l.share};background:${lc[i]}"></div>`).join('')}</div>
       <div class="langs mt3">${L.map((l, i) => `<div class="row slideL" style="--d:${.8 + i*.1}s"><i style="background:${lc[i]}"></i><b>${esc(langName(l.name))}</b><span>${esc(pct(l.share))}</span></div>`).join('')}</div>
-      ${sinceFoot()}
     </div>` });
 }
 
@@ -908,7 +897,6 @@ add({ id: 'summary', theme: 'ink', dur: 0, html: () => `
     <div class="swatches" id="swatches"></div>
     ${CTA ? `<a id="ctaBtn" class="cta" ${CTA.link}>${esc(CTA.label)}</a>` : ''}
     <div class="actions"><button id="saveBtn"${CTA ? ' class="ghost"' : ''}>${th('ui.save')}</button><button class="ghost" id="shareBtn">${th('ui.share')}</button><button class="ghost" id="replayBtn">${th('ui.replay')}</button></div>
-    ${LOGS_SINCE ? `<div class="foot" style="text-align:center">${esc(LOGS_SINCE)}</div>` : ''}
   </div>`,
   enter(el) { Card.mount(el); } });
 

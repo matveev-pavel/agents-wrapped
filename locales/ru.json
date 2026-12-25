@@ -90,9 +90,6 @@
       "other": "{n} слова"
     }
   },
-  "coverage": {
-    "since": "{product} — с {date}"
-  },
   "unit": {
     "hour": {
       "one": "час",

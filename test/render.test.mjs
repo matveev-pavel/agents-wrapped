@@ -88,22 +88,21 @@ test('private mode: no project names, first prompt or chat titles in the page', 
 
 test('estimates show as ranges, and a slide has one short footnote at most', async () => {
   const want = {
-    en: ['$47–57K', '19B – 25B tokens', 'Your year in money', 'Estimate from public API prices.', '$37–47K', 'Claude Code: since November 27 · Cursor: since March 1', 'Your biggest month: ', 'And 12% into everything else', 'Longest run without a break: 4 hours 35 minutes'],
-    ru: ['47–57 тыс. $', '19–25 млрд токенов', 'Твой год в деньгах', 'Оценка по открытым ценам API.', '37–47 тыс. $', 'Claude Code — с 27 ноября · Cursor — с 1 марта', 'Твой главный месяц — ', 'И ещё 12 % — на всё остальное', 'Дольше всего без перерыва — 4 часа 35 минут'],
+    en: ['$47–57K', '19B – 25B tokens', 'Your year in money', 'Estimate from public API prices.', '$37–47K', 'Your biggest month: ', 'And 12% into everything else', 'Longest run without a break: 4 hours 35 minutes'],
+    ru: ['47–57 тыс. $', '19–25 млрд токенов', 'Твой год в деньгах', 'Оценка по открытым ценам API.', '37–47 тыс. $', 'Твой главный месяц — ', 'И ещё 12 % — на всё остальное', 'Дольше всего без перерыва — 4 часа 35 минут'],
   };
   const other = d => ({ ...d, useCases: [...d.useCases, { key: 'other', share: 0.12 }] });
   for (const [lang, strings] of Object.entries(want)) {
     const page = runPage(renderHtml(other(RANGED), { locale: lang }).html);
     const text = page.slides.replace(/[\u2009\u202f]/g, ' ').replace('hours, ', 'hours '); // the comma depends on the Node version
     for (const s of strings) assert.ok(text.includes(s), `${lang}: ${s}`);
-    assert.equal(text.split(lang === 'en' ? 'Claude Code: since' : 'Claude Code — с').length - 1, 4, 'tools, skills, languages and the last slide');
+    assert.ok(!/Claude Code(?:: since| — с) /.test(text), 'when the logs begin is not on the slides');
     assert.ok(!/data-fmt="usd"/.test(text), 'a range does not count up');
     for (const slide of page.slides.split('<section ')) assert.ok(slide.split('class="foot').length <= 2, `${lang}: ${slide.slice(0, 80)}`);
   }
   const plain = runPage(renderHtml(other(SAMPLE), { locale: 'en' }).html).slides;
   assert.match(plain, /data-count="21160" data-fmt="usd"/);
   assert.match(plain, />21\.5B tokens</);
-  assert.ok(!/since November/.test(plain));
   assert.ok((await runPage(renderHtml({ ...RANGED, value: { ...RANGED.value, topPct: null } }, { locale: 'en' }).html).card()).some(s => /^19B\s–\s25B$/.test(s)));
 });
 
@@ -122,16 +121,6 @@ test('the split of the value lists every agent that cost something, also one wit
   d.lineup.push({ id: 'batch', product: 'Batch Agent', hours: 0, prompts: 0, usd: { low: 90000, high: 90000 }, tokens: { low: 1, high: 1 }, monthly: Array(12).fill(0), via: {} });
   const { slides } = runPage(renderHtml(d, { locale: 'en' }).html);
   assert.equal(slides.split('Batch Agent').length - 1, 1, 'in the split only');
-});
-
-test('a date of another year is written with the year', () => {
-  const d = clone(SAMPLE);
-  d.coverage.agents = [{ id: 'claude', product: 'Claude Code', logsFrom: '2027-01-01' }];
-  for (const [locale, text] of [['en', 'Claude Code: since January 1, 2027'], ['ru', 'Claude Code — с 1 января 2027']]) {
-    const slides = runPage(renderHtml(d, { locale }).html).slides.replace(/[\u00a0\u2009\u202f]/g, ' ');
-    assert.ok(slides.includes(text), `${locale}: ${text}`);
-    assert.ok(!/2027 г\./.test(slides));
-  }
 });
 
 test('the template has no AIS and no assets/ais-logo files', () => {

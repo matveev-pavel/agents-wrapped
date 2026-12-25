@@ -46,7 +46,7 @@ The page is saved to `~/agents-wrapped/<year>/wrapped-<year>.html`: one file you
 
 A session started by a launcher is counted once, under its agent, and labelled with the launcher, so the story can show where you worked. Exact locations and how each format is read: [CONTRACT.md](CONTRACT.md) and `scripts/collectors/`.
 
-Some tools keep little or nothing locally: Windsurf encrypts its history, recent Amp threads live in the cloud, Cursor and Kiro log almost no token counts, Warp keeps only the last 200 conversations. The small print and the JSON next to the page say what couldn't be counted.
+Some tools keep little or nothing locally: Windsurf encrypts its history, recent Amp threads live in the cloud, Cursor and Kiro log almost no token counts, Warp keeps only the last 200 conversations. The JSON next to the page says what couldn't be counted.
 
 ### How each one was checked
 

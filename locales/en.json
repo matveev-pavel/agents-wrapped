@@ -70,9 +70,6 @@
       "other": "{n} words"
     }
   },
-  "coverage": {
-    "since": "{product}: since {date}"
-  },
   "unit": {
     "hour": {
       "one": "hour",
