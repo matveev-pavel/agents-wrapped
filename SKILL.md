@@ -43,7 +43,7 @@ One command turns a person's history with AI coding agents into a Spotify Wrappe
    - `value.usd.low` below `high`: part of the year is estimated from Claude Code's own statistics, so the value is a range.
    - `unpriced.tokens > 0`: some models have no public API price, so the dollar value leaves those tokens out.
    - `value.topFrom` together with `value.topPct`: "Top N %" counts only the days from this date, the ones with complete logs.
-   - `useCases` with a large `other`: that share of prompts has no recognized genre, and the slide shows only the rest.
+   - `useCases` where `other` has a `share` of 0.25 or more: that share of prompts has no recognized genre, and the slides leave it out.
    - If you created a new translation, add one line: it can be shared with everyone by opening a pull request with that file to github.com/matveev-pavel/agents-wrapped.
 
 ## What's in the story
