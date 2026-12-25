@@ -36,16 +36,17 @@ One command turns a person's history with AI coding agents into a Spotify Wrappe
    - `--list` shows which agents and launchers have data here, without building a page.
    - Exit code 2 with "No AI agent history" means nothing was found for that year: say so, and suggest `--year` with the previous year.
 
-4. **Tell them about it** in their language, in two or three plain sentences, without spoiling reveals. Read `wrapped-<year>.json` next to the page: total hours, how many agents (`lineup`), the top agent, and that a personality is waiting at the end. Give the page path and tell them to turn the sound on and tap through.
+4. **Tell them about it** in their language, in two or three plain sentences, without spoiling reveals. Read `wrapped-<year>.json` next to the page: hours of agent work (`totals.activeHours`), how many agents (`lineup`), the top agent, and that a personality is waiting at the end. Tokens and value are `{ low, high }`: if you name one and the ends differ, name the range. Give the page path and tell them to turn the sound on and tap through.
 
 5. **Gaps, one line each, only if present in the JSON:**
-   - `coverage.agents[]` with `partial: true`: that agent deleted older history automatically; repeat its `retention.howTo` so next year is complete. Don't change their settings unless they ask.
+   - `coverage.agents[]` with `logsFrom`: that agent's logs before this date are gone. If it has `retention.howTo`, repeat it so next year is complete. Don't change their settings unless they ask.
+   - `value.usd.low` below `high`: part of the year is estimated from Claude Code's own statistics, so the value is a range.
    - `unpriced.tokens > 0`: some models have no public API price, so the dollar value leaves those tokens out.
    - If you created a new translation, add one line: it can be shared with everyone by opening a pull request with that file to github.com/matveev-pavel/agents-wrapped.
 
 ## What's in the story
 
-One fact per slide: cover, first prompt of the year, active days as twelve calendars with the longest streak, a guess-the-hours quiz, hours with agents, the agents by hours, the year month by month, where the work happened (directly or through each launcher), a slide per launcher and per big agent, prompts and words, top model, projects, skills, tools, kinds of work, languages, the clock, the biggest day, small counts (please, thanks, "you're absolutely right", interrupted replies), the year's value at API prices, the personality (12 types) and the share card. Slides without data are skipped.
+One fact per slide: cover, first prompt of the year, active days as twelve calendars with the longest streak, a guess-the-hours quiz, hours of agent work, the agents by hours, the year month by month, where the work happened (directly or through each launcher), a slide per launcher and per big agent, prompts and words, top model, projects, skills, tools, kinds of work, languages, the clock, the biggest day, small counts (please, thanks, "you're absolutely right", interrupted replies), the year's value at API prices, the personality (12 types) and the share card. Slides without data are skipped.
 
 Controls: tap right/left, hold to pause; arrows, space, `p`, `m` on desktop. `?mute=1` starts muted, `?demo=1` shows sample data.
 

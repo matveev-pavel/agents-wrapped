@@ -1,0 +1,67 @@
+{
+  "coverage": {
+    "firstDay": "2026-01-06",
+    "lastDay": "2026-12-12",
+    "agents": [
+      {
+        "id": "claude",
+        "product": "Claude Code",
+        "logsFrom": "2026-11-27"
+      },
+      {
+        "id": "cursor",
+        "product": "Cursor",
+        "logsFrom": "2026-03-01",
+        "retention": {
+          "setting": "chat history cleanup",
+          "howTo": "Keep chats for a year in the settings."
+        }
+      },
+      {
+        "id": "gemini",
+        "product": "Gemini CLI",
+        "logsFrom": null
+      }
+    ]
+  },
+  "partialMonths": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+  ],
+  "totals": {
+    "tokens": {
+      "low": 19300000000,
+      "high": 25100000000
+    }
+  },
+  "value": {
+    "usd": {
+      "low": 47300,
+      "high": 57100
+    },
+    "topPct": 0.5,
+    "topFrom": "2026-11-27"
+  },
+  "lineup": {
+    "claude": {
+      "usd": {
+        "low": 37400,
+        "high": 47200
+      },
+      "tokens": {
+        "low": 10500000000,
+        "high": 16300000000
+      }
+    }
+  }
+}

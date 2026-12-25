@@ -192,23 +192,24 @@ function makeDemo() {
   for (const x of rest) { acc += weight(x); const v = Math.round((9140 - 312 - rest.length) * acc / sum); heat[x.k] = 1 + v - used; used = v; }
   const weekdays = [0, 0, 0, 0, 0, 0, 0];
   for (const [k, v] of Object.entries(heat)) { const [y, m, d] = k.split('-').map(Number); weekdays[new Date(y, m - 1, d).getDay()] += v; }
+  const est = n => ({ low: n, high: n }); // no estimates in the demo
   const lineup = [
-    { id: 'claude', product: 'Claude Code', hours: 412, prompts: 5210, days: 176, tokens: 12.8e9, usd: 11240, topModel: 'Opus 5.5', persona: 'architect', firstDay: '2026-01-06', lastDay: '2026-12-12', monthly: [22, 28, 41, 36, 38, 30, 33, 35, 40, 47, 39, 23], via: { direct: 222, t3code: 88, bb: 72, orca: 30 } },
-    { id: 'codex', product: 'Codex', hours: 236, prompts: 2480, days: 118, tokens: 6.1e9, usd: 6020, topModel: 'GPT-6.2 Sol', persona: 'shipper', firstDay: '2026-02-11', lastDay: '2026-12-11', monthly: [0, 8, 14, 12, 18, 22, 26, 24, 30, 31, 28, 23], via: { direct: 96, t3code: 104, bb: 36 } },
-    { id: 'gemini', product: 'Gemini CLI', hours: 58, prompts: 690, days: 41, tokens: 1.4e9, usd: 1180, topModel: 'Gemini 3 Pro', persona: 'explorer', firstDay: '2026-03-02', lastDay: '2026-11-20', monthly: [0, 0, 9, 12, 8, 6, 5, 4, 6, 4, 4, 0], via: { direct: 58 } },
-    { id: 'cursor', product: 'Cursor', hours: 44, prompts: 520, days: 37, tokens: 0.9e9, usd: 2410, topModel: 'Composer 2', persona: 'speedrunner', firstDay: '2026-01-20', lastDay: '2026-07-30', monthly: [6, 9, 8, 7, 6, 5, 3, 0, 0, 0, 0, 0], via: { direct: 44 } },
-    { id: 'opencode', product: 'OpenCode', hours: 17, prompts: 240, days: 19, tokens: 0.3e9, usd: 310, topModel: 'GLM-5', persona: 'toolsmith', firstDay: '2026-06-08', lastDay: '2026-12-02', monthly: [0, 0, 0, 0, 0, 2, 3, 2, 3, 3, 2, 2], via: { direct: 9, orca: 8 } },
+    { id: 'claude', product: 'Claude Code', hours: 412, prompts: 5210, days: 176, tokens: est(12.8e9), usd: est(11240), topModel: 'Opus 5.5', persona: 'architect', firstDay: '2026-01-06', lastDay: '2026-12-12', monthly: [22, 28, 41, 36, 38, 30, 33, 35, 40, 47, 39, 23], via: { direct: 222, t3code: 88, bb: 72, orca: 30 } },
+    { id: 'codex', product: 'Codex', hours: 236, prompts: 2480, days: 118, tokens: est(6.1e9), usd: est(6020), topModel: 'GPT-6.2 Sol', persona: 'shipper', firstDay: '2026-02-11', lastDay: '2026-12-11', monthly: [0, 8, 14, 12, 18, 22, 26, 24, 30, 31, 28, 23], via: { direct: 96, t3code: 104, bb: 36 } },
+    { id: 'gemini', product: 'Gemini CLI', hours: 58, prompts: 690, days: 41, tokens: est(1.4e9), usd: est(1180), topModel: 'Gemini 3 Pro', persona: 'explorer', firstDay: '2026-03-02', lastDay: '2026-11-20', monthly: [0, 0, 9, 12, 8, 6, 5, 4, 6, 4, 4, 0], via: { direct: 58 } },
+    { id: 'cursor', product: 'Cursor', hours: 44, prompts: 520, days: 37, tokens: est(0.9e9), usd: est(2410), topModel: 'Composer 2', persona: 'speedrunner', firstDay: '2026-01-20', lastDay: '2026-07-30', monthly: [6, 9, 8, 7, 6, 5, 3, 0, 0, 0, 0, 0], via: { direct: 44 } },
+    { id: 'opencode', product: 'OpenCode', hours: 17, prompts: 240, days: 19, tokens: est(0.3e9), usd: est(310), topModel: 'GLM-5', persona: 'toolsmith', firstDay: '2026-06-08', lastDay: '2026-12-02', monthly: [0, 0, 0, 0, 0, 2, 3, 2, 3, 3, 2, 2], via: { direct: 9, orca: 8 } },
   ];
   const where = [{ via: 'direct', hours: 429, prompts: 5580, sessions: 690 }, { via: 't3code', label: 'T3 Code', hours: 192, prompts: 2010, sessions: 260 }, { via: 'bb', label: 'bb', hours: 108, prompts: 1240, sessions: 190 }, { via: 'orca', label: 'Orca', hours: 38, prompts: 310, sessions: 44 }];
   const whereSum = where.reduce((a, w) => a + w.hours, 0);
   where.forEach(w => { w.share = w.hours / whereSum; });
   return {
-    version: 2, year: Y, name: 'Alex', demo: true, credit: 'agents-wrapped · matveev.ai/wrapped', private: false, sourceId: 'all', origin: 'all',
-    coverage: { firstDay: '2026-01-06', lastDay: '2026-12-12', partial: false, agents: [
-      { id: 'claude', product: 'Claude Code', firstDay: '2026-01-06', partial: false },
-      { id: 'cursor', product: 'Cursor', firstDay: '2026-01-20', partial: true, retention: { setting: 'chat history cleanup', howTo: 'Keep chats for a year in the settings.' } }] },
-    totals: { sessions: 1184, prompts: 9140, replies: 64020, activeHours: 688, minutes: 41280, claudeHours: 767, activeDays: 214, longestStreak: 41, streakEnd: '2026-04-19', tokens: 21.5e9, output: 64e6, unpricedTokens: 310e6, claudeWords: 2650000, promptWords: 210000, linesWritten: 420000, filesTouched: 5120, subagents: 1954, commits: 360, pushes: 201, webSearches: 2100, toolCalls: 107954, projects: 20, medianSessionMin: 36, codeSessions: 1184, chats: 0 },
-    value: { usd: 21160, perActiveDay: 98.88, topPct: 2, benchmark: 'anthropic-claude-code' },
+    version: 3, year: Y, name: 'Alex', demo: true, credit: 'agents-wrapped · matveev.ai/wrapped', private: false, sourceId: 'all', origin: 'all',
+    coverage: { firstDay: '2026-01-06', lastDay: '2026-12-12', agents: [
+      { id: 'claude', product: 'Claude Code', logsFrom: null },
+      { id: 'cursor', product: 'Cursor', logsFrom: null }] },
+    totals: { sessions: 1184, prompts: 9140, replies: 64020, activeHours: 688, minutes: 41280, claudeHours: 767, activeDays: 214, longestStreak: 41, streakEnd: '2026-04-19', tokens: est(21.5e9), claudeWords: 2650000, promptWords: 210000, linesWritten: 420000, filesTouched: 5120, subagents: 1954, commits: 360, pushes: 201, webSearches: 2100, toolCalls: 107954, projects: 20, medianSessionMin: 36, codeSessions: 1184, chats: 0 },
+    value: { usd: est(21160), perActiveDay: 98.88, topPct: 2, topFrom: null, benchmark: 'anthropic-claude-code' },
     unpriced: { tokens: 310e6, models: ['Gemini 3 Flash Preview'] },
     monthly: Object.fromEntries([28, 45, 72, 62, 60, 56, 60, 56, 69, 71, 66, 43].map((hours, m) => [`${Y}-${String(m + 1).padStart(2, '0')}`, { hours }])),
     modelsBy: 'replies',
@@ -222,7 +223,7 @@ function makeDemo() {
     clock: { hours: [390, 240, 120, 50, 20, 10, 15, 40, 130, 265, 415, 495, 425, 455, 545, 585, 565, 485, 480, 610, 815, 965, 600, 420], peakHour: 21, labelKey: 'owl' },
     weekdays, heat,
     biggestDay: { date: '2026-03-14', prompts: 312, hours: 13.5, claudeHours: 31.2, sessions: 19 },
-    longestSession: { project: 'saas-dashboard', minutes: 512, date: '2026-02-02', prompts: 88 },
+    longestRun: { minutes: 512, date: '2026-02-02' },
     receipts: { absolutelyRight: 87, please: 342, thanks: 289, sorry: 12, swears: 19, pushback: 140, interrupts: 220, allCaps: 9, questions: 2100, wow: 61 },
     firstPrompt: { date: '2026-01-06', text: 'help me set up a next.js app with auth', project: 'saas-dashboard' },
     personality: { key: 'architect', colors: ['#FF6B35', '#FFD23F'], runnerUp: 'delegator', code: 'BDOM', traits: [{ key: 'build', value: 0.75 }, { key: 'night', value: 0.3 }, { key: 'delegate', value: 0.55 }, { key: 'marathon', value: 0.4 }] },
@@ -301,6 +302,15 @@ const short = n => Math.abs(n || 0) >= 10000 ? new Intl.NumberFormat(LANG, { not
 const USD0 = new Intl.NumberFormat(LANG, { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
 const USD2 = new Intl.NumberFormat(LANG, { style: 'currency', currency: 'USD', maximumFractionDigits: 2 });
 const usd = n => USD0.format(Math.round(n || 0));
+// A total that may be an estimate comes as { low, high }: "$47–57K", and one number as before when the ends are equal.
+const ranged = r => (r?.high || 0) > (r?.low || 0);
+const mid = r => ((r?.low || 0) + (r?.high || 0)) / 2;
+const range = (r, one, style) => {
+  if (!ranged(r)) return one(r?.low || 0);
+  const f = new Intl.NumberFormat(LANG, { notation: 'compact', ...style });
+  try { return f.formatRange(r.low, r.high); } catch { return `${f.format(r.low)}–${f.format(r.high)}`; }
+};
+const usdRange = r => range(r, usd, { style: 'currency', currency: 'USD' });
 const PF0 = new Intl.NumberFormat(LANG, { style: 'percent', maximumFractionDigits: 0 });
 const PF1 = new Intl.NumberFormat(LANG, { style: 'percent', maximumFractionDigits: 1 });
 const percent = p => PF1.format((p || 0) / 100); // p is already in percent (2 → 2%)
@@ -322,7 +332,6 @@ const monthTiny = (() => {
 const monthLong = m => new Intl.DateTimeFormat(LANG, { calendar: 'gregory', month: 'long' }).format(new Date(2026, m, 15));
 const weekday = (d, style = 'long') => new Intl.DateTimeFormat(LANG, { weekday: style }).format(new Date(2026, 0, 4 + d)); // 2026-01-04 is a Sunday
 const hourLabel = h => new Intl.DateTimeFormat(LANG, { hour: 'numeric', minute: '2-digit' }).format(new Date(2026, 0, 1, h));
-const listFmt = items => { try { return new Intl.ListFormat(LANG, { type: 'conjunction' }).format(items); } catch { return items.join(', '); } };
 const weekStart = (() => { try { const L = new Intl.Locale(LANG); const w = (L.getWeekInfo ? L.getWeekInfo() : L.weekInfo); return (w?.firstDay ?? 1) % 7; } catch { return 1; } })(); // 0 = Sunday
 // "4 hours, 35 minutes": a number stays with its unit
 const duration = min => {
@@ -347,7 +356,11 @@ G.name = firstName || '';
 document.title = t('meta.title');
 document.getElementById('pausedLabel').textContent = t('ui.paused');
 const nameOf = (o, i) => (o && o.name) || t('projects.anon', { n: i + 1 });
-const genreName = k => t('usecase.' + (k || 'other'));
+const genreName = k => t('usecase.' + k);
+const GENRES = (D.useCases || []).filter(u => u.key !== 'other');
+// What is counted from the logs says since when they are kept, for agents whose older logs are gone.
+const LOGS_SINCE = (D.coverage?.agents || []).filter(a => a.logsFrom).map(a => t('coverage.since', { product: a.product || a.id, date: dateLong(a.logsFrom) })).join(' · ');
+const sinceFoot = (cls = 'foot a') => LOGS_SINCE ? `<div class="${cls}" style="--d:1.6s">${esc(LOGS_SINCE)}</div>` : '';
 const toolLabel = n => { const v = resolve('tool.' + n); return v == null ? n : t('tool.' + n); };
 const langName = n => n === 'Plain text' ? t('langs.plainText') : n;
 const personality = D.personality || {};
@@ -506,7 +519,7 @@ if (D.firstPrompt && D.firstPrompt.text) {
   add({ id: 'first', theme: 'ink', dur: 8000, html: () => `
     ${shapes([{k:'half',x:-8,y:68,w:64,c:'#E2653A',t:15}])}
     <div class="content">
-      <div class="h1 a" style="--d:.1s">${th(D.coverage?.partial ? 'first.titlePartial' : 'first.title', { date: dateLong(fp.date) })}</div>
+      <div class="h1 a" style="--d:.1s">${th(LOGS_SINCE ? 'first.titlePartial' : 'first.title', { date: dateLong(fp.date) })}</div>
       <div class="term a mt3" style="--d:.6s" dir="auto"><pre dir="auto"><span style="color:#E2653A">&gt; </span><span id="typed"></span><span class="cur"></span></pre></div>
     </div>`,
     enter(el) { const s = fp.text.length > 150 ? fp.text.slice(0, 147) + '...' : fp.text; const out = el.querySelector('#typed'); clearInterval(this._t); if (CALM) { out.textContent = s; return; } out.textContent = ''; let i = 0;
@@ -598,14 +611,16 @@ function addCrewSlides() {
   const months = Array.from({ length: 12 }, (_, m) => crew.map(a => ({ a, h: (a.monthly || [])[m] || 0 })));
   // a column is the clock hours of the month, split in proportion to the agents: the hours they worked side by side
   // count once, as in the total
-  const monthSum = months.map((ms, m) => D.monthly?.[`${YEAR}-${String(m + 1).padStart(2, '0')}`]?.hours ?? (D.monthly ? 0 : ms.reduce((s, x) => s + x.h, 0)));
+  const monthSum = months.map((ms, m) => D.monthly?.[`${YEAR}-${String(m + 1).padStart(2, '0')}`]?.hours || 0);
   const maxM = Math.max(1, ...monthSum);
-  const peakM = monthSum.indexOf(Math.max(...monthSum));
+  const faded = D.partialMonths || []; // months with days before an agent's logsFrom
+  const peakM = faded.some(Boolean) ? -1 : monthSum.indexOf(Math.max(...monthSum));
   add({ id: 'timeline', theme: 'night', dur: 10000, html: () => `
     <div class="content">
-      <div class="h1 a" style="--d:.1s">${th('timeline.busiest', { month: monthLong(peakM), hours: hTxt(monthSum[peakM]) }, { month: s => `<span style="color:#FF7AB8">${s}</span>` })}</div>
+      ${peakM < 0 ? `<div class="h2 a" style="--d:.1s">${th('timeline.partial')}</div>`
+        : `<div class="h1 a" style="--d:.1s">${th('timeline.busiest', { month: monthLong(peakM), hours: hTxt(monthSum[peakM]) }, { month: s => `<span style="color:#FF7AB8">${s}</span>` })}</div>`}
       <div class="tlwrap mt3">
-        <div class="tl">${months.map((ms, m) => `<div class="col"><div class="stack grow" style="--d:${(.6 + m*.07).toFixed(2)}s;height:${(monthSum[m] / maxM * 100).toFixed(1)}%">${ms.filter(x => x.h > 0).map(x => `<i style="flex:${x.h};background:${agentColor(x.a)}"></i>`).join('')}</div></div>`).join('')}</div>
+        <div class="tl">${months.map((ms, m) => `<div class="col"${faded[m] ? ' style="opacity:.4"' : ''}><div class="stack grow" style="--d:${(.6 + m*.07).toFixed(2)}s;height:${(monthSum[m] / maxM * 100).toFixed(1)}%">${ms.filter(x => x.h > 0).map(x => `<i style="flex:${x.h};background:${agentColor(x.a)}"></i>`).join('')}</div></div>`).join('')}</div>
         <div class="tlm">${Array.from({ length: 12 }, (_, m) => `<span style="${m === peakM ? 'color:#FF7AB8' : ''}">${esc(monthTiny(m))}</span>`).join('')}</div>
       </div>
       <div class="legend a mt3" style="--d:1.9s">${crew.filter(a => (a.hours || 0) >= 1).map(a => `<span><i style="background:${agentColor(a)}"></i>${esc(a.product)}</span>`).join('')}</div>
@@ -684,8 +699,6 @@ addCrewSlides();
 if (topModel) {
   const others = D.models.slice(1, 4);
   const maxShare = D.models[0].share || 1;
-  // shares count replies, or tokens when no agent logged its replies; an old JSON may not say which
-  const by = D.modelsBy || (D.models.some(m => m.msgs > 0) ? 'replies' : D.models.some(m => m.tokens > 0) ? 'tokens' : null);
   // one word per line; a version stays with its word when the name is long: "Gemini 3 / Pro / Preview"
   const words = topModel.name.split(' '), nameLines = words.length < 3 ? words : topModel.name.replace(/ (?=[\d.]+( |$))/g, '\u00a0').split(' ');
   add({ id: 'model', theme: 'sun', dur: 9000, music: 'drop', html: () => `
@@ -693,7 +706,7 @@ if (topModel) {
     <div class="content">
       <div class="h2 a" style="--d:.1s">${th('model.title')}</div>
       <div class="big pop" style="--d:.25s;font-size:min(${bigSize(nameLines.reduce((a, w) => w.length > a.length ? w : a, ''), nameLines.length > 2 ? 26 : 36)}cqw,${nameLines.length > 2 ? 14 : 20}cqh);margin-top:3cqw;line-height:.86" dir="ltr">${nameLines.map(esc).join('<br>')}</div>
-      <div class="h3 a mt2" style="--d:.8s">${by ? th(by === 'tokens' ? 'model.shareTokens' : 'model.share', { share: pct(topModel.share) }) : esc(pct(topModel.share))}</div>
+      <div class="h3 a mt2" style="--d:.8s">${th(D.modelsBy === 'tokens' ? 'model.shareTokens' : 'model.share', { share: pct(topModel.share) })}</div>
       ${others.length ? meters(others.map(m => ({ label: m.name, value: pct(m.share), part: m.share / maxShare, color: '#161412' })), 'rgba(22,20,18,.12)', 1.2, 'tight') : ''}
     </div>` });
 }
@@ -727,6 +740,7 @@ if (CH && CH.conversations) {
       <div class="content">
         <div class="h1 a" style="--d:.1s">${th(SKILLS.length ? 'skills.titleSkills' : 'skills.titleCommands')}</div>
         ${meters(list.map((s, i) => ({ label: '/' + s.name, dir: 'ltr', value: fmt(s.count), part: s.count / Math.max(1, list[0].count), color: i ? '#A3F0C4' : '#FFC53D' })), 'rgba(255,255,255,.12)')}
+        ${sinceFoot()}
       </div>` });
   }
 }
@@ -738,14 +752,13 @@ if ((D.tools || []).length) {
     <div class="content">
       <div class="h1 a" style="--d:.1s">${th('tools.title')}</div>
       ${meters(tl.map((x, i) => ({ label: toolLabel(x.name), value: short(x.count), part: x.count / max, color: i ? '#F3EEE3' : '#C8F43A' })), 'rgba(255,255,255,.1)')}
+      ${sinceFoot()}
     </div>` });
 }
 
 // 11. Use cases ("genres")
-const useKey = u => u.key || 'other';
-if ((D.useCases || []).length) {
-  const named = D.useCases.filter(u => useKey(u) !== 'other');
-  const uc = (named.length ? named : D.useCases).slice(0, 6);
+if (GENRES.length) {
+  const uc = GENRES.slice(0, 6), other = D.useCases.find(u => u.key === 'other');
   const cols = ['#161412', '#6C4BFF', '#E2653A', '#FFF6EA', '#0F3B2D', '#55C6F5'];
   const fg = ['#FF7AB8', '#FFF8EE', '#161412', '#161412', '#A3F0C4', '#161412'];
   // simple circle packing
@@ -764,8 +777,9 @@ if ((D.useCases || []).length) {
     <div class="content">
       <div class="h1 a" style="--d:.1s">${th('usecases.title')}</div>
       <div class="spacer"></div>
-      <div style="--u:min(1cqw,.62cqh);position:relative;width:calc(${W}*var(--u));height:calc(${(bottom - top0).toFixed(1)}*var(--u));flex:none;align-self:center" dir="ltr">${circles.map(c => `<div class="pop" style="--d:${.6 + c.i*.15}s;position:absolute;left:calc(${(c.x - c.r).toFixed(2)}*var(--u));top:calc(${(c.y - c.r - top0).toFixed(2)}*var(--u));width:calc(${(2*c.r).toFixed(2)}*var(--u));height:calc(${(2*c.r).toFixed(2)}*var(--u));border-radius:50%;background:${cols[c.i]};color:${fg[c.i]};display:grid;place-items:center;text-align:center;padding:1.2cqw"><div dir="auto"><div style="font-weight:800;font-size:${Math.max(5, c.r/3)}cqw;line-height:1">${esc(pct(c.u.share))}</div><div style="font-weight:700;font-size:${Math.max(3.1, c.r/6.4)}cqw;line-height:1.1;margin-top:.8cqw">${esc(genreName(useKey(c.u)))}</div></div></div>`).join('')}</div>
+      <div style="--u:min(1cqw,.62cqh);position:relative;width:calc(${W}*var(--u));height:calc(${(bottom - top0).toFixed(1)}*var(--u));flex:none;align-self:center" dir="ltr">${circles.map(c => `<div class="pop" style="--d:${.6 + c.i*.15}s;position:absolute;left:calc(${(c.x - c.r).toFixed(2)}*var(--u));top:calc(${(c.y - c.r - top0).toFixed(2)}*var(--u));width:calc(${(2*c.r).toFixed(2)}*var(--u));height:calc(${(2*c.r).toFixed(2)}*var(--u));border-radius:50%;background:${cols[c.i]};color:${fg[c.i]};display:grid;place-items:center;text-align:center;padding:1.2cqw"><div dir="auto"><div style="font-weight:800;font-size:${Math.max(5, c.r/3)}cqw;line-height:1">${esc(pct(c.u.share))}</div><div style="font-weight:700;font-size:${Math.max(3.1, c.r/6.4)}cqw;line-height:1.1;margin-top:.8cqw">${esc(genreName(c.u.key))}</div></div></div>`).join('')}</div>
       <div class="spacer"></div>
+      ${other?.share > 0 ? `<div class="body a" style="--d:1.8s">${th('usecases.other', { share: pct(other.share) })}</div>` : ''}
     </div>` });
 }
 
@@ -777,6 +791,7 @@ if ((D.langs || []).length) {
       <div class="h1 a" style="--d:.1s">${th('langs.title')}</div>
       <div class="a mt3" style="--d:.5s;display:flex;height:22cqw;border-radius:4.5cqw;overflow:hidden">${L.map((l, i) => `<div style="flex:${l.share};background:${lc[i]}"></div>`).join('')}</div>
       <div class="langs mt3">${L.map((l, i) => `<div class="row slideL" style="--d:${.8 + i*.1}s"><i style="background:${lc[i]}"></i><b>${esc(langName(l.name))}</b><span>${esc(pct(l.share))}</span></div>`).join('')}</div>
+      ${sinceFoot()}
     </div>` });
 }
 
@@ -803,15 +818,14 @@ if ((D.langs || []).length) {
 
 // 14. Biggest day
 if (D.biggestDay) {
-  const b = D.biggestDay, lsMinutes = Math.round(D.longestSession?.minutes || 0);
-  const lsTxt = lsMinutes >= 30 ? duration(lsMinutes) : null;
+  const b = D.biggestDay, runMinutes = Math.round(D.longestRun?.minutes || 0);
   const bh = Math.round(b.hours || 0);
   add({ id: 'bigday', theme: 'orange', dur: 8500, html: () => `
     <div class="content">
       <div class="h1 a" style="--d:.1s">${th('bigday.title', { date: dateLong(b.date) })}</div>
       ${tileGrid([{ n: b.prompts || 0, label: t('unit.prompt', { n: b.prompts || 0 }), bg: '#161412', fg: '#FFF6EA' }, { n: b.sessions || 0, label: sessionUnit(b.sessions || 0), bg: '#FFF6EA', fg: '#161412' },
         ...(bh >= 1 ? [{ n: bh, label: t('unit.hour', { n: bh }), bg: '#FFF6EA', fg: '#161412' }] : [])])}
-      ${lsTxt ? `<div class="h2 a mt3" style="--d:1.8s">${th('bigday.longest', { duration: lsTxt })}</div>` : ''}
+      ${runMinutes >= 30 ? `<div class="h2 a mt3" style="--d:1.8s">${th('bigday.longest', { duration: duration(runMinutes) })}</div>` : ''}
     </div>` });
 }
 
@@ -831,26 +845,29 @@ if (D.biggestDay) {
 }
 
 // 16. Value
-const unpriced = D.unpriced || (T.unpricedTokens ? { tokens: T.unpricedTokens, models: [] } : null);
-const tokensTxt = n => (n || 0) >= 10000 ? t('value.tokensCompact', { v: short(n) }) : t('count.token', { n: n || 0 });
-if ((D.value?.usd || 0) > 0) {
+const unpriced = D.unpriced;
+const tokensTxt = v => { const r = typeof v === 'number' ? { low: v, high: v } : v || {};
+  return ranged(r) || r.low >= 10000 ? t('value.tokensCompact', { v: range(r, short) }) : t('count.token', { n: r.low || 0 }); };
+if (mid(D.value?.usd) > 0) {
+  const v = D.value.usd, size = Math.min(28, (ranged(v) ? 170 : 128) / Math.max(1, vlen(usdRange(v))));
   add({ id: 'value', theme: 'ink', dur: 9000, music: 'drop', html: () => `
     <div class="content">
       <div class="h1 a" style="--d:.1s">${th('value.title')}</div>
-      <div class="big a mt3" style="--d:.5s;color:#FFC53D;font-size:${Math.min(28, 128 / Math.max(1, vlen(usd(D.value.usd))))}cqw" data-count="${D.value.usd}" data-fmt="usd">${esc(usd(0))}</div>
+      <div class="big a mt3" style="--d:.5s;color:#FFC53D;white-space:nowrap;font-size:${size}cqw"${ranged(v) ? '' : ` data-count="${v.low}" data-fmt="usd"`}>${esc(ranged(v) ? usdRange(v) : usd(0))}</div>
       <div class="h3 a mt3" style="--d:1.3s">${esc(tokensTxt(T.tokens))}</div>
+      ${ranged(v) ? `<div class="body a mt2" style="--d:1.5s">${th('value.estimate')}</div>` : ''}
       <div class="art mt3">${shapes([{k:'star',w:62,c:'#FFC53D',t:30,r:180,o:.9,dx:0,dy:0}])}</div>
       <div class="foot a" style="--d:1.8s">${th('value.foot')}${unpriced?.tokens ? ' ' + th('value.unpriced', { tokens: tokensTxt(unpriced.tokens) }) : ''}</div>
     </div>` });
 }
 
 // 16b. Where the money went (all-agents carousel)
-if (LINEUP.length > 1 && (D.value?.usd || 0) > 0) {
-  const byUsd = [...LINEUP].filter(a => (a.usd || 0) >= 1).sort((a, b) => b.usd - a.usd).slice(0, 6); const maxU = byUsd[0]?.usd || 1;
+if (LINEUP.length > 1 && mid(D.value?.usd) > 0) {
+  const byUsd = [...LINEUP].filter(a => mid(a.usd) >= 1).sort((a, b) => mid(b.usd) - mid(a.usd)).slice(0, 6); const maxU = mid(byUsd[0]?.usd) || 1;
   if (byUsd.length > 1) add({ id: 'value-split', theme: 'ink', dur: 8000, html: () => `
     <div class="content">
       <div class="h1 a" style="--d:.1s">${th('valueSplit.title')}</div>
-      ${meters(byUsd.map(a => ({ label: a.product, value: usd(a.usd), part: a.usd / maxU, color: agentColor(a) })), 'rgba(255,255,255,.1)')}
+      ${meters(byUsd.map(a => ({ label: a.product, value: usdRange(a.usd), part: mid(a.usd) / maxU, color: agentColor(a) })), 'rgba(255,255,255,.1)')}
     </div>` });
 }
 
@@ -865,7 +882,7 @@ if (D.value?.topPct != null) {
       <div class="spacer"></div>
       <div class="dots a" style="--d:1s" aria-hidden="true">${Array.from({ length: 1000 }, (_, i) => `<i class="${i < lit ? 'me' : ''}"></i>`).reverse().join('')}</div>
       <div class="spacer"></div>
-      <div class="foot a" style="--d:1.6s">${th('toppct.foot')}</div>
+      <div class="foot a" style="--d:1.6s">${th('toppct.foot')}${D.value.topFrom ? ' ' + th('toppct.from', { date: dateLong(D.value.topFrom) }) : ''}</div>
     </div>` });
 }
 
@@ -885,15 +902,13 @@ if (D.value?.topPct != null) {
 }
 
 // 19. Summary share card
-const coverageStart = !ALL && D.coverage?.partial && (D.coverage.codeFirstDay || D.coverage.firstDay);
-const partialAgents = (D.coverage?.agents || []).filter(a => a && a.partial).map(a => a.product || a.id);
 add({ id: 'summary', theme: 'ink', dur: 0, html: () => `
   <div class="content">
     <img class="cardimg pop" style="--d:.1s" id="cardImg" alt="${th('summary.cardAlt')}">
     <div class="swatches" id="swatches"></div>
     ${CTA ? `<a id="ctaBtn" class="cta" ${CTA.link}>${esc(CTA.label)}</a>` : ''}
     <div class="actions"><button id="saveBtn"${CTA ? ' class="ghost"' : ''}>${th('ui.save')}</button><button class="ghost" id="shareBtn">${th('ui.share')}</button><button class="ghost" id="replayBtn">${th('ui.replay')}</button></div>
-    ${coverageStart || partialAgents.length ? `<div class="foot" style="text-align:center">${coverageStart ? th('summary.historyFrom', { product: PRODUCT, date: dateLong(coverageStart) }) : ''}${partialAgents.length ? (coverageStart ? ' ' : '') + th('summary.partialAgents', { agents: listFmt(partialAgents) }) : ''}</div>` : ''}
+    ${LOGS_SINCE ? `<div class="foot" style="text-align:center">${esc(LOGS_SINCE)}</div>` : ''}
   </div>`,
   enter(el) { Card.mount(el); } });
 
@@ -940,7 +955,7 @@ const Card = (() => {
     // two columns
     const col = (title, items, cx) => { x.fillStyle = th.fg; label(title, cx, 840, 430);
       items.slice(0, 3).forEach((it, i) => { x.font = F(800, fit(it, 430, 58, 40)); text(ell(it, 430), cx, 922 + i * 76); }); };
-    const genres = (D.useCases || []).filter(u => useKey(u) !== 'other').map(u => genreName(useKey(u)));
+    const genres = GENRES.map(u => genreName(u.key));
     const crew = [...LINEUP].sort((a, b) => (b.hours || 0) - (a.hours || 0));
     if (crew.length > 1) col(t('card.topAgents'), crew.map(a => a.product), 80);
     else if ((D.models || []).length) col(t('card.topModels'), D.models.map(m => m.name), 80);
@@ -954,7 +969,7 @@ const Card = (() => {
     const stats = [[fmt(timeN), ct(useMin ? 'minutes' : 'hours', { n: timeN, withBrand: withBrand() })],
       [fmt(T.prompts), t('unit.prompt', { n: T.prompts || 0 })], [fmt(T.activeDays), t('card.days', { n: T.activeDays || 0 })],
       D.value?.topPct != null ? [t('card.topValue', { pct: percent(D.value.topPct) }), t('card.topOf', { product: TOP_PRODUCT })]
-        : T.tokens ? [short(T.tokens), (T.tokens || 0) >= 10000 ? t('card.tokensCompact') : t('unit.token', { n: T.tokens })]
+        : mid(T.tokens) > 0 ? [range(T.tokens, short), T.tokens.high >= 10000 ? t('card.tokensCompact') : t('unit.token', { n: T.tokens.low })]
         : [fmt(T.chats || T.sessions), CH ? t('unit.chat', { n: T.chats || 0 }) : t('unit.session', { n: T.sessions || 0 })]];
     stats.forEach(([v, l], i) => { const sx = 70 + (i % 2) * 480, sy = 1160 + Math.floor(i / 2) * 300;
       x.fillStyle = th.tile || th.fg; x.globalAlpha = .14; box(sx, sy, 460, 280, 40); x.fill(); x.globalAlpha = 1; x.fillStyle = th.fg;

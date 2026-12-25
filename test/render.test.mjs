@@ -1,6 +1,6 @@
 process.env.TZ = 'Europe/Berlin'; // fixtures were written in this time zone; day and year boundaries depend on it
 // Rendering: the page builds for en, ru, ja, ar (the template's script runs in a tiny fake DOM), no AIS, no
-// untranslated strings, private mode hides names, old JSON still renders, buildData emits keys instead of text.
+// untranslated strings, private mode hides names, estimates show as ranges, buildData emits keys instead of text.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
-import { renderHtml, render, upgradeLegacy } from '../scripts/lib/render.mjs';
+import { renderHtml, render } from '../scripts/lib/render.mjs';
 import { loadLocale, flatten, BUILTIN_DIR } from '../scripts/lib/i18n.mjs';
 import { buildData } from '../scripts/lib/build.mjs';
 import { newAgg, scorePrompt, scoreReply, categorize } from '../scripts/lib/common.mjs';
@@ -19,6 +19,9 @@ const SAMPLE = JSON.parse(fs.readFileSync(path.join(HERE, 'sample', 'wrapped-sam
 const EN = JSON.parse(fs.readFileSync(path.join(BUILTIN_DIR, 'en.json'), 'utf8'));
 const RU = JSON.parse(fs.readFileSync(path.join(BUILTIN_DIR, 'ru.json'), 'utf8'));
 const clone = o => JSON.parse(JSON.stringify(o));
+// the sample with deleted logs: estimates come as ranges, two agents have logs since a date only
+const R = JSON.parse(fs.readFileSync(path.join(HERE, 'sample', 'ranges.json'), 'utf8'));
+const RANGED = { ...SAMPLE, ...R, totals: { ...SAMPLE.totals, ...R.totals }, value: { ...SAMPLE.value, ...R.value }, lineup: SAMPLE.lineup.map(a => ({ ...a, ...R.lineup[a.id] })) };
 
 // Test dictionaries for ja / ar: English text with the plural categories those languages need (real translations are
 // made by the user's agent and live outside the repo).
@@ -83,24 +86,37 @@ test('private mode: no project names, first prompt or chat titles in the page', 
   assert.match(fs.readFileSync(r.htmlPath, 'utf8'), /<html lang="ru" dir="ltr">/);
 });
 
-test('old JSON (English names, bbInfo) is upgraded and renders', () => {
-  const old = clone(SAMPLE);
-  delete old.where; delete old.launchers;
-  old.brand = 'ИИ'; old.sourceId = 'all';
-  old.useCases = [{ name: 'Fixing bugs', share: 0.6 }, { name: 'Everything else', share: 0.4 }];
-  old.clock = { ...old.clock, labelKey: undefined, label: 'Night Owl', peakLabel: '11 PM' };
-  old.personality = { key: 'owl', name: 'The Night Owl', runnerUp: 'The Shipper', legend: [{ letter: 'B' }, { letter: 'S' }, { letter: 'O' }, { letter: 'Q' }], traits: [{ label: 'Night owl', value: 0.5 }] };
-  old.lineup = old.lineup.map(({ via, ...a }) => ({ ...a, bbHours: a.id === 'claude' ? 100 : 0 }));
-  old.bbInfo = { firstDay: '2026-10-12', hours: 120, prompts: 900, threads: 400, childThreads: 120, interThreadMessages: 50, shareSince: 0.8, providers: [{ name: 'Claude Code', hours: 100 }] };
-  const up = upgradeLegacy(old);
-  assert.deepEqual(up.useCases.map(u => u.key), ['bugs', 'other']);
-  assert.equal(up.clock.labelKey, 'owl'); assert.equal(up.personality.runnerUp, 'shipper'); assert.equal(up.personality.code, 'BSOQ');
-  assert.equal(up.personality.traits[0].key, 'night'); assert.equal(up.bbInfo, undefined);
-  assert.equal(up.launchers[0].id, 'bb'); assert.ok(up.where.find(w => w.via === 'bb'));
-  const page = runPage(renderHtml(old, { locale: 'ru' }).html);
-  for (const id of ['where', 'launcher-bb', 'timeline']) assert.ok(page.ids.includes(id), id);
-  assert.match(page.slides, /Ночная сова/); assert.match(page.slides, /Исправление багов/);
-  assert.ok(!/ИИ/.test(page.slides));
+test('estimates show as ranges, and what comes from logs says since when they are kept', async () => {
+  const want = {
+    en: ['$47–57K', '19B – 25B tokens', 'Part of the year is an estimate: its logs were deleted.', '$37–47K', 'Based on logs since November 27.', 'Claude Code: since November 27 · Cursor: since March 1', 'Faded months are counted from prompts: their logs were deleted.', 'Not recognized: 12%', 'Longest run without a break: 4 hours, 35 minutes'],
+    ru: ['47–57 тыс. $', '19–25 млрд токенов', 'Часть года — оценка: журналы удалены.', '37–47 тыс. $', 'По журналам с 27 ноября.', 'Claude Code — с 27 ноября · Cursor — с 1 марта', 'Бледные месяцы посчитаны по запросам: журналы удалены.', 'Не распознано: 12 %', 'Дольше всего без перерыва — 4 часа 35 минут'],
+  };
+  const other = d => ({ ...d, useCases: [...d.useCases, { key: 'other', share: 0.12 }] });
+  for (const [lang, strings] of Object.entries(want)) {
+    const page = runPage(renderHtml(other(RANGED), { locale: lang }).html);
+    const text = page.slides.replace(/[\u2009\u202f]/g, ' ');
+    for (const s of strings) assert.ok(text.includes(s), `${lang}: ${s}`);
+    assert.equal(text.split(lang === 'en' ? 'Claude Code: since' : 'Claude Code — с').length - 1, 4, 'tools, skills, languages and the last slide');
+    assert.ok(!/Busiest month|Самый плотный/.test(text));
+    assert.equal(text.match(/class="col" style="opacity:\.4"/g).length, 11);
+    assert.ok(!/data-fmt="usd"/.test(text), 'a range does not count up');
+  }
+  const plain = runPage(renderHtml(other(SAMPLE), { locale: 'en' }).html).slides;
+  assert.match(plain, /data-count="21160" data-fmt="usd"/);
+  assert.match(plain, />21\.5B tokens</);
+  assert.match(plain, /Busiest month/);
+  assert.ok(!/since November|estimate: its logs|Faded months|Based on logs|opacity:\.4"/.test(plain));
+  assert.ok((await runPage(renderHtml({ ...RANGED, value: { ...RANGED.value, topPct: null } }, { locale: 'en' }).html).card()).some(s => /^19B\s–\s25B$/.test(s)));
+});
+
+test('what was not recognized is a line under the circles, not a circle; without named genres there is no slide', () => {
+  const d = clone(SAMPLE);
+  d.useCases = [{ key: 'other', share: 0.7 }, { key: 'bugs', share: 0.3 }];
+  const page = runPage(renderHtml(d, { locale: 'en' }).html);
+  assert.equal(page.slides.match(/border-radius:50%;background:#161412/g).length, 1);
+  assert.match(page.slides, /Not recognized: 70%/);
+  d.useCases = [{ key: 'other', share: 1 }];
+  assert.ok(!runPage(renderHtml(d, { locale: 'en' }).html).ids.includes('usecases'));
 });
 
 test('the template has no AIS and no assets/ais-logo files', () => {
@@ -127,7 +143,7 @@ test('buildData returns keys, not text; private mode drops names', () => {
   assert.equal(d.receipts.please, 1); assert.equal(d.receipts.thanks, 1); assert.equal(d.receipts.absolutelyRight, 1);
   const p = buildData({ A, minuteMap, extra: { x: 1 } }, { year: 2026, name: 'Sam', private: true });
   assert.equal(p.private, true); assert.equal(p.firstPrompt, null); assert.equal(p.projects[0].name, null);
-  assert.equal(p.longestSession.project, null); assert.deepEqual(p.extra, {});
+  assert.deepEqual(p.extra, {});
   assert.ok(!JSON.stringify(p).includes('secret-project'));
 });
 
@@ -143,6 +159,19 @@ test('receipts count prompts in EN, RU, ES, DE, FR, PT, ZH, JA', () => {
   // word boundaries: "type", "plotting", "classy" must not count
   const B = newAgg(); for (const p of ['type this', 'plotting', 'thankless task', 'perfectly normal', 'бланк']) scorePrompt(B, p);
   assert.equal(B.please + B.thanks + B.wow + B.swears, 0);
+});
+
+test('pushback is a complaint only', () => {
+  const A = newAgg(); for (const p of ['посмотри, что не так', 'возьми не то, а это', 'try again', 'nope']) scorePrompt(A, p);
+  assert.equal(A.pushback, 0);
+  for (const p of ['опять не открывается', 'всё ещё не видно', 'это неправильно', 'ты сломала вход', "it still doesn't work"]) scorePrompt(A, p);
+  assert.equal(A.pushback, 5);
+});
+
+test('genres: whole words and Russian stems; a link and a paste marker say nothing', () => {
+  for (const [text, key] of [['сделай мне сайт', 'build'], ['почини ошибки', 'bugs'], ['задеплой это на прод', 'devops'], ['напиши текст письма', 'writing'],
+    ['нужна картинка для обложки', 'design'], ['прогони тесты', 'testing'], ['fix the bug', 'bugs'], ['что там с аудиторией', 'other'], ['стать лучше', 'other'],
+    ['открой https://github.com/a/app [Image #1]', 'other']]) assert.equal(categorize(text), key, text);
 });
 
 const CTA = { url: 'https://matveev.ai/wrapped#install', label: 'Make <your> own' };
@@ -201,8 +230,8 @@ test('only the shown slide takes focus and keys', () => {
 });
 
 test('the share card does not address the person who posts it', async () => {
-  for (const [lang, you, want] of [['ru', /тво|(?<![а-яё])ты(?![а-яё])/i, ['Sam · 2026', 'с ИИ-агентами', 'Мой тип', 'часов с агентами', 'топ в Claude Code']],
-    ['en', /\byour?\b/i, ["Sam's 2026", 'with AI agents', 'My type', 'hours with agents', 'of Claude Code users']]]) {
+  for (const [lang, you, want] of [['ru', /тво|(?<![а-яё])ты(?![а-яё])/i, ['Sam · 2026', 'с ИИ-агентами', 'Мой тип', 'часов работы агентов', 'топ в Claude Code']],
+    ['en', /\byour?\b/i, ["Sam's 2026", 'with AI agents', 'My type', 'hours of agent work', 'of Claude Code users']]]) {
     const texts = await runPage(renderHtml({ ...SAMPLE, value: { ...SAMPLE.value, topPct: 0.5 } }, { locale: lang }).html).card();
     assert.ok(!texts.some(s => you.test(s)), texts.join(' | '));
     for (const w of want) assert.ok(texts.includes(w), `${lang}: ${w} in ${texts.join(' | ')}`);
@@ -225,7 +254,7 @@ test('a translation made for an older version: strings with unknown placeholders
   assert.match(page.slides, /Where the work happened/);
   assert.match(page.slides, /Где|Мелочи года/);
   const texts = await page.card();
-  assert.ok(texts.includes('with AI agents') && texts.includes('My type') && texts.includes('hours with agents'), texts.join(' | '));
+  assert.ok(texts.includes('with AI agents') && texts.includes('My type') && texts.includes('hours of agent work'), texts.join(' | '));
   assert.ok(!texts.some(s => /card\.|\{\w+\}/.test(s)), texts.join(' | '));
 });
 
@@ -264,18 +293,10 @@ test('the card of a 1.0.0 translation has no "your"', async () => {
   assert.ok(!texts.some(s => /\byour?\b/i.test(s)), texts.join(' | '));
 });
 
-test('the model slide names what its shares count: replies, tokens, or nothing when an old JSON does not say', () => {
-  const line = change => { const d = clone(SAMPLE); change(d); return runPage(renderHtml(d, { locale: 'en' }).html).slides; };
-  assert.match(line(() => {}), />41% of replies</);
-  assert.match(line(d => { d.modelsBy = 'tokens'; }), />41% of tokens</);
-  assert.match(line(d => { delete d.modelsBy; d.models.forEach(m => { m.msgs = 0; m.tokens = 5; }); }), />41% of tokens</);
-  assert.match(line(d => { delete d.modelsBy; d.models[0].msgs = 9; }), />41% of replies</);
-  assert.match(line(d => { delete d.modelsBy; }), />41%<\/div>/);
-  const A = newAgg(); A.models = { 'gpt-6.2-sol': { input: 75, output: 0, cacheRead: 0, cacheWrite: 0, msgs: 0, usd: 0 } };
-  const minuteMap = new Uint8Array(367 * 1440);
-  assert.equal(buildData({ A, minuteMap, extra: {} }, { year: 2026, name: 'Sam' }).modelsBy, 'tokens');
-  A.models['gpt-6.2-sol'].msgs = 3;
-  assert.equal(buildData({ A, minuteMap, extra: {} }, { year: 2026, name: 'Sam' }).modelsBy, 'replies');
+test('the model slide names what its shares count: replies or tokens', () => {
+  const line = modelsBy => runPage(renderHtml({ ...SAMPLE, modelsBy }, { locale: 'en' }).html).slides;
+  assert.match(line('replies'), />41% of replies</);
+  assert.match(line('tokens'), />41% of tokens</);
 });
 
 test('the busiest month counts the hours agents worked side by side once', () => {
@@ -410,15 +431,17 @@ test('the example data is consistent', () => {
     const clock = Array.from({ length: 12 }, (_, m) => d.monthly[`${d.year}-${String(m + 1).padStart(2, '0')}`].hours);
     assert.equal(sum(clock), d.totals.activeHours, `${name}: clock hours by month`);
     clock.forEach((h, m) => assert.ok(h <= sum(d.lineup.map(a => a.monthly[m])), `${name}: clock hours of month ${m + 1}`));
-    assert.equal(sum(d.lineup.map(a => a.usd)), d.value.usd, `${name}: value`);
-    assert.equal(sum(d.lineup.map(a => a.tokens)), d.totals.tokens, `${name}: tokens`);
+    for (const end of ['low', 'high']) {
+      assert.equal(sum(d.lineup.map(a => a.usd[end])), d.value.usd[end], `${name}: value`);
+      assert.equal(sum(d.lineup.map(a => a.tokens[end])), d.totals.tokens[end], `${name}: tokens`);
+    }
     for (const a of d.lineup) {
       assert.equal(sum(a.monthly), a.hours, `${name}: ${a.id} months`);
       assert.equal(sum(Object.values(a.via)), a.hours, `${name}: ${a.id} via`);
       const used = a.monthly.map((h, m) => (h ? m + 1 : 0)).filter(Boolean);
       assert.deepEqual([used[0], used.at(-1)], [+a.firstDay.slice(5, 7), +a.lastDay.slice(5, 7)], `${name}: ${a.id} first and last month`);
     }
-    assert.ok(d.useCases.every(u => u.key !== 'other'), `${name}: as many genres as circles`);
+    assert.equal(d.version, 3, name);
     assert.ok(!d.projects.some(p => p.name.length > 30));
   }
 });

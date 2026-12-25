@@ -3,29 +3,88 @@
 
 export const GAP_CAP_MS = 10 * 60 * 1000; // idle gaps longer than this do not count as active time
 
-// Use-case "genres", scored from the first prompts of each session or chat.
-// [key, legacy English name (old JSON files), regex]. Slide labels: locales → usecase.<key>.
+// One regex per list of words or phrases, across languages: whole words, Unicode-aware (\b does not work with
+// Cyrillic); `cjk` entries match as substrings, these scripts have no spaces between words.
+function wordList(words, cjk = [], flags = 'u') {
+  const parts = [];
+  if (words.length) parts.push(`(?<![\\p{L}\\p{N}_])(?:${words.join('|')})(?![\\p{L}\\p{N}_])`);
+  if (cjk.length) parts.push(`(?:${cjk.join('|')})`);
+  return new RegExp(parts.join('|'), flags);
+}
+
+// Use-case "genres", scored from the first prompts of each session or chat: the genre with the most words wins.
+// A word belongs to a list only when it points to that topic by itself; English and Russian (Russian words as stems).
+// Slide labels: locales → usecase.<key>.
+const genre = words => wordList(words, [], 'gu');
 export const CATEGORIES = [
-  ['build', 'Building apps & sites', /\b(build|app|website|site|landing page|component|frontend|front-end|react|next\.?js|ui|page|feature|implement|dashboard|game|prototype|mvp|extension)\b/g],
-  ['bugs', 'Fixing bugs', /\b(bug|bugs|error|errors|fix|fixing|broken|crash|crashing|failing|fails|doesn'?t work|not working|issue|traceback|exception|stack trace|debug)\b/g],
-  ['automation', 'Automation & agents', /\b(automate|automation|workflow|n8n|zapier|make\.com|agent|agents|cron|schedule|scheduled|webhook|integration|mcp|pipeline|bot|scrape|scraper)\b/g],
-  ['writing', 'Writing & content', /\b(write|writing|rewrite|script|post|linkedin|email|copy|blog|article|caption|newsletter|youtube|outline|tweet|thread|hook|title|description|proposal)\b/g],
-  ['data', 'Data & analysis', /\b(data|analy[sz]e|analysis|csv|spreadsheet|sheet|excel|chart|report|metrics|sql|database|numbers|stats|dashboard|forecast)\b/g],
-  ['research', 'Research & learning', /\b(research|explain|what is|how does|how do|learn|compare|summari[sz]e|understand|teach|why does|find out)\b/g],
-  ['design', 'Design & media', /\b(design|logo|thumbnail|image|images|video|animation|animate|color|font|style|brand|branding|figma|render|edit|photo|music)\b/g],
-  ['devops', 'DevOps & setup', /\b(deploy|deployment|install|setup|set up|config|configure|server|docker|git|github|vercel|netlify|env|ssh|vps|aws|domain|dns|ci)\b/g],
-  ['refactor', 'Refactoring & cleanup', /\b(refactor|clean ?up|organi[sz]e|rename|simplify|restructure|reorgani[sz]e|migrate|migration|tidy)\b/g],
-  ['testing', 'Testing & review', /\b(test|tests|testing|review|audit|verify|check|qa|lint|coverage)\b/g],
+  ['build', genre([
+    'apps?', 'web ?sites?', 'sites?', 'landing(?: pages?)?', 'components?', 'front-?end', 'back-?end', 'react', 'next\\.?js', 'ui',
+    'features?', 'implement(?:ation)?', 'dashboards?', 'prototypes?', 'mvp', 'games?', 'browser extension',
+    'сайт\\p{L}*', 'приложени\\p{L}*', 'лендинг\\p{L}*', 'фронт(?:енд\\p{L}*|а|у|е|ом)?', 'б[эе]кенд\\p{L}*', 'в[её]рстк\\p{L}*', 'сверста\\p{L}*',
+    'фич(?:а|у|и|е|ей|ам|ами)?', 'дашборд\\p{L}*', 'прототип\\p{L}*', 'интерфейс\\p{L}*', 'компонент\\p{L}*', 'кнопк\\p{L}*', 'кнопок',
+    'реализ(?:уй|уем|овать|овал|ация|ацию|ации)\\p{L}*', 'страниц\\p{L}*', 'виджет\\p{L}*',
+  ])],
+  ['bugs', genre([
+    'bugs?', 'bug ?fix(?:es)?', 'errors?', 'fix(?:es|ed|ing)?', 'broken', 'crash(?:es|ed|ing)?', 'fail(?:s|ed|ing)', "doesn'?t work", 'not working',
+    'traceback', 'exception', 'stack trace', 'debug(?:ging)?',
+    'баг(?:а|у|ом|е|и|ов|ам|ами|ах)?', 'багфикс\\p{L}*', 'ошибк\\p{L}*', 'ошибок', 'фикс(?:ы|ить|им)?', 'пофикс\\p{L}*', 'не работа\\p{L}*',
+    'сломал\\p{L}*', 'сломан\\p{L}*', 'падает', 'упал\\p{L}*', 'краш\\p{L}*', 'исправ(?:ь|ить|им|ляй)\\p{L}*', 'почин\\p{L}*', 'дебаг\\p{L}*',
+  ])],
+  ['automation', genre([
+    'automat(?:e|ed|ion|ing)', 'workflows?', 'n8n', 'zapier', 'make\\.com', 'agents?', 'sub-?agents?', 'skills?', 'cron', 'scheduled', 'webhooks?',
+    'integrations?', 'mcp', 'pipelines?', 'bots?', 'scrap(?:e|er|ing)',
+    'автоматиз\\p{L}*', 'агент(?:а|у|ом|е|ы|ов|ам|ами|ах|ск\\p{L}*)?', 'с[ау]багент\\p{L}*', 'субагент\\p{L}*', 'скилл?(?:а|у|ом|е|ы|ов|ам|ами|ах)?',
+    'крон(?:а|у|ом|е|ы)?', 'вебхук\\p{L}*', 'интеграц\\p{L}*', 'бот(?:а|у|ом|е|ы|ов|ам|ами)?', 'парс(?:ер|инг|ить)\\p{L}*', 'спарс\\p{L}*',
+    'пайплайн\\p{L}*', 'воркфлоу', 'рутин\\p{L}*', 'хук(?:и|а|ов|ам)?',
+  ])],
+  ['writing', genre([
+    'writing', 'blog(?: post)?', 'article', 'linkedin', 'e-?mails?', 'caption', 'newsletter', 'youtube', 'tweet', 'proposal', 'copywriting',
+    'текст(?:а|у|ом|е|ы|ов|ам|ами|ах)?', 'пост(?:а|у|ом|ы|ов|ам|ами)?', 'стать(?:я|и|ю|е|ей|ям|ями|ях)', 'статей',
+    'письм(?:о|а|у|ом|е|ам|ами)', 'писем', 'рассылк\\p{L}*', 'копирайт\\p{L}*', 'ютуб\\p{L}*', 'записк\\p{L}*', 'резюме',
+  ])],
+  ['data', genre([
+    'analytics', 'analysis', 'dataset', 'csv', 'spreadsheets?', 'excel', 'charts?', 'metrics', 'sql', 'database', 'statistics', 'forecast',
+    'аналитик\\p{L}*', 'метрик\\p{L}*', 'статистик\\p{L}*', 'таблиц\\p{L}*', 'эксел\\p{L}*', 'датасет\\p{L}*', 'диаграмм\\p{L}*',
+    'баз(?:а|у|ы|е|ой) данных', 'бд', 'выгрузк\\p{L}*', 'выгрузи\\p{L}*',
+  ])],
+  ['research', genre([
+    'research', 'explain', 'what is', 'how (?:do|does)', 'why does', 'learn', 'teach me', 'compare', 'summari[sz]e', 'understand', 'find out',
+    'исследов\\p{L}*', 'исследуй\\p{L}*', 'поисследуй\\p{L}*', 'рес[её]рч\\p{L}*', 'объясни\\p{L}*', 'расскажи', 'изучи\\p{L}*', 'сравни\\p{L}*',
+    'как работает', 'что такое', 'саммари', 'суммариз\\p{L}*',
+  ])],
+  ['design', genre([
+    'design', 'logo', 'thumbnail', 'images?', 'video', 'animat(?:e|ion|ed)', 'colou?rs?', 'fonts?', 'brand(?:ing)?', 'figma', 'photos?', 'music',
+    'дизайн\\p{L}*', 'логотип\\p{L}*', 'картинк\\p{L}*', 'картинок', 'изображени\\p{L}*', 'иллюстрац\\p{L}*', 'видео(?:ролик\\p{L}*)?', 'ролик\\p{L}*',
+    'анимац\\p{L}*', 'шрифт\\p{L}*', 'цвет(?:а|у|ом|ов|ам|ами)?', 'макет\\p{L}*', 'фигм\\p{L}*', 'баннер\\p{L}*', 'обложк\\p{L}*',
+    'презентац\\p{L}*', 'слайд\\p{L}*', 'фото(?:графи\\p{L}*)?', 'музык\\p{L}*', 'иконк\\p{L}*',
+  ])],
+  ['devops', genre([
+    'deploy(?:ment|ed|ing)?', 'install', 'set ?up', 'config(?:ure|uration)?', 'servers?', 'docker', 'git', 'github', 'gitlab', 'vercel', 'netlify',
+    'env', 'ssh', 'vps', 'aws', 'dns', 'ci', 'commit', 'pull request',
+    'деплой\\p{L}*', 'задепло\\p{L}*', 'раздепло\\p{L}*', 'выкат\\p{L}*', 'прод(?:а|е|у|ом)?', 'сервер\\p{L}*', 'докер\\p{L}*', 'контейнер\\p{L}*',
+    'установ(?:и|ить|им|ка|ку|ки)', 'настро(?:й|ить|им|ишь)', 'коммит\\p{L}*', 'комит\\p{L}*', 'закомм?ить', 'запушь', 'запушить', 'пуш(?:ни|ить|нуть)?',
+    'пул.?реквест\\p{L}*', '(?:с|за|по)?мерж\\p{L}*', 'гит(?:хаб|лаб)?(?:а|у|ом|е)?',
+  ])],
+  ['refactor', genre([
+    'refactor(?:ing)?', 'clean ?up', 'organi[sz]e', 'rename', 'simplify', 'restructure', 'reorgani[sz]e', 'migrate', 'migration', 'tidy',
+    'рефактор\\p{L}*', 'отрефактор\\p{L}*', 'переименов\\p{L}*', 'переименуй\\p{L}*', 'упрост\\p{L}*', 'почисти\\p{L}*', 'прибери\\p{L}*',
+    'реорганиз\\p{L}*', 'миграц\\p{L}*', 'мигрир\\p{L}*',
+  ])],
+  ['testing', genre([
+    'tests?', 'testing', 'reviews?', 'audit', 'qa', 'lint(?:er)?', 'coverage',
+    'тест(?:а|у|ом|е|ы|ов|ам|ами|ах)?', 'тестир\\p{L}*', 'протестир\\p{L}*', 'ревью\\p{L}*', 'отревь\\p{L}*', 'линтер\\p{L}*', 'аудит(?:а|у|ом|е|ы|ов)?',
+  ])],
 ];
 export const OTHER_CATEGORY = 'other';
-// Old JSON (before locales) stored English names; render.mjs maps them back to keys.
-export const LEGACY_CATEGORY_KEYS = Object.fromEntries([...CATEGORIES.map(([k, n]) => [n, k]), ['Everything else', OTHER_CATEGORY]]);
+// build.mjs still imports this; both go together.
+export const LEGACY_CATEGORY_KEYS = {};
 
 export function categorize(text) {
   if (!text) return OTHER_CATEGORY;
-  const t = text.toLowerCase();
+  // the words of a link or of a paste marker ("[Image #1]") are not the person's
+  const t = text.toLowerCase().replace(/https?:\/\/\S+|\[(?:pasted text|image)[^\]]*\]/g, ' ');
   let cat = null, best = 0;
-  for (const [key, , re] of CATEGORIES) { const m = t.match(re); if (m && m.length > best) { best = m.length; cat = key; } }
+  for (const [key, re] of CATEGORIES) { const m = t.match(re); if (m && m.length > best) { best = m.length; cat = key; } }
   return cat || OTHER_CATEGORY;
 }
 
@@ -90,34 +149,27 @@ export function newAgg() {
 
 
 // ---------- receipts: please / thanks / sorry / swears / pushback / wow, and the agent's catchphrases ----------
-// One regex per receipt across languages: EN, RU, ES, DE, FR, PT (whole words, Unicode-aware) and ZH, JA (substrings,
-// these scripts have no spaces between words). Matched against the lower-cased prompt.
-function receipt(words, cjk = []) {
-  const parts = [];
-  if (words.length) parts.push(`(?<![\\p{L}\\p{N}_])(?:${words.join('|')})(?![\\p{L}\\p{N}_])`);
-  if (cjk.length) parts.push(`(?:${cjk.join('|')})`);
-  return new RegExp(parts.join('|'), 'u');
-}
+// One list per receipt across languages: EN, RU, ES, DE, FR, PT and ZH, JA. Matched against the lower-cased prompt.
 export const RECEIPTS = {
-  please: receipt([
+  please: wordList([
     'please', 'pls', 'plz',                                   // en
     'пожалуйста', 'пожалуйсто', 'плиз', 'пжлст', 'пжл', 'пж', // ru
     'por favor', 'porfa',                                     // es, pt
     'bitte',                                                  // de
     "s'il te pla[iî]t", "s'il vous pla[iî]t", 'stp', 'svp',   // fr
   ], ['请', '麻烦你', 'ください', 'お願い', 'おねがい']),
-  thanks: receipt([
+  thanks: wordList([
     'thank you', 'thanks', 'thx', 'ty', 'appreciate it',
     'спасибо', 'спс', 'пасиб\\p{L}*', 'благодарю', 'сенкс',
     'gracias', 'danke', 'vielen dank', 'merci', 'obrigad[oa]', 'valeu',
   ], ['谢谢', '多谢', '感谢', 'ありがとう', '有難う', 'サンキュー']),
-  sorry: receipt([
+  sorry: wordList([
     'sorry', 'my bad', 'apologies',
     'извини\\p{L}*', 'прости\\p{L}*', 'сорян', 'сорри', 'сори', 'виноват\\p{L}*',
     'perd[oó]n', 'lo siento', 'disculpa\\p{L}*', 'entschuldigung', 'tut mir leid',
     'd[ée]sol[ée]e?s?', 'pardon', 'desculp\\p{L}*',
   ], ['对不起', '抱歉', '不好意思', 'ごめん', 'すみません', '申し訳']),
-  swears: receipt([
+  swears: wordList([
     'wtf', 'wth', 'ffs', 'fuck\\p{L}*', 'shit\\p{L}*', 'damn\\p{L}*', 'goddamn', 'ugh+', 'bruh',
     'бля\\p{L}*', 'хуй\\p{L}*', 'хуе\\p{L}*', 'нахуй', 'пизд\\p{L}*', 'ёб\\p{L}*', 'еба\\p{L}*', 'ебу\\p{L}*', 'сука', 'чёрт', 'черт', 'капец',
     'mierda', 'joder', 'carajo', 'hostia',
@@ -125,15 +177,16 @@ export const RECEIPTS = {
     'merde', 'putain', 'bordel',
     'porra', 'merda', 'caralho',
   ], ['他妈', '卧槽', '我靠', 'くそ', 'クソ', 'ちくしょう']),
-  pushback: receipt([
-    "that'?s wrong", "still (?:not|broken|doesn'?t|isn'?t)", 'not what i (?:asked|wanted)', "doesn'?t work", 'try again', 'you broke', 'nope',
-    'не то', 'неправильно', 'всё ещё не', 'все еще не', 'до сих пор не', 'не работает', 'ты сломал\\p{L}*', 'опять сломал\\p{L}*', 'не так',
+  // a complaint only: "look what is not right" or "not that one" are not pushback
+  pushback: wordList([
+    "that'?s wrong", "still (?:not|broken|doesn'?t|isn'?t)", 'not what i (?:asked|wanted)', "doesn'?t work", 'you broke',
+    'неправильно', 'всё ещё не', 'все еще не', 'до сих пор не', 'опять не', 'не работа(?:ет|ют)', 'ты сломал\\p{L}*', 'опять сломал\\p{L}*',
     'no funciona', 'sigue sin', 'est[aá] mal', 'no es lo que',
     'funktioniert nicht', 'immer noch nicht', 'das ist falsch',
     'ne marche pas', 'ne fonctionne pas', 'toujours pas', "c'est faux",
     'n[aã]o funciona', 'ainda n[aã]o', 'est[aá] errado',
   ], ['不对', '还是不行', '不是我要的', '違う', 'ちがう', '動かない']),
-  wow: receipt([
+  wow: wordList([
     'wow', 'amazing', 'incredible', 'perfect', 'beautiful', 'love it', 'nailed it', 'awesome', 'insane',
     'вау', 'круто', 'идеально', 'отлично', 'шикарно', 'потрясающе', 'огонь', 'супер',
     'incre[ií]ble', 'perfecto', 'genial', 'guau',
@@ -144,12 +197,12 @@ export const RECEIPTS = {
 };
 // The agent's catchphrases (matched against reply text).
 export const CATCHPHRASES = {
-  absolutelyRight: receipt([
+  absolutelyRight: wordList([
     'absolutely right', 'абсолютно прав\\p{L}*', 'совершенно прав\\p{L}*',
     'tienes toda la raz[oó]n', 'du hast (?:v[öo]llig |absolut |vollkommen )?recht', '(?:tu as|vous avez) (?:tout [àa] fait |enti[èe]rement |parfaitement )?raison',
     '(?:voc[êe] )?tem toda (?:a )?raz[aã]o',
   ], ['你说得对', '您说得对', 'おっしゃる通り', 'その通りです']),
-  greatQuestion: receipt([
+  greatQuestion: wordList([
     'great question', 'отличный вопрос', 'хороший вопрос', 'buena pregunta', 'excelente pregunta',
     'gute frage', 'tolle frage', 'bonne question', 'excellente question', 'boa pergunta', '[óo]tima pergunta',
   ], ['好问题', 'いい質問']),
