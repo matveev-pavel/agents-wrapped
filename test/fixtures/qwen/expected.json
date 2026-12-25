@@ -1,5 +1,5 @@
 { "year": 2026, "kind": "collector", "onlyParts": true,
-  "parts": { "direct": { "sessions": 4, "prompts": 7, "assistantTurns": 6,
+  "parts": { "direct": { "sessions": 4, "prompts": 6, "assistantTurns": 6,
     "tokens": { "input": 5300, "output": 405, "cacheRead": 3500, "cacheWrite": 0 },
     "tools": { "Bash": 1, "Edit": 1, "Agent": 1 },
     "models": ["glm-5.3", "qwen3-coder-flash", "qwen3-coder-plus", "qwen3.5-plus"] } } }

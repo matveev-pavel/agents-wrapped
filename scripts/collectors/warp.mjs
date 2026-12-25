@@ -10,6 +10,7 @@
 // Agents run INSIDE the Warp terminal (Claude Code, Codex, ...) keep their own logs and are counted by their collectors.
 import fs from 'node:fs';
 import path from 'node:path';
+import { dataDays } from '../lib/agg.mjs';
 import { Split } from '../lib/via.mjs';
 import { openDb } from '../lib/io.mjs';
 import { yearShare } from './_yearshare.mjs';
@@ -245,7 +246,7 @@ export async function collect(ctx) {
   }
 
   const parts = split.result();
-  const days = Object.values(parts).flatMap(r => Object.keys(r.A.days || {})).sort();
+  const days = dataDays(parts);
   const notes = [];
   if (st.blocked && (st.denied || !files.length)) notes.push('macOS blocks access to Warp data (Group Containers): give the terminal Full Disk Access to include Warp.');
   else if (!files.length) notes.push('No Warp database found.');

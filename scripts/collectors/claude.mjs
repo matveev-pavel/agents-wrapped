@@ -2,19 +2,20 @@
 //   1. Transcripts: <config>/projects/<project>/<session>.jsonl and subagents in <project>/<session>/subagents/*.jsonl,
 //      scanned in worker threads (claude-scan-worker.mjs). Claude Desktop (Code tab), the VS Code / JetBrains
 //      extensions and the Agent SDK write the same transcripts; `entrypoint` tells them apart.
-//   2. Claude Code deletes transcripts older than `cleanupPeriodDays` (default 30). For sessions whose transcript is
-//      gone we fall back to history.jsonl (prompts typed in the interactive CLI, matched by session id), and for days
-//      without transcripts to stats-cache.json (the /stats cache: messages, sessions and tokens per day and model).
-//      Those days are marked as estimates.
+//   2. Claude Code deletes transcripts older than `cleanupPeriodDays` (default 30). Prompts of a deleted session come
+//      from history.jsonl (typed in the interactive CLI, matched by session id).
+//   3. A day has one source of tokens. It is complete when the transcripts hold at least the tool calls that
+//      stats-cache.json (the /stats cache) has for it; an incomplete day takes its tokens from stats-cache.json alone.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { Worker } from 'node:worker_threads';
 import { fileURLToPath } from 'node:url';
-import { Builder } from '../lib/agg.mjs';
+import { Builder, dataDays } from '../lib/agg.mjs';
 import { mergeAgg } from '../lib/build.mjs';
-import { dayKey } from '../lib/common.mjs';
+import { PLACEHOLDER, dayKey, isControl } from '../lib/common.mjs';
+import { requestCost } from '../lib/prices.mjs';
 import { Split } from '../lib/via.mjs';
 import { readJson, walk, mtime } from '../lib/io.mjs';
 
@@ -24,26 +25,16 @@ export const label = 'Claude Code';
 export const brand = 'Claude';
 export const benchmark = true; // Anthropic's usage benchmark only makes sense for Claude Code
 
-// Built-in slash commands: they count as prompts but not as "your commands" on the slash slide.
-const BUILTIN = new Set(['clear', 'compact', 'model', 'config', 'help', 'resume', 'login', 'logout', 'cost', 'status', 'exit', 'quit',
-  'memory', 'permissions', 'doctor', 'init', 'mcp', 'hooks', 'agents', 'context', 'usage', 'rewind', 'effort', 'fast', 'vim', 'theme',
-  'terminal-setup', 'ide', 'add-dir', 'export', 'bug', 'feedback', 'release-notes', 'statusline', 'upgrade', 'plugin', 'plugins',
-  'output-style', 'todos', 'tasks', 'bashes', 'privacy-settings', 'rename', 'stats', 'insights', 'goal', 'loop', 'sandbox', 'btw',
-  'copy', 'skills', 'remote-control', 'install-github-app']);
-
 const DEFAULT_CLEANUP_DAYS = 30;
-const DAY_MS = 86400000;
 const tilde = (home, p) => (p.startsWith(home + path.sep) ? '~' + p.slice(home.length) : p);
 
 // entrypoint field → entry label
 export function entryOf(ep) {
-  if (!ep) return 'cli';
-  if (ep === 'cli') return 'cli';
-  if (/^sdk/.test(ep)) return 'sdk';
-  if (/desktop/.test(ep)) return 'desktop';
-  if (/vscode/.test(ep)) return 'vscode';
-  if (/jetbrains/.test(ep)) return 'jetbrains';
-  return ep.replace(/^claude-/, '');
+  if (/^sdk|mcp|action/.test(ep || '')) return 'sdk'; // claude -p, the Agent SDK, `claude mcp serve`, GitHub Actions
+  if (/desktop|local-agent|remote/.test(ep || '')) return 'desktop'; // the desktop app, Cowork, Claude Code on the web
+  if (/vscode/.test(ep || '')) return 'vscode';
+  if (/jetbrains/.test(ep || '')) return 'jetbrains';
+  return 'cli';
 }
 
 // Config roots: CLAUDE_CONFIG_DIR (may hold several, comma-separated), ~/.claude, ~/.config/claude,
@@ -112,18 +103,17 @@ async function scan(files, year, log, service) {
 //   - a line with a sessionId whose session has a transcript is added only if that transcript has no prompt of the
 //     session with the same text within MATCH_MS (or up to QUEUE_MS later: a message typed while the agent was busy is
 //     written when it is sent). Time alone matches only a line whose text cannot be compared (it starts with a paste);
-//     otherwise a missing prompt would take the slot of the next prompt typed a few seconds later. Such prompts go into a light session with the same id that adds prompts and time,
-//     not another session (the transcript already counts it). Built-in commands (/clear, /exit) are not added: /clear
-//     is written to the next session's transcript and /exit to none. Sessions whose transcript was last written before
-//     the year are skipped as before.
+//     otherwise a missing prompt would take the slot of the next prompt typed a few seconds later. Such prompts go into
+//     a light session with the same id that adds prompts and time, not another session (the transcript already counts
+//     it). Sessions whose transcript was last written before the year are skipped as before.
 //   - a line of a session without a transcript (deleted by cleanup) makes a light session: prompts, project, hours
 //     (gaps between prompts up to 10 min, plus 10 min after the last one).
 //   - an old line without a sessionId is covered by one transcript prompt of the same folder within MATCH_MS whose text
 //     starts the same way; each transcript prompt covers one line, so a prompt of another session next to it does not.
+// Commands (/clear, /exit, !ls) are not requests (common.mjs) and are left out of all of this.
 // Several roots can hold copies of one history (a launcher's copy of the profile): a line seen in two roots counts once.
 const MATCH_MS = 5000;
 const QUEUE_MS = 30 * 60000;
-const PLACEHOLDER = /\[(?:Pasted text|Image)[^\]]*\]/g;
 // Comparable form of a prompt's text: the worker stores it for transcripts, history lines are checked against it.
 const normText = t => String(t || '').replace(/\s+/g, ' ').trim().toLowerCase();
 // first 200 characters (for lines the history shortened) + a hash of the whole text (so long prompts that share a
@@ -160,7 +150,7 @@ function historySessions(rootList, ctx, split, tr, notes) {
       const ts = Number(o.timestamp);
       if (!ts || new Date(ts).getFullYear() !== ctx.year) continue;
       const t = String(o.display || '').trim();
-      if (!t) continue;
+      if (!t || isControl(t)) continue;
       const sid = o.sessionId ? String(o.sessionId) : null;
       const key = sid || `${o.project}|${dayKey(new Date(ts))}`;
       const line = `${key}\0${ts}\0${t}`;
@@ -176,31 +166,24 @@ function historySessions(rootList, ctx, split, tr, notes) {
     if (h.sid && tr.info.has(h.sid)) {
       const info = tr.info.get(h.sid);
       if (info.child) continue; // an agent's session: its prompts are not counted anyway
-      // Built-in commands are never added: /clear is written to the next session's transcript, /exit to none.
-      if (BUILTIN.has((h.t.match(/^\/([\w:-]+)/) || [])[1])) continue;
       if (tr.take(h.sid, h.ts, h.t)) continue;
       added++;
     } else if (h.sid ? tr.unscanned.has(h.sid) : tr.takeByFolder(h.project, h.ts, h.t)) continue;
     (sess.get(h.key) || sess.set(h.key, { id: h.sid, project: h.project, known: h.sid ? tr.info.get(h.sid) : null, items: [] }).get(h.key)).items.push(h);
   }
-  let prompts = 0, sessions = 0;
-  const days = new Set();
+  let prompts = 0;
+  const missingDays = new Set(); // days of sessions that have no transcript
   for (const h of sess.values()) {
     const k = h.known;
     const s = k ? split.session({ id: h.id, cwd: k.cwd || h.project, entry: k.entry, via: k.via, child: false })
       : split.session({ id: h.id, cwd: h.project, entry: 'cli' });
-    for (const it of h.items) {
-      // "[Pasted text #1 +20 lines]" placeholders carry no words of their own
-      const clean = it.t.replace(PLACEHOLDER, ' ').trim() || it.t;
-      s.prompt(it.ts, clean);
-      prompts++; days.add(dayKey(new Date(it.ts)));
-    }
+    for (const it of h.items) { s.prompt(it.ts, it.t); prompts++; }
     if (k) continue; // prompts added to a session the transcript already counts: no second session, no closing tail
+    for (const it of h.items) missingDays.add(dayKey(new Date(it.ts)));
     s.event(h.items.at(-1).ts + 10 * 60000);
     s.end();
-    sessions++;
   }
-  return { prompts, days, sessions, added };
+  return { prompts, missingDays, added };
 }
 
 // One-to-one matching of history lines to transcript prompts (promptTimes from the workers).
@@ -246,70 +229,67 @@ function transcriptPrompts(promptTimes, info, unscanned) {
   };
 }
 
-// stats-cache.json (/stats): per-day messages/sessions/tool calls, per-day tokens by model (newer versions only) and
-// all-time token totals by model with the input/output/cache split. Adds the days of the year that have no
-// transcripts. Tokens without a daily breakdown are spread over the days without one, by message count.
-// owns(d): this snapshot's record of day d is counted (a copy of a profile repeats the same records). Snapshots of
-// independent profiles add up: dayState keeps the sessions the snapshots gave each day.
-function statsCache(sc, ctx, part, skipDays, owns = () => true, dayState = new Map()) {
-  if (!sc) return null;
-  const Y = String(ctx.year);
-  const A = part.A;
-  const inYear = d => d.startsWith(Y);
-  const target = d => inYear(d) && !skipDays.has(d) && owns(d);
-  const activity = sc.dailyActivity || [];
-  const dailyTok = {}; // model → date → tokens
-  const datesWithTok = new Set();
-  for (const r of sc.dailyModelTokens || []) {
-    datesWithTok.add(r.date);
-    for (const [m, n] of Object.entries(r.tokensByModel || {})) ((dailyTok[m] ||= {})[r.date] = n);
-  }
-  // Share of the undated remainder that belongs to target days: their messages / messages on all days without daily tokens
-  const msgsNoTok = activity.filter(a => !datesWithTok.has(a.date)).reduce((s, a) => s + (a.messageCount || 0), 0);
-  const msgsNoTokTarget = activity.filter(a => !datesWithTok.has(a.date) && target(a.date)).reduce((s, a) => s + (a.messageCount || 0), 0);
-  const remainderShare = msgsNoTok ? msgsNoTokTarget / msgsNoTok : 0;
+// Claude Code before 2.1.354 (2026-12-21) wrote token totals two to three times too high into its statistics and
+// corrected only the days whose transcripts were still on disk: https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md
+// ("token totals two to three times too high … saved ones are corrected for days whose transcripts are still on disk").
+export const STATS_OVERCOUNT = { fixedOn: '2026-12-21', least: 2, most: 3 };
 
-  const add = {}; let estTokens = 0;
+const kinds = u => [u.inputTokens || 0, u.outputTokens || 0, u.cacheReadInputTokens || 0, u.cacheCreationInputTokens || 0];
+const sum = xs => xs.reduce((a, b) => a + b, 0);
+
+// stats-cache.json → day → { toolCalls, messages, tokens: { model: n } }, days of the year. Tokens without a daily
+// breakdown (more in modelUsage than in dailyModelTokens) are spread over the days without one, by message count.
+export function statsDays(sc, year) {
+  const days = {}, dated = new Set(), datedTokens = {};
+  const at = d => (days[d] ||= { toolCalls: 0, messages: 0, tokens: {} });
+  for (const a of sc.dailyActivity || []) { const r = at(a.date); r.toolCalls += a.toolCallCount || 0; r.messages += a.messageCount || 0; }
+  for (const { date, tokensByModel } of sc.dailyModelTokens || []) {
+    dated.add(date);
+    for (const [m, n] of Object.entries(tokensByModel || {})) { const r = at(date); r.tokens[m] = (r.tokens[m] || 0) + n; datedTokens[m] = (datedTokens[m] || 0) + n; }
+  }
+  const undated = Object.entries(days).filter(([d, r]) => !dated.has(d) && r.messages);
+  const messages = sum(undated.map(([, r]) => r.messages));
   for (const [m, u] of Object.entries(sc.modelUsage || {})) {
-    const parts = [u.inputTokens || 0, u.outputTokens || 0, u.cacheReadInputTokens || 0, u.cacheCreationInputTokens || 0];
-    const total = parts.reduce((a, b) => a + b, 0);
-    if (!total) continue;
-    let dated = 0, datedTarget = 0;
-    for (const [d, n] of Object.entries(dailyTok[m] || {})) { dated += n; if (target(d)) datedTarget += n; }
-    const mine = datedTarget + Math.max(0, total - dated) * remainderShare;
-    if (mine < 1) continue;
-    const f = mine / total;
-    add[m] = { tokens: mine, input: parts[0] * f, output: parts[1] * f, cacheRead: parts[2] * f, cacheWrite: parts[3] * f };
-    estTokens += mine;
+    const rest = sum(kinds(u)) - (datedTokens[m] || 0);
+    if (rest > 0) for (const [, r] of undated) r.tokens[m] = rest * r.messages / messages;
   }
-  const targetDays = activity.filter(a => target(a.date));
-  const msgs = targetDays.reduce((s, a) => s + Math.round((a.messageCount || 0) / 2), 0);
-  for (const [m, x] of Object.entries(add)) {
-    const mm = (A.models[m] ||= { msgs: 0, input: 0, output: 0, cacheRead: 0, cacheWrite: 0, reasoning: 0, usd: 0, hasUsd: 0 });
-    mm.input += Math.round(x.input); mm.output += Math.round(x.output); mm.cacheRead += Math.round(x.cacheRead); mm.cacheWrite += Math.round(x.cacheWrite);
-    mm.msgs += Math.round(msgs * x.tokens / (estTokens || 1));
-  }
-  // tokens per day: the daily breakdown where it exists, the rest spread by message count
-  const dayTok = {};
-  for (const m of Object.keys(add)) for (const [d, n] of Object.entries(dailyTok[m] || {})) if (target(d)) dayTok[d] = (dayTok[d] || 0) + n;
-  const withDaily = Object.values(dayTok).reduce((a, b) => a + b, 0);
-  const rest = Math.max(0, estTokens - withDaily);
-  const noDailyMsgs = targetDays.filter(d => !dayTok[d.date]).reduce((s, a) => s + (a.messageCount || 0), 0) || 1;
-  let toolCalls = 0;
-  for (const a of targetDays) {
-    const dd = (A.days[a.date] ||= { prompts: 0, msgs: 0, minutes: 0, tokens: 0, sessions: 0 });
-    const ds = dayState.get(a.date) || dayState.set(a.date, { sessions: 0 }).get(a.date);
-    dd.history = true;
-    // history.jsonl sessions of the day are among the stats sessions: the larger of the two counts
-    ds.sessions += a.sessionCount || 0;
-    if (ds.sessions > dd.sessions) { A.extraSessions = (A.extraSessions || 0) + ds.sessions - dd.sessions; dd.sessions = ds.sessions; }
-    if (a.messageCount) { const n = Math.round(a.messageCount / 2); dd.msgs += n; A.assistantTurns = (A.assistantTurns || 0) + n; }
-    dd.tokens += dayTok[a.date] || Math.round(rest * (a.messageCount || 0) / noDailyMsgs);
-    toolCalls += a.toolCallCount || 0;
-  }
-  if (toolCalls) A.statsToolCalls = (A.statsToolCalls || 0) + toolCalls;
-  return { days: targetDays.length, dates: targetDays.map(a => a.date), msgs, estTokens: Math.round(estTokens), toolCalls, lastComputedDate: sc.lastComputedDate || null };
+  return Object.fromEntries(Object.entries(days).filter(([d]) => d.startsWith(String(year))));
 }
+
+// Snapshots of independent profiles add up; a copy of a profile (a launcher's per-account home made from ~/.claude)
+// repeats the same record of a day (same counts, same tokens by model), and such a record is counted once.
+// → { days (see statsDays), mix: model → [input, output, cacheRead, cacheWrite] totals }
+function combineStats(caches, year) {
+  const days = {}, mix = {}, seen = new Set();
+  for (const sc of caches) {
+    const records = {};
+    for (const a of sc.dailyActivity || []) (records[a.date] ||= []).push([a.messageCount || 0, a.sessionCount || 0, a.toolCallCount || 0]);
+    for (const r of sc.dailyModelTokens || []) (records[r.date] ||= []).push(Object.entries(r.tokensByModel || {}).sort(([x], [y]) => (x < y ? -1 : x > y ? 1 : 0)));
+    for (const [d, day] of Object.entries(statsDays(sc, year))) {
+      const key = d + JSON.stringify(records[d]);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      mergeAgg(days[d] ||= {}, day);
+    }
+    for (const [m, u] of Object.entries(sc.modelUsage || {})) mergeAgg(mix, { [m]: kinds(u) });
+  }
+  return { days, mix };
+}
+
+// The tokens of an incomplete day, as a range with its API price: the split into input, output and cache follows the
+// model's all-time split, the share of hour-long cache writes that of the person's transcripts.
+function record(A, day, tokens, mix, hourShare) {
+  for (const [model, n] of Object.entries(tokens)) {
+    if (!(n > 0)) continue;
+    const range = day < STATS_OVERCOUNT.fixedOn ? [n / STATS_OVERCOUNT.most, n / STATS_OVERCOUNT.least] : [n, n];
+    const split = mix[model] || [0, 0, 1, 0];
+    const [input, output, cacheRead, cacheWrite] = split.map(x => n * x / (sum(split) || 1));
+    const usd = requestCost(model, { input, output, cacheRead, cacheWrite, cacheWrite1h: cacheWrite * hourShare }) || 0;
+    (A.recorded[day] ||= {})[model] = { tokens: range.map(Math.round), usd: range.map(t => usd * t / n) };
+  }
+}
+
+const nextDay = k => { const d = new Date(k + 'T12:00:00'); d.setDate(d.getDate() + 1); return dayKey(d); };
 
 // Shape check of a stats-cache.json snapshot: → null if usable, else what is wrong (the snapshot is skipped).
 function statsProblem(sc) {
@@ -339,7 +319,7 @@ export async function collect(ctx) {
   const notes = [];
   const split = new Split(ctx);
   const rootList = roots(ctx);
-  if (!rootList.length) return { parts: {}, coverage: { firstDay: null, partial: false }, notes: ['No Claude Code config directory found.'] };
+  if (!rootList.length) return { parts: {}, coverage: { firstDay: null, logsFrom: null }, notes: ['No Claude Code config directory found.'] };
 
   // ---- 1. transcripts ----
   // The same session can sit in two roots (a launcher's per-account home and ~/.claude): keep the bigger copy.
@@ -361,10 +341,11 @@ export async function collect(ctx) {
       if (!v) {
         const main = path.join(projectsDir, proj, sid + '.jsonl');
         const head = headInfo(fs.existsSync(main) ? main : file);
-        let c = split.classify({ id: sid, cwd: head.cwd });
+        const entry = entryOf(head.entrypoint);
+        let c = split.classify({ id: sid, cwd: head.cwd, entry });
         // /clear and forks start a new session id; a launcher may only know the original one
         if (c.via === 'direct') for (const d of head.derived) { const cd = split.classify({ id: d }); if (cd.via !== 'direct') { c = cd; break; } }
-        v = { ...c, entry: entryOf(head.entrypoint), cwd: head.cwd };
+        v = { ...c, entry, cwd: head.cwd };
         verdict.set(sid, v);
       }
       const key = isSub ? sid + '/' + path.basename(file) : sid;
@@ -385,24 +366,18 @@ export async function collect(ctx) {
   // ---- 2. sessions and days without transcripts ----
   const unscanned = new Set([...known].filter(sid => !scanned.has(sid)));
   const tr = transcriptPrompts(promptTimes, scanned, unscanned);
-  const transcriptDays = new Set();
-  for (const p of Object.values(parts)) for (const [k, d] of Object.entries(p.A.days || {})) if (d.prompts || d.msgs) transcriptDays.add(k);
-  const firstTranscriptDay = [...transcriptDays].sort()[0] || null;
-  let histPrompts = 0, histAdded = 0, histDays = new Set(), stats = null;
-  try {
-    const h = historySessions(rootList, ctx, split, tr, notes);
-    histPrompts += h.prompts; histAdded += h.added; for (const d of h.days) histDays.add(d);
-  } catch (e) { notes.push('history.jsonl unreadable: ' + e.message); }
-  const histParts = split.result();
-  for (const [v, r] of Object.entries(histParts)) {
+  const history = { prompts: 0, added: 0, missingDays: new Set() };
+  try { Object.assign(history, historySessions(rootList, ctx, split, tr, notes)); }
+  catch (e) { notes.push('history.jsonl unreadable: ' + e.message); }
+  for (const [v, r] of Object.entries(split.result())) {
     const acc = (parts[v] ||= { A: {}, minuteMap: new Uint8Array(r.minuteMap.length), extra: {}, ids: [] });
     mergeAgg(acc.A, r.A);
     acc.ids = [...new Set([...(acc.ids || []), ...(r.ids || [])])];
     for (let i = 0; i < r.minuteMap.length; i++) acc.minuteMap[i] |= r.minuteMap[i];
   }
-  // stats-cache has no session ids or folders: its days go to the `direct` part. Snapshots of independent profiles add
-  // up; a copy of a profile (a launcher's per-account home made from ~/.claude) repeats the same record of a day (same
-  // counts, same tokens by model), and such a record is counted once. A snapshot of the wrong shape is skipped alone.
+
+  // ---- 3. incomplete days come from stats-cache.json ----
+  // It has no session ids or folders: its days go to the `direct` part. A snapshot of the wrong shape is skipped alone.
   const caches = [];
   for (const root of rootList) {
     const file = path.join(root, 'stats-cache.json');
@@ -410,67 +385,44 @@ export async function collect(ctx) {
     const sc = readJson(file);
     const bad = sc ? statsProblem(sc) : 'not JSON';
     if (bad) notes.push(`stats-cache.json skipped (${bad}): ${tilde(ctx.paths.home, file)}`);
-    else caches.push({ root, file, sc });
+    else caches.push(sc);
   }
-  const seenRecords = new Map(); // day → records already counted
-  const dayState = new Map();
-  const statsDates = new Set();
-  for (const { file, sc } of caches) {
-    try {
-      const records = new Map(); // day → its record in this snapshot
-      const rec = d => records.get(d) || records.set(d, { act: [], tok: [] }).get(d);
-      for (const a of sc.dailyActivity || []) rec(a.date).act.push([a.messageCount || 0, a.sessionCount || 0, a.toolCallCount || 0]);
-      for (const r of sc.dailyModelTokens || []) rec(r.date).tok.push(Object.entries(r.tokensByModel || {}).sort(([x], [y]) => (x < y ? -1 : x > y ? 1 : 0)));
-      const dup = new Set();
-      for (const [d, r] of records) {
-        const sig = JSON.stringify(r);
-        const seen = seenRecords.get(d) || seenRecords.set(d, new Set()).get(d);
-        if (seen.has(sig)) dup.add(d); else seen.add(sig);
-      }
-      parts.direct ||= (() => { const r = new Builder(year).result(); return { A: JSON.parse(JSON.stringify(r.A)), minuteMap: r.minuteMap, extra: {}, ids: [] }; })();
-      const st = statsCache(sc, ctx, parts.direct, transcriptDays, d => !dup.has(d), dayState);
-      if (st) {
-        for (const d of st.dates) statsDates.add(d);
-        stats = stats ? { ...stats, estTokens: stats.estTokens + st.estTokens } : st;
-        stats.days = statsDates.size;
-      }
-    } catch (e) { notes.push(`stats-cache.json unreadable (${e.message}): ${tilde(ctx.paths.home, file)}`); }
+  const stats = combineStats(caches, year);
+  const logs = {}; // day → tool calls in the transcripts (a day without any message is absent)
+  const writes = [0, 0]; // cache writes in the transcripts: all, kept for an hour
+  for (const { A } of Object.values(parts)) {
+    mergeAgg(logs, A.logDays || {});
+    (A.cacheWrites || []).forEach((n, i) => { writes[i] += n; });
+    delete A.logDays; delete A.cacheWrites;
   }
-  if (histAdded) notes.push(`${histAdded} prompts found only in history.jsonl were added to sessions whose transcripts miss them.`);
+  const fromStats = Object.keys(stats.days).filter(d => history.missingDays.has(d) || !(d in logs) || stats.days[d].toolCalls > logs[d]);
+  if (fromStats.length) {
+    const A = (parts.direct ||= { ...new Builder(year).result(), ids: [] }).A;
+    for (const d of fromStats) {
+      (A.days[d] ||= { prompts: 0, sessions: 0 }).stats = true; // nobody knows whether a person was there: an active day
+      record(A, d, stats.days[d].tokens, stats.mix, writes[0] ? writes[1] / writes[0] : 0);
+    }
+  }
+  const lastIncomplete = [...fromStats, ...history.missingDays].sort().at(-1);
+  const logsFrom = lastIncomplete ? nextDay(lastIncomplete) : null;
+  if (history.added) notes.push(`${history.added} prompts found only in history.jsonl were added to sessions whose transcripts miss them.`);
+  if (logsFrom) notes.push(`Transcripts are complete from ${logsFrom}. ${fromStats.length} earlier day(s) take their tokens from stats-cache.json (as a range: Claude Code before 2.1.354 over-counted them), ${history.prompts} prompts come from history.jsonl.`);
 
   // ---- tidy up ----
-  for (const p of Object.values(parts)) {
-    const A = p.A;
-    p.ids = [...new Set(p.ids || [])]; // session ids seen (transcripts and history), for launchers
-    for (const k of Object.keys(A.slash || {})) if (BUILTIN.has(k)) delete A.slash[k];
-    p.extra.entrypoints = A.entrypoints;
-  }
   for (const [v, p] of Object.entries(parts)) {
-    const A = p.A;
-    if (!(A.prompts || A.assistantTurns || Object.values(A.models || {}).some(m => m.msgs || m.input || m.output))) delete parts[v];
+    p.ids = [...new Set(p.ids || [])]; // session ids seen (transcripts and history), for launchers
+    p.extra.entrypoints = p.A.entrypoints;
+    if (!(p.A.prompts || p.A.assistantTurns || Object.keys(p.A.usage || {}).length || Object.keys(p.A.recorded || {}).length)) delete parts[v];
   }
-
-  const allDays = new Set();
-  for (const p of Object.values(parts)) for (const [k, d] of Object.entries(p.A.days || {})) if (d.prompts || d.msgs || d.tokens) allDays.add(k);
-  const firstDay = [...allDays].sort()[0] || null;
 
   // retention: cleanupPeriodDays in settings.json (default 30 days)
   let cleanup = null;
   for (const root of rootList) { const s = readJson(path.join(root, 'settings.json')); if (s && s.cleanupPeriodDays != null) cleanup = Number(s.cleanupPeriodDays); }
-  const keepDays = cleanup ?? DEFAULT_CLEANUP_DAYS;
-  const span = (Math.min(Date.now(), new Date(year + 1, 0, 1).getTime()) - yearStart) / DAY_MS;
-  const partial = keepDays < span && (!firstTranscriptDay || firstTranscriptDay > dayKey(new Date(yearStart + 7 * DAY_MS)));
-
-  if (histPrompts || stats?.days) {
-    notes.push(`Full transcripts start ${firstTranscriptDay || 'nowhere'}; sessions without a transcript come from history.jsonl (${histPrompts} prompts) and stats-cache.json (${stats?.days || 0} day(s), ~${stats?.estTokens || 0} tokens split by model totals).`);
-    notes.push('Sessions and days rebuilt from history/stats have prompts, messages and estimated tokens, but no tools, projects for stats-only days, or replies text.');
-  }
   return {
     parts,
     coverage: {
-      firstDay, partial,
-      transcriptsFrom: firstTranscriptDay,
-      retention: {
+      firstDay: dataDays(parts)[0] || null, logsFrom,
+      retention: logsFrom && {
         setting: `cleanupPeriodDays in ${tilde(ctx.paths.home, path.join(rootList[0], 'settings.json'))} (${cleanup == null ? 'default ' + DEFAULT_CLEANUP_DAYS : cleanup} days)`,
         howTo: 'Set "cleanupPeriodDays": 400 in settings.json so Claude Code keeps a full year of transcripts.',
       },

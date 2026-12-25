@@ -6,6 +6,7 @@
 // Tokens are NOT stored: sessions.prompt_tokens / completion_tokens are overwritten with the last step's context size.
 // The only cumulative number is sessions.cost (USD, subagent cost rolled up into the root session).
 import path from 'node:path';
+import { dataDays } from '../lib/agg.mjs';
 import { Split } from '../lib/via.mjs';
 import { openDb, readJson } from '../lib/io.mjs';
 
@@ -129,7 +130,7 @@ export async function collect(ctx) {
   }
 
   const parts = split.result();
-  const days = Object.values(parts).flatMap(r => Object.keys(r.A.days || {})).sort();
+  const days = dataDays(parts);
   const notes = [];
   if (!globals.length && !files.length) notes.push('No Crush data found (projects.json missing).');
   else if (!st.sessions && !st.subs) notes.push(`No Crush sessions in ${year}.`);

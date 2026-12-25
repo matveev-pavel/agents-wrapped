@@ -6,6 +6,7 @@
 //   agent-host/sessions/<session id>/usage.json            — usage written by the agent host (newer builds)
 import fs from 'node:fs';
 import path from 'node:path';
+import { dataDays } from '../lib/agg.mjs';
 import { Split } from '../lib/via.mjs';
 import { readJson } from '../lib/io.mjs';
 
@@ -180,7 +181,7 @@ export async function collect(ctx) {
           }
           st.sessions++;
           if (events.some(e => e.type === 'usage')) st.withUsage++;
-          const s = split.session({ id: sessionId, cwd: summary.info.cwd, entry: 'cli' });
+          const s = split.session({ id: sessionId, cwd: summary.info.cwd, entry: summary.session_kind === 'headless' ? 'exec' : 'cli' }); // grok -p
           for (const e of events) {
             switch (e.type) {
               case 'prompt': s.prompt(e.ts, e.text); break;
@@ -198,7 +199,7 @@ export async function collect(ctx) {
   }
 
   const parts = split.result();
-  const days = Object.values(parts).flatMap(r => Object.keys(r.A.days || {})).sort();
+  const days = dataDays(parts);
   const notes = [];
   if (!homes.length) notes.push('Grok Build home (~/.grok) not found.');
   else if (!st.sessions) notes.push(`No Grok Build sessions in ${year}.`);

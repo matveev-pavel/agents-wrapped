@@ -9,6 +9,7 @@
 import { readdirSync, existsSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { dataDays } from '../lib/agg.mjs';
 import { Split } from '../lib/via.mjs';
 import { openDb } from '../lib/io.mjs';
 import { geminiRoots } from './gemini.mjs';
@@ -267,7 +268,7 @@ export async function collect(ctx) {
         case 'prompt': session.prompt(e.ts, e.text); break;
         case 'reply': session.reply(e.ts, e.model, e.text); break;
         case 'tool': session.tool(e.ts, e.name, e.args); break;
-        case 'usage': session.event(e.ts); session.usage(e.ts, e.model, e.usage); break;
+        case 'usage': session.event(e.ts); session.usage(e.ts, e.model, { ...e.usage, oneRequest: true }); break;
         case 'interrupt': session.event(e.ts); session.interrupt(e.ts); break;
         default: session.event(e.ts);
       }
@@ -331,6 +332,6 @@ export async function collect(ctx) {
   if (counts.copies) notes.push(`${counts.copies} duplicate CLI conversation store(s) in another root skipped (one copy per conversation id).`);
   const parts = split.result();
   for (const p of Object.values(parts)) p.extra.counts = counts;
-  const firstDay = Object.values(parts).flatMap(p => Object.entries(p.A.days).filter(([, d]) => d.prompts || d.msgs || d.tokens).map(([k]) => k)).sort()[0] || null;
+  const firstDay = dataDays(parts)[0] || null;
   return { parts, coverage: { firstDay, partial: false }, notes };
 }

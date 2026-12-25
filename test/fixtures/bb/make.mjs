@@ -85,10 +85,10 @@ ev('thr_glm', 'turn/completed', { status: 'completed' }, { turn: 'tg1', pt: 'ses
 db.close();
 
 // ---------- Claude Code logs (~/.claude/projects/<cwd>/<session>.jsonl) ----------
-function claude(id, cwd, rows) {
+function claude(id, cwd, rows, entrypoint = 'sdk-ts') {
   const d = path.join(HOME, '.claude', 'projects', cwd.replace(/[^a-zA-Z0-9]/g, '-'));
   fs.mkdirSync(d, { recursive: true });
-  const b = { cwd, sessionId: id, version: '3.1.0', entrypoint: 'sdk-ts' };
+  const b = { cwd, sessionId: id, version: '3.1.0', entrypoint };
   fs.writeFileSync(path.join(d, `${id}.jsonl`), jl(rows.map(([ts, role, x], i) => role === 'user'
     ? { type: 'user', ...b, timestamp: iso(ts), uuid: `${id}-u${i}`, message: { role: 'user', content: x } }
     : { type: 'assistant', ...b, timestamp: iso(ts), uuid: `${id}-a${i}`, message: { id: `${id}-m${i}`, model: 'claude-sonnet-5-5', role: 'assistant', content: [{ type: 'text', text: x }], usage: { input_tokens: 10, output_tokens: 20, cache_read_input_tokens: 100, cache_creation_input_tokens: 5 } } })));
@@ -103,7 +103,7 @@ claude(CLAUDE_MAIN, WT, [
   [T0 + 605e3, 'assistant', 'Merged.'],
 ]);
 claude(CLAUDE_WF, WT, [[T0 + 4000, 'user', '[BB workflow docs · run wfr_1 · step 1]\n\nTranslate chapter 1'], [T0 + 9000, 'assistant', 'Translated.']]);
-claude(CLAUDE_DIRECT, '/Users/me/side-project', [[T0 + 3600e3, 'user', 'Write a README'], [T0 + 3605e3, 'assistant', 'Written.']]);
+claude(CLAUDE_DIRECT, '/Users/me/side-project', [[T0 + 3600e3, 'user', 'Write a README'], [T0 + 3605e3, 'assistant', 'Written.']], 'cli');
 
 // ---------- Codex rollouts (~/.codex/sessions/YYYY/MM/DD/rollout-…-<id>.jsonl) ----------
 function codex(id, cwd, at, prompts, extraMeta = {}) {

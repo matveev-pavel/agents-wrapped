@@ -4,6 +4,7 @@
 import { stat } from 'node:fs/promises';
 import fs from 'node:fs';
 import path from 'node:path';
+import { dataDays } from '../lib/agg.mjs';
 import { Split } from '../lib/via.mjs';
 import { readLines, openDb, zstdFileWhole } from '../lib/io.mjs';
 
@@ -197,13 +198,15 @@ async function readHeader(file) {
 export function entrypoint(meta, automation) {
   if (automation) return 'automation';
   if (meta.isSub) return 'subagent';
+  // the Codex SDK, the MCP server, and Codex driven by another agent (Claude Code's plugin: originator "Claude Code")
+  if (/claude code|sdk/i.test(meta.originator) || meta.source === 'mcp') return 'sdk';
+  if (meta.source === 'exec') return 'exec';
   if (/desktop/i.test(meta.originator)) return 'desktop';
   if (/vscode|vs ?code/i.test(meta.originator)) return 'vscode';
   if (/jetbrains/i.test(meta.originator)) return 'jetbrains';
-  if (meta.source === 'cli' || meta.originator === 'codex-tui' && meta.source === 'unknown') return 'cli';
-  if (meta.source === 'exec') return 'exec';
-  if (meta.source === 'vscode') return 'vscode';
-  return meta.source;
+  if (/acp/i.test(meta.originator)) return 'acp';
+  if (meta.originator === 'bb') return 'ide';
+  return meta.source === 'vscode' ? 'vscode' : 'cli';
 }
 
 const INJECTED_TAGS = /<(environment_context|user_instructions|system-reminder|recommended_plugins|codex_internal_context|subagent_notification|turn_aborted|inter_agent_message|realtime_delegation|user_action|skill|guardian_tool_descriptions|guardian_context_omission)\b[^>]*>[\s\S]*?<\/\1\s*>/gi;
@@ -288,32 +291,23 @@ const counts = u => u && TOKEN_FIELDS.map(key => Number(u[key]) || 0);
 const totalTokens = u => u.input + u.output + u.cacheRead + u.cacheWrite;
 const CALL_TYPES = new Set(['function_call', 'custom_tool_call', 'web_search_call', 'local_shell_call', 'mcp_tool_call']);
 
-// carry: what the previous page of a paginated session left behind (see collect()): `total` — its last running token
-// total (undefined: no previous page was read), `autoStart` — the automation's starting message, still awaited or seen.
-async function readRollout(file, meta, yearStart, yearEnd, carry = null) {
+// carry: the last running token total the previous page of a paginated session left (undefined: no page was read).
+async function readRollout(file, meta, yearStart, yearEnd, carry) {
   const actions = [];
   const calls = new Set(), responseIds = new Set(), pairedMessages = new Map();
   let model = meta.model || 'unknown';
   let automation = meta.automation || meta.source === 'automation' || meta.threadSource === 'automation';
-  // A session the metadata marks as an automation run starts with the automation's own instructions, with or without
-  // the "Automation ID:" header: its first prompt (both logged copies) is not human input; later typed messages are.
-  // The state belongs to the session, not the page: a later page only goes on waiting if no prompt came yet. A pair
-  // (event + response item) of the starting message never spans pages, so the carried key has no turn.
-  // A continuation page whose previous page was not read (pageBase > 0, no carry) has an unknown state: its first
-  // message may be a person's, so only an explicit header (AUTOMATION) marks the starting message there.
-  const autoStart = carry ? (carry.autoStart && { key: carry.autoStart.key, turn: null })
-    : automation && !(meta.pageBase > 0) ? { key: null, turn: null } : null;
-  const headerSeen = () => { automation = true; if (autoStart && autoStart.key === null) autoStart.key = '\0automation-header'; };
   const legacyUsage = [], recordedUsage = [];
-  let badLines = 0, records = 0, resets = 0, turn = 0, previousTotal = meta.pageBase > 0 ? carry?.total : undefined; // a restart (no page base) keeps its own totals
+  let voice = null; // the spoken request still going on: nothing answered it yet
+  let badLines = 0, records = 0, resets = 0, turn = 0, previousTotal = meta.pageBase > 0 ? carry : undefined; // a restart (no page base) keeps its own totals
 
-  function addUsage(target, ts, delta, modelId, turnNumber) {
+  function addUsage(target, ts, delta, modelId, turnNumber, oneRequest) {
     if (!delta?.some(n => n > 0)) return;
     const [input, output, cached, writes, reasoning] = delta;
     const cacheRead = Math.min(input, cached);
     const cacheWrite = Math.min(input - cacheRead, writes);
     const usage = { input: input - cacheRead - cacheWrite, output, cacheRead, cacheWrite, reasoning };
-    target.push({ ts, kind: 'usage', model: modelId, usage, turn: turnNumber });
+    target.push({ ts, kind: 'usage', model: modelId, usage, turn: turnNumber, oneRequest });
   }
 
   function legacyTokens(ts, info) {
@@ -324,7 +318,7 @@ async function readRollout(file, meta, yearStart, yearEnd, carry = null) {
     // the previous page, the first total is only a baseline: its own last_token_usage is all that is known to be new.
     if (total && previousTotal === undefined && meta.pageBase > 0) {
       previousTotal = total;
-      if (last?.some(n => n > 0)) addUsage(legacyUsage, ts, last, model, turn);
+      if (last?.some(n => n > 0)) addUsage(legacyUsage, ts, last, model, turn, true);
       return;
     }
     if (total) {
@@ -338,21 +332,19 @@ async function readRollout(file, meta, yearStart, yearEnd, carry = null) {
         delta = difference;
       }
     }
-    addUsage(legacyUsage, ts, delta, model, turn);
+    // a delta equal to last_token_usage is one request
+    addUsage(legacyUsage, ts, delta, model, turn, !!last && delta?.every((n, i) => n === last[i]));
   }
 
   function message(ts, kind, text, fromEvent) {
+    if (kind === 'reply') voice = null;
     if (kind === 'prompt' && AUTOMATION.test(text)) {
-      headerSeen(); // the starting message, with its header: nothing more to skip
+      automation = true; // the automation's own instructions
       return;
     }
     text = kind === 'prompt' ? humanText(text) : text.trim();
     if (!text) return;
     const key = kind + ':' + text.replace(/\s+/g, ' ');
-    if (kind === 'prompt' && autoStart) {
-      if (autoStart.key === null) { autoStart.key = key; autoStart.turn = turn; return; }
-      if (autoStart.key === key && autoStart.turn === turn) return;
-    }
     const pair = pairedMessages.get(key);
     if (pair && pair.fromEvent !== fromEvent && Math.abs(ts - pair.ts) <= 5000 && pair.turn === turn) {
       pairedMessages.delete(key);
@@ -389,7 +381,7 @@ async function readRollout(file, meta, yearStart, yearEnd, carry = null) {
       if (record.type === 'token_usage_record') {
         if (!p.response_id || !responseIds.has(p.response_id)) {
           if (p.response_id) responseIds.add(p.response_id);
-          addUsage(recordedUsage, ts, counts(p.usage), p.model || model, turn);
+          addUsage(recordedUsage, ts, counts(p.usage), p.model || model, turn, true);
         }
       } else if (p.info) {
         legacyTokens(ts, p.info);
@@ -403,6 +395,7 @@ async function readRollout(file, meta, yearStart, yearEnd, carry = null) {
 
     if (p.type === 'task_started' || p.type === 'turn_started' || p.type === 'task_complete' || p.type === 'turn_complete') {
       turn++;
+      voice = null;
       pairedMessages.clear();
     }
     if (p.type === 'turn_aborted') {
@@ -413,12 +406,20 @@ async function readRollout(file, meta, yearStart, yearEnd, carry = null) {
       message(ts, 'reply', p.message || '', true);
     } else if (p.type === 'message' && p.role === 'user' && !meta.isSub) {
       const text = textParts(p.content);
-      if (text.some(part => AUTOMATION.test(part))) headerSeen();
+      if (text.some(part => AUTOMATION.test(part))) automation = true;
       else message(ts, 'prompt', text.map(humanText).filter(Boolean).join('\n'), false);
     } else if (p.type === 'message' && p.role === 'assistant') {
       message(ts, 'reply', textParts(p.content).join('\n'), false);
-    } else if (record.type === 'realtime_item' && p.type === 'transcript_segment' && p.role === 'user' && !meta.isSub) {
-      message(ts, 'prompt', p.text || p.transcript || '', false);
+    } else if (record.type === 'realtime_item' && p.type === 'transcript_segment') {
+      // speech comes in pieces: all of them until the assistant answers or a new turn starts are one request
+      const said = p.text || p.transcript || '';
+      if (p.role !== 'user') voice = null;
+      else if (voice) voice.text += ' ' + said.trim();
+      else if (!meta.isSub) {
+        const n = actions.length;
+        message(ts, 'prompt', said, false);
+        voice = actions[n] || null;
+      }
     } else if (CALL_TYPES.has(p.type)) {
       const callId = p.call_id || p.id;
       if ((!callId || !calls.has(callId)) && (p.type !== 'web_search_call' || !p.status || p.status === 'completed')) {
@@ -441,7 +442,7 @@ async function readRollout(file, meta, yearStart, yearEnd, carry = null) {
   }
   for (const row of [...old, ...recordedUsage]) actions.push(row);
   return { ok, actions: actions.filter(a => a.ts >= yearStart && a.ts < yearEnd), automation, badLines, records, resets,
-    carry: { total: previousTotal ?? null, autoStart } }; // null: read, no total yet (the next page starts from 0)
+    carry: previousTotal ?? null }; // null: read, no total yet (the next page starts from 0)
 }
 
 function addBreakdown(map, key, session, isSub) {
@@ -462,7 +463,7 @@ function aggregate(split, meta, result, bytes) {
     switch (a.kind) {
       case 'prompt': s.prompt(a.ts, a.text); break;
       case 'reply': s.reply(a.ts, a.model, a.text); break;
-      case 'usage': s.usage(a.ts, a.model, a.usage); break;
+      case 'usage': s.usage(a.ts, a.model, { ...a.usage, oneRequest: a.oneRequest }); break;
       case 'tool': s.tool(a.ts, ...a.call); break;
       case 'interrupt': s.interrupt(a.ts); break;
       default: s.event(a.ts);
@@ -548,9 +549,9 @@ export async function collect(ctx) {
   const yearStart = new Date(year, 0, 1).getTime(), yearEnd = new Date(year + 1, 0, 1).getTime();
   await inParallel(sessions, async pages => {
     // Per file, the most complete copy wins (pickCopy); copies that broke off or have fewer records are reported as damaged.
-    // Pages are read in order; each one starts from the running token total and automation state the chosen copy of
-    // the previous page ended with. A page that could not be read passes on no total.
-    let result = null, chosen = null, bytes = 0, carry = null;
+    // Pages are read in order; each one starts from the running token total the chosen copy of the previous page
+    // ended with. A page that could not be read passes on no total.
+    let result = null, chosen = null, bytes = 0, carry; // undefined: no page read
     for (const copies of pages) {
       const read = [];
       for (const copy of copies) {
@@ -558,7 +559,7 @@ export async function collect(ctx) {
         catch { stats.damagedCopies++; } // the rollout disappeared or changed during archiving
       }
       const best = pickCopy(read);
-      if (!best) { stats.readErrors++; if (carry) carry = { ...carry, total: undefined }; continue; }
+      if (!best) { stats.readErrors++; carry = undefined; continue; }
       carry = best.result.carry;
       if (!best.result.ok) stats.readErrors++;
       for (const r of read) if (r !== best && (!r.result.ok || r.result.records < best.result.records)) stats.damagedCopies++;
@@ -575,7 +576,7 @@ export async function collect(ctx) {
   });
 
   const notes = [
-    'Scheduled automation messages and native subagent prompts are excluded from human prompts. Some exec inputs cannot be distinguished from scripts.',
+    '`codex exec`, SDK and automation runs are scripts: their tokens and tools count, their prompts, hours and sessions do not.',
     'Native subagents (spawn_agent, guardian reviews) add tokens and tools, not prompts, hours or sessions.',
   ];
   if (stats.headerErrors || stats.readErrors || stats.directoryErrors || stats.badLines) {
@@ -589,7 +590,7 @@ export async function collect(ctx) {
   if (stats.stateUnavailable) notes.push('Optional Codex SQLite metadata (state_<n>.sqlite) was unavailable or incomplete.');
   const parts = split.result();
   for (const p of Object.values(parts)) p.extra.scan = stats;
-  const days = Object.values(parts).flatMap(p => Object.entries(p.A.days).filter(([, d]) => d.prompts || d.msgs || d.tokens).map(([k]) => k)).sort();
+  const days = dataDays(parts);
   return {
     parts,
     coverage: { firstDay: days[0] || null, partial: Boolean(stats.untimedInYear || stats.headerErrors || stats.readErrors) },

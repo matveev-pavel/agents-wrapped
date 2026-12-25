@@ -53,19 +53,18 @@ test('codex: the next page of a paginated session continues the running token to
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('codex: an automation run skips its starting message once per session, not once per page', async () => {
+test('codex: an automation run is a script on every page: tools and tokens count, its messages are no requests', async () => {
   const dir = tmp();
   try {
     codexPages(dir, [
       crec(1, '2026-07-01T08:00:01.000Z', 'event_msg', { type: 'user_message', message: 'Check the nightly build' }),
-      crec(2, '2026-07-01T08:00:02.000Z', 'event_msg', { type: 'agent_message', message: 'done' }),
+      tokenCount(2, '2026-07-01T08:00:03.000Z', 10, 10),
     ], [
       crec(4, '2026-07-01T09:00:01.000Z', 'event_msg', { type: 'user_message', message: 'Now also fix the flaky test' }),
-      crec(5, '2026-07-01T09:00:02.000Z', 'event_msg', { type: 'agent_message', message: 'fixed' }),
+      tokenCount(5, '2026-07-01T09:00:03.000Z', 30, 20),
     ], { thread_source: 'automation' });
     const got = numbers(await run('codex', dir)).direct;
-    assert.equal(got.sessions, 1);
-    assert.equal(got.prompts, 1, 'the typed message on page 2 is a prompt');
+    assert.deepEqual([got.sessions, got.prompts, got.tokens.input], [0, 0, 30]);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 

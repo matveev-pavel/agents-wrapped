@@ -8,6 +8,7 @@
 //    keeps completionTokens (all calls) and promptTokens (last call only): VS Code input tokens are a lower bound.
 import fs from 'node:fs';
 import path from 'node:path';
+import { dataDays } from '../lib/agg.mjs';
 import { Split } from '../lib/via.mjs';
 import { readJson, readJsonl } from '../lib/io.mjs';
 import { uriToPath, vscodeUserDirs } from './_vscode.mjs';
@@ -255,7 +256,7 @@ export async function collect(ctx) {
   await collectCli(ctx, split, st);
   await collectVscode(ctx, split, st);
   const parts = split.result();
-  const days = Object.values(parts).flatMap(r => Object.keys(r.A.days || {})).sort();
+  const days = dataDays(parts);
   if (!st.cliHomes && !st.vsc && !st.vscBad) notes.push('No Copilot CLI session-state and no VS Code chat sessions found.');
   else if (!days.length) notes.push(`No GitHub Copilot activity in ${year}.`);
   if (st.legacy) notes.push(`${st.legacy} Copilot CLI sessions from before v0.0.342 (history-session-state) are not read.`);

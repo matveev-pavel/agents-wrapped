@@ -11,6 +11,7 @@
 // the claude collector counts them from Claude Code's own logs.
 import fs from 'node:fs';
 import path from 'node:path';
+import { dataDays } from '../lib/agg.mjs';
 import { Split } from '../lib/via.mjs';
 import { openDb, readJson } from '../lib/io.mjs';
 import { extensionStorages } from './_vscode.mjs';
@@ -58,6 +59,8 @@ function humanText(content) {
 }
 
 const AGENT_CLI_PROVIDERS = new Set(['claude-code']);
+// The session's source → an entry of the closed list (CONTRACT.md).
+const entryOf = source => ['vscode', 'jetbrains', 'sdk'].find(e => String(source || '').toLowerCase().includes(e)) || 'cli';
 const iso = s => { const t = Date.parse(s || ''); return Number.isFinite(t) ? t : 0; };
 
 export async function collect(ctx) {
@@ -112,7 +115,7 @@ export async function collect(ctx) {
     const automated = !!meta?.trigger;
     if (automated) st.automated++;
     st.sdk++;
-    const s = split.session({ id: sid, cwd: r.cwd || r.workspace_root, parentId: isSub ? rootId : null, isSub: isSub || automated, entry: r.source && r.source !== 'subagent' ? r.source : 'cli' });
+    const s = split.session({ id: sid, cwd: r.cwd || r.workspace_root, parentId: isSub ? rootId : null, isSub: isSub || automated, entry: entryOf(r.source) });
     let last = iso(r.started_at);
     for (const m of doc.messages) {
       const ts = Number.isFinite(m.ts) ? m.ts : last;
@@ -132,7 +135,7 @@ export async function collect(ctx) {
       const x = m.metrics;
       if (x) {
         const cr = x.cacheReadTokens || 0, cw = x.cacheWriteTokens || 0;
-        s.usage(ts, model, { input: Math.max(0, (x.inputTokens || 0) - cr - cw), output: x.outputTokens || 0, cacheRead: cr, cacheWrite: cw, usd: x.cost > 0 ? x.cost : undefined });
+        s.usage(ts, model, { oneRequest: true, input: Math.max(0, (x.inputTokens || 0) - cr - cw), output: x.outputTokens || 0, cacheRead: cr, cacheWrite: cw, usd: x.cost > 0 ? x.cost : undefined });
       }
       for (const b of blocks) if (b?.type === 'tool_use' && b.name) s.tool(ts, SDK_TOOLS[b.name] || b.name, sdkToolInput(b.name, b.input || {}));
     }
@@ -159,7 +162,7 @@ export async function collect(ctx) {
   }
 
   const parts = split.result();
-  const days = Object.values(parts).flatMap(r => Object.keys(r.A.days || {})).sort();
+  const days = dataDays(parts);
   if (!roots.length) notes.push('Cline data not found (~/.cline/data or the VS Code extension storage).');
   else if (!days.length) notes.push(`No Cline activity in ${year}.`);
   if (st.imported) notes.push(`${st.imported} sessions imported into Cline from other agents skipped (counted by those agents).`);

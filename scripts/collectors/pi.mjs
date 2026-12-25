@@ -4,6 +4,7 @@
 // omp writes the same entries (plus a title line before the session header), so both count as `pi`.
 import fs from 'node:fs';
 import path from 'node:path';
+import { dataDays } from '../lib/agg.mjs';
 import { Split } from '../lib/via.mjs';
 import { mtime, readJsonl, walk } from '../lib/io.mjs';
 
@@ -116,7 +117,7 @@ export async function collect(ctx) {
         const u = message.usage;
         if (u) {
           const usd = u.cost?.total;
-          s.usage(ts, message.model, {
+          s.usage(ts, message.model, { oneRequest: true,
             input: u.input || 0, output: u.output || 0, cacheRead: u.cacheRead || 0, cacheWrite: u.cacheWrite || 0,
             reasoning: u.reasoning || 0, usd: typeof usd === 'number' && usd > 0 ? usd : undefined,
           });
@@ -139,7 +140,7 @@ export async function collect(ctx) {
   }
 
   const parts = split.result();
-  const days = Object.values(parts).flatMap(r => Object.keys(r.A.days || {})).sort();
+  const days = dataDays(parts);
   const notes = [];
   if (!roots.length) notes.push('No Pi or Oh My Pi session store found.');
   else if (!st.sessions) notes.push(`No Pi sessions in ${year}.`);

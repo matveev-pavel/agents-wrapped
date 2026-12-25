@@ -4,6 +4,7 @@
 // the cache, the model is only in the `<model>` tag of the environment details, and subtasks (new_task) are separate
 // tasks with history_item.parentTaskId.
 import path from 'node:path';
+import { dataDays } from '../lib/agg.mjs';
 import { Split } from '../lib/via.mjs';
 import { extensionStorages, vscodeSetting, vscodeUserDirs } from './_vscode.mjs';
 import { findTasks, readTask, replayTask, taskIndex } from './_clinetasks.mjs';
@@ -47,8 +48,8 @@ export async function collect(ctx) {
     s.end();
   }
   const parts = split.result();
-  for (const r of Object.values(parts)) unknownModel += r.A.models.unknown?.msgs || 0;
-  const days = Object.values(parts).flatMap(r => Object.keys(r.A.days || {})).sort();
+  for (const r of Object.values(parts)) for (const day of Object.values(r.A.usage)) unknownModel += day.unknown?.msgs || 0;
+  const days = dataDays(parts);
   if (!roots.length) notes.push('Roo Code storage not found in any VS Code-family editor.');
   else if (!days.length) notes.push(`No Roo Code activity in ${year}.`);
   if (unknownModel) notes.push(`${unknownModel} Roo Code replies without a model tag are counted as model "unknown".`);

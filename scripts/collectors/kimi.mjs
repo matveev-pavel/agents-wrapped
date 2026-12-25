@@ -6,6 +6,7 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { dataDays } from '../lib/agg.mjs';
 import { Split } from '../lib/via.mjs';
 import { readJson, readJsonl, walk } from '../lib/io.mjs';
 
@@ -194,7 +195,7 @@ export async function collect(ctx) {
   }
 
   const parts = split.result();
-  const days = Object.values(parts).flatMap(r => Object.keys(r.A.days || {})).sort();
+  const days = dataDays(parts);
   const notes = [];
   if (!homes.length) notes.push('No Kimi Code or Kimi CLI data directory found.');
   else if (!st.sessions) notes.push(`No Kimi sessions in ${year}.`);

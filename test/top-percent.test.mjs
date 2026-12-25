@@ -25,8 +25,8 @@ test('topPercent: spending more never gives a worse place', () => {
 
 test('buildData sets topPct only with benchmark: true', () => {
   const A = newAgg();
-  A.models['claude-sonnet-5-5'] = { msgs: 1, input: 0, output: 0, cacheRead: 0, cacheWrite: 0, usd: 183 };
-  A.days['2026-03-02'] = { prompts: 1, msgs: 1, minutes: 1, tokens: 1, sessions: 1 };
+  A.usage['2026-03-02'] = { 'claude-sonnet-5-5': { msgs: 1, input: 0, output: 0, cacheRead: 0, cacheWrite: 0, usd: 183, unpriced: 0 } };
+  A.days['2026-03-02'] = { prompts: 1, sessions: 1 };
   const build = benchmark => buildData({ A, minuteMap: new Uint8Array(367 * 1440) }, { year: 2026, brand: 'Claude Code', benchmark }).value;
   assert.deepEqual([build(true).perActiveDay, build(true).topPct], [183, 0.5]);
   assert.equal(build(false).topPct, null);

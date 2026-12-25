@@ -5,7 +5,7 @@
 import { parentPort, workerData } from 'node:worker_threads';
 import fs from 'node:fs';
 import { Builder } from '../lib/agg.mjs';
-import { scoreReply } from '../lib/common.mjs';
+import { dayKey, scoreReply } from '../lib/common.mjs';
 import { promptKey } from './claude.mjs';
 
 const { files, year, service = {} } = workerData;
@@ -65,6 +65,9 @@ function handleLine(line, ctx) {
   const ts = Date.parse(o.timestamp);
   if (!ts || !b.inYear(ts)) return;
   if (!s.cwd && o.cwd) s.cwd = o.cwd;
+  // what the transcripts hold of a day, counted the way /stats counts it: every tool_use line, subagents included
+  const logDays = (b.A.logDays ||= {}), day = dayKey(new Date(ts));
+  logDays[day] ||= 0;
   if (o.version && !isSub) b.A.versions[o.version] = 1;
 
   if (o.type === 'assistant') {
@@ -74,13 +77,17 @@ function handleLine(line, ctx) {
     const id = m.id || o.uuid;
     const first = !seenMsgIds.has(id);
     const blocks = Array.isArray(m.content) ? m.content : [];
+    logDays[day] += blocks.filter(x => x?.type === 'tool_use').length;
     if (first) {
       seenMsgIds.add(id);
       const u = m.usage || {};
+      const cacheWrite = u.cache_creation_input_tokens || 0, cacheWrite1h = u.cache_creation?.ephemeral_1h_input_tokens || 0;
+      const writes = (b.A.cacheWrites ||= [0, 0]);
+      writes[0] += cacheWrite; writes[1] += cacheWrite1h;
       s.reply(ts, model, '');
       s.usage(ts, model, {
         input: u.input_tokens || 0, output: u.output_tokens || 0,
-        cacheRead: u.cache_read_input_tokens || 0, cacheWrite: u.cache_creation_input_tokens || 0,
+        cacheRead: u.cache_read_input_tokens || 0, cacheWrite, cacheWrite1h, oneRequest: true,
         webSearches: u.server_tool_use?.web_search_requests || 0,
       });
     } else s.event(ts);

@@ -82,17 +82,15 @@ test('claude: stats-cache days of independent profiles add up, a copied record c
   try {
     const main = path.join(dir, '.claude'), copy = path.join(dir, 'orca', 'a1', '.claude');
     fs.mkdirSync(main, { recursive: true }); fs.mkdirSync(copy, { recursive: true });
-    const sc = (n, s) => JSON.stringify({ version: 5, dailyActivity: [{ date: '2026-03-01', messageCount: n, sessionCount: s, toolCallCount: 0 }], dailyModelTokens: [], modelUsage: {} });
+    const sc = n => JSON.stringify({ version: 5, dailyActivity: [{ date: '2026-03-01', messageCount: 4, sessionCount: 1, toolCallCount: 0 }],
+      dailyModelTokens: [{ date: '2026-03-01', tokensByModel: { 'claude-sonnet-5-5': n } }], modelUsage: {} });
     const via = new Via([{ id: 'orca', label: 'Orca', data: { agentHomes: { claude: [copy] } } }]);
-    fs.writeFileSync(path.join(main, 'stats-cache.json'), sc(4, 1));
-    fs.writeFileSync(path.join(copy, 'stats-cache.json'), sc(6, 2));
-    const res = await run('claude', dir, { via });
-    assert.equal(res.parts.direct.A.assistantTurns, 5); // 2 + 3
-    assert.equal(res.parts.direct.A.days['2026-03-01'].sessions, 3);
-    fs.writeFileSync(path.join(copy, 'stats-cache.json'), sc(4, 1));
-    const same = await run('claude', dir, { via });
-    assert.equal(same.parts.direct.A.assistantTurns, 2);
-    assert.equal(same.parts.direct.A.days['2026-03-01'].sessions, 1);
+    const tokens = async () => (await run('claude', dir, { via })).parts.direct.A.recorded['2026-03-01']['claude-sonnet-5-5'].tokens;
+    fs.writeFileSync(path.join(main, 'stats-cache.json'), sc(600));
+    fs.writeFileSync(path.join(copy, 'stats-cache.json'), sc(1200));
+    assert.deepEqual(await tokens(), [600, 900]); // 1800 as recorded before the fix, over-counted 2-3 times
+    fs.writeFileSync(path.join(copy, 'stats-cache.json'), sc(600));
+    assert.deepEqual(await tokens(), [200, 300]);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
@@ -110,7 +108,7 @@ test('claude: a stats-cache.json of the wrong shape is skipped with a note, tran
       const res = await run('claude', dir, { via });
       const got = numbers(res).direct;
       assert.equal(got.prompts, 1, JSON.stringify(bad));
-      assert.equal(got.assistantTurns, 1 + 2, `${JSON.stringify(bad)}: the good snapshot is still read`);
+      assert.equal(res.parts.direct.A.days['2026-03-01'].stats, true, `${JSON.stringify(bad)}: the good snapshot is still read`);
       assert.ok(res.notes.some(n => /stats-cache\.json skipped/.test(n)), `${JSON.stringify(bad)}: note`);
     }
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
@@ -137,30 +135,6 @@ test('cursor: an IDE copy with dated but empty bubbles does not hide the full tr
 
 // ---------- codex ----------
 const rec = (timestamp, type, payload) => ({ timestamp, type, payload });
-
-test('codex: an automation started on 31 December does not swallow the first typed prompt of January', async () => {
-  const dir = tmp();
-  try {
-    const ID = '019a0000-0000-7000-8000-0000000000a1';
-    const day = path.join(dir, '.codex', 'sessions', '2025', '12', '31');
-    fs.mkdirSync(day, { recursive: true });
-    fs.writeFileSync(path.join(day, `rollout-2025-12-31T21-00-00-${ID}.jsonl`), jsonl([
-      rec('2025-12-31T20:00:00.000Z', 'session_meta', { id: ID, cwd: '/Users/alice/p', originator: 'codex_cli_rs', cli_version: '0.200.0', source: 'cli', thread_source: 'automation' }),
-      rec('2025-12-31T20:00:00.500Z', 'turn_context', { model: 'gpt-6.2-sol' }),
-      rec('2025-12-31T20:00:01.000Z', 'event_msg', { type: 'user_message', message: 'Check the inbox and summarize it' }),
-      rec('2025-12-31T20:00:05.000Z', 'event_msg', { type: 'agent_message', message: 'Summary ready.' }),
-      rec('2025-12-31T20:00:06.000Z', 'event_msg', { type: 'task_complete' }),
-      rec('2026-01-03T10:00:00.000Z', 'event_msg', { type: 'task_started' }),
-      rec('2026-01-03T10:00:01.000Z', 'event_msg', { type: 'user_message', message: 'Please also archive the old mail' }),
-      rec('2026-01-03T10:00:05.000Z', 'event_msg', { type: 'agent_message', message: 'Archived.' }),
-    ]));
-    const y26 = numbers(await run('codex', dir)).direct;
-    assert.equal(y26.prompts, 1);
-    assert.equal(y26.assistantTurns, 1);
-    const y25 = numbers(await run('codex', dir, { year: 2025 })).direct;
-    assert.equal(y25.prompts, 0, 'the automation start is not a prompt');
-  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
-});
 
 test('codex: a newer .jsonl.zst cut at a line break does not replace the complete copy', async () => {
   const MAIN = '019a0000-0000-7000-8000-000000000001', FILE = `rollout-2026-06-10T10-00-00-${MAIN}.jsonl`;

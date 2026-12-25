@@ -4,7 +4,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
-import { GAP_CAP_MS, categorize, dayKey, inc, newAgg, scorePrompt, scoreReply } from './common.mjs';
+import { Builder } from './agg.mjs';
+import { dayKey } from './common.mjs';
 
 // ---------- minimal zip reader (stored and deflate entries, zip64 sizes) ----------
 function readZip(file) {
@@ -90,15 +91,11 @@ function messageText(m) {
 
 const CHAT_PROJECT = 'Claude app chats';
 
-// Turns the export into the same aggregate shape the Claude Code scanner produces, plus a chat summary.
+// Feeds the export through the builder every agent uses, plus a chat summary.
 export function scanChatExport(input, year) {
   const { conversations, projects } = loadChatExport(input);
   const list = Array.isArray(conversations) ? conversations : Array.isArray(conversations?.conversations) ? conversations.conversations : [conversations];
-  const A = newAgg();
-  const YEAR_START = new Date(year, 0, 1).getTime();
-  const minuteMap = new Uint8Array(367 * 1440);
-  const mark = (from, to) => { const a = Math.max(0, Math.floor((from - YEAR_START) / 60000)), b = Math.min(minuteMap.length - 1, Math.floor((to - YEAR_START) / 60000)); for (let i = a; i <= b; i++) minuteMap[i] = 1; };
-  const day = k => (A.days[k] ||= { prompts: 0, msgs: 0, minutes: 0, tokens: 0, sessions: 0 });
+  const builder = new Builder(year), A = builder.A;
   // What the file held, so a format we don't recognise is reported instead of read as zero.
   const seen = { conversations: 0, messages: 0, inYear: 0, years: {}, convKeys: null, msgKeys: null };
   const chat = { conversations: 0, messages: 0, artifacts: 0, attachments: 0, webSearches: 0, projects: 0, longest: null, firstDay: null, lastDay: null };
@@ -111,18 +108,13 @@ export function scanChatExport(input, year) {
     const all = raw.filter(m => m && typeof m === 'object')
       .map(m => ({ m, ts: Date.parse(m.created_at || m.updated_at || m.timestamp || conv.created_at) }))
       .filter(x => x.ts);
-    for (const x of all) inc(seen.years, new Date(x.ts).getFullYear());
+    for (const x of all) { const y = new Date(x.ts).getFullYear(); seen.years[y] = (seen.years[y] || 0) + 1; }
     const msgs = all.filter(x => new Date(x.ts).getFullYear() === year).sort((a, b) => a.ts - b.ts);
     seen.inYear += msgs.length;
     if (!msgs.length) continue;
-    const S = { start: msgs[0].ts, end: msgs.at(-1).ts, activeMs: 0, prompts: 0, msgs: 0, text: '', textPrompts: 0, days: new Set() };
-    let last = 0;
+    const s = builder.session({ project: CHAT_PROJECT, entry: 'claude.ai' });
     for (const { m, ts } of msgs) {
-      const d = new Date(ts), dk = dayKey(d);
-      if (last && ts > last) { const add = Math.min(ts - last, GAP_CAP_MS); S.activeMs += add; day(dk).minutes += add / 60000; mark(ts - add, ts); }
-      else mark(ts, ts);
-      if (ts > last) last = ts;
-      S.days.add(dk);
+      s.event(ts, 'msg');
       const sender = String(m.sender || m.role || m.author?.role || m.author || '').toLowerCase();
       const text = messageText(m).trim();
       for (const b of Array.isArray(m.content) ? m.content : []) {
@@ -133,33 +125,21 @@ export function scanChatExport(input, year) {
       chat.attachments += (m.attachments?.length || 0) + (m.files?.length || 0);
       const model = m.model || conv.model;
       if (sender === 'assistant') {
-        chat.messages++; S.msgs++; A.assistantTurns++; day(dk).msgs++;
-        if (text) scoreReply(A, text);
-        if (typeof model === 'string' && model) (A.models[model] ||= { msgs: 0, input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }).msgs++;
+        chat.messages++;
+        s.reply(ts, typeof model === 'string' && model ? model : false, text);
       } else if (sender === 'human' || sender === 'user') {
         chat.messages++;
-        if (!text) continue;
-        A.prompts++; S.prompts++; day(dk).prompts++;
-        A.hours[d.getHours()]++; A.weekdays[d.getDay()]++;
-        inc(A.entrypoints, 'claude.ai');
-        const words = scorePrompt(A, text);
-        if (S.textPrompts < 3) { S.text += ' ' + text.slice(0, 1500); S.textPrompts++; }
-        if (!A.firstPrompt || ts < A.firstPrompt.ts) A.firstPrompt = { ts, text: text.replace(/\s+/g, ' ').slice(0, 160), project: 'the Claude app' };
-        if (!A.longestPrompt || words > A.longestPrompt.words) A.longestPrompt = { ts, words };
+        s.prompt(ts, text);
       }
     }
-    if (!S.prompts) continue;
+    if (!s.prompts) continue;
+    s.end();
     chat.conversations++;
-    for (const k of S.days) day(k).sessions++;
     if (!chat.longest || msgs.length > chat.longest.messages)
-      chat.longest = { name: String(conv.name || '').trim().slice(0, 80) || 'Untitled chat', messages: msgs.length, date: dayKey(new Date(S.start)) };
-    A.sessions.push({
-      project: CHAT_PROJECT, cwd: null, start: S.start, end: S.end, activeMin: Math.round(S.activeMs / 60000),
-      prompts: S.prompts, msgs: S.msgs, tokens: 0, entry: 'claude.ai', cat: categorize(S.text), weekday: new Date(S.start).getDay(),
-    });
+      chat.longest = { name: String(conv.name || '').trim().slice(0, 80) || 'Untitled chat', messages: msgs.length, date: dayKey(new Date(s.start)) };
   }
   const dayKeys = Object.keys(A.days).sort();
   chat.firstDay = dayKeys[0] || null; chat.lastDay = dayKeys.at(-1) || null;
   if (Array.isArray(projects)) chat.projects = projects.filter(p => !p?.created_at || new Date(p.created_at).getFullYear() === year).length;
-  return { agg: A, minuteMap, chat, seen };
+  return { agg: A, minuteMap: builder.minuteMap, chat, seen };
 }

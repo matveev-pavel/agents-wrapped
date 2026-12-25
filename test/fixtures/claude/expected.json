@@ -1,5 +1,5 @@
 { "year": 2026, "kind": "collector", "onlyParts": true,
-  "parts": { "direct": { "sessions": 4, "prompts": 8, "assistantTurns": 9,
-    "tokens": { "input": 123, "output": 140, "cacheRead": 1650, "cacheWrite": 140 },
+  "parts": { "direct": { "sessions": 4, "prompts": 6, "assistantTurns": 4,
+    "tokens": { "input": 23, "output": 40, "cacheRead": 950, "cacheWrite": 40 },
     "tools": { "Bash": 1, "Edit": 1, "Read": 1, "MCP": 1 },
-    "models": ["claude-haiku-5-5", "claude-sonnet-5", "claude-sonnet-5-5"] } } }
+    "models": ["claude-haiku-5-5", "claude-sonnet-5-5"] } } }

@@ -15,8 +15,9 @@ import path from 'node:path';
 import { execSync, spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { makeContext, runCollector, collectorIds, summarizePart } from './lib/ctx.mjs';
-import { buildData, mergeResults, uncoveredTokens } from './lib/build.mjs';
-import { modelInfo, pricesMeta } from './lib/prices.mjs';
+import { buildData, dropRecorded, mergeResults } from './lib/build.mjs';
+import { dataDays } from './lib/agg.mjs';
+import { pricesMeta } from './lib/prices.mjs';
 import { render } from './lib/render.mjs';
 import { loadLocale, checkLocale } from './lib/i18n.mjs';
 import { writeIndex } from './lib/summary.mjs';
@@ -105,7 +106,6 @@ if (CHAT) {
       const yrs = Object.keys(r.seen.years).sort().reverse();
       throw new Error(r.seen.conversations ? `no chats from ${YEAR}${yrs.length ? ` (it has ${yrs.join(', ')})` : ''}` : 'no conversations in it');
     }
-    r.agg.models ||= {}; r.agg.sessions ||= [];
     addParts('claude-app', 'Claude app', { parts: { direct: { A: r.agg, minuteMap: r.minuteMap, extra: {} } } });
     chat = r.chat;
     log(`[claude-app] ${chat.conversations} chats from the claude.ai export`);
@@ -121,7 +121,9 @@ if (flag('list')) {
   process.exit(0);
 }
 
-const present = Object.values(agents).filter(a => Object.keys(a.parts).length);
+// An agent only a launcher knows (no collector of its own) is one if it ever ran a tool: a chat without tools is not.
+const isAgent = a => collectorIds().includes(a.id) || a.id === 'claude-app' || Object.values(a.parts).some(p => Object.keys(p.A.tools || {}).length);
+const present = Object.values(agents).filter(a => Object.keys(a.parts).length && isAgent(a));
 if (!present.length) {
   log(`\nNo AI agent history from ${YEAR} found on this computer.`);
   log(`Checked: ${ids.join(', ')}. Older year? Add --year ${YEAR - 1}.`);
@@ -141,9 +143,21 @@ const dayIdx = day => Math.floor((new Date(day + 'T00:00:00') - new Date(YEAR, 0
 const months = Array.from({ length: 12 }, (_, i) => `${YEAR}-${String(i + 1).padStart(2, '0')}`);
 const viaLabel = v => v === 'direct' ? null : (launchers.find(l => l.id === v)?.label || v);
 const base = { year: YEAR, name: NAME, private: PRIVATE, lang: locale.lang };
-const tokensOf = A => Object.values(A.models || {}).reduce((s, m) => s + (m.input || 0) + (m.output || 0) + (m.cacheRead || 0) + (m.cacheWrite || 0), 0);
 
-for (const a of present) { a.total = mergeResults(Object.values(a.parts)); a.data = buildData(a.total, { ...base, brand: a.label, product: a.label, sourceId: a.id, origin: 'total', benchmark: a.id === 'claude', coverage: a.coverage }); }
+// Retention hints name a settings file; never let a user's folder names into the page (and none at all in --private).
+const homeRe = new RegExp(os.homedir().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g');
+const cleanRetention = r => r ? { howTo: r.howTo, ...(PRIVATE || !r.setting ? {} : { setting: String(r.setting).replace(homeRe, '~') }) } : null;
+for (const a of present) {
+  dropRecorded(Object.values(a.parts));
+  // logsFrom: the first day from which the agent's logs are complete (null: the whole year)
+  const c = a.coverage || {};
+  a.logsFrom = c.logsFrom !== undefined ? c.logsFrom : c.partial && c.retention ? c.firstDay : null;
+  a.covered = { id: a.id, product: a.label, logsFrom: a.logsFrom, retention: a.logsFrom ? cleanRetention(c.retention) : null };
+  a.total = mergeResults(Object.values(a.parts));
+  a.data = buildData(a.total, { ...base, brand: a.label, product: a.label, sourceId: a.id, origin: 'total', benchmark: a.id === 'claude', logsFrom: a.logsFrom });
+  a.data.coverage.agents = [a.covered];
+}
+const logsFrom = present.map(a => a.logsFrom).filter(Boolean).sort().at(-1) || null;
 const all = mergeResults(present.map(a => a.total));
 const allMin = all.minuteMap;
 
@@ -167,47 +181,37 @@ const lineup = present.map(a => {
     monthly: months.map(m => d.monthly?.[m]?.hours || 0),
     via: Object.fromEntries(Object.entries(a.parts).map(([v, p]) => [v, Math.round(minutes(p.minuteMap) / 6) / 10])),
   };
-}).filter(r => r.hours > 0 || r.prompts > 0).sort((x, y) => y.hours - x.hours || y.prompts - x.prompts);
+}).filter(r => r.hours > 0 || r.prompts > 0 || r.tokens.high > 0).sort((x, y) => y.hours - x.hours || y.prompts - x.prompts);
 
 // launchers: their share and own stats
 const launcherInfo = launchers.filter(l => l.data || viaParts[l.id]).map(l => {
   const part = viaParts[l.id];
   const d = part ? buildData(part, { ...base, brand: l.label, product: l.label, sourceId: l.id, origin: 'via' }) : null;
   const st = l.data?.stats || {};
-  const days = part ? Object.keys(part.A.days || {}).filter(k => part.A.days[k].prompts || part.A.days[k].msgs).sort() : [];
+  const days = part ? dataDays([part]) : [];
   const firstDay = [st.firstDay, days[0]].filter(x => x && x.startsWith(String(YEAR))).sort()[0] || null;
   const since = firstDay ? dayIdx(firstDay) : 0;
   const allSince = minutesSince(allMin, since);
   return {
     id: l.id, label: l.label, firstDay, lastDay: [st.lastDay, days.at(-1)].filter(Boolean).sort().at(-1) || null,
     hours: d?.totals.activeHours || 0, prompts: d?.totals.prompts || 0, sessions: part?.A.sessions?.length || 0,
-    tokens: d?.totals.tokens || 0, usd: d?.value.usd || 0, topModel: d?.models[0]?.name || null,
+    tokens: d?.totals.tokens || { low: 0, high: 0 }, usd: d?.value.usd || { low: 0, high: 0 }, topModel: d?.models[0]?.name || null,
     shareSince: part && allSince ? minutesSince(part.minuteMap, since) / allSince : null,
     agents: present.filter(a => a.parts[l.id]).map(a => ({ id: a.id, product: a.label, hours: Math.round(minutes(a.parts[l.id].minuteMap) / 6) / 10 })).sort((x, y) => y.hours - x.hours),
     stats: { threads: st.threads, childThreads: st.childThreads, projects: st.projects, worktrees: st.worktrees, messages: st.messages, interThreadMessages: st.interThreadMessages },
   };
 }).filter(x => x.hours > 0 || x.sessions > 0 || x.stats.threads).sort((x, y) => y.hours - x.hours);
 
-// unpriced tokens (models without a public price)
-const unpriced = { tokens: 0, models: [] };
-for (const [id, m] of Object.entries(all.A.models || {})) {
-  const info = modelInfo(id), r = uncoveredTokens(m), t = r.input + r.output + r.cacheRead + r.cacheWrite;
-  if (!info.price && t) { unpriced.tokens += t; unpriced.models.push(info.name); }
-}
-
-const data = buildData(all, { ...base, brand: null, product: null, sourceId: 'all', origin: 'all' });
+const data = buildData(all, { ...base, brand: null, product: null, sourceId: 'all', origin: 'all', logsFrom });
 // "Top N %" is an estimate and exists only for Claude Code (the curve is built on Claude Code spend, see README); the slide says so.
 const claude = present.find(a => a.id === 'claude');
-if (claude?.data.value.topPct != null) Object.assign(data.value, { topPct: claude.data.value.topPct, benchmark: claude.data.value.benchmark });
+if (claude?.data.value.topPct != null) Object.assign(data.value, { topPct: claude.data.value.topPct, topFrom: claude.data.value.topFrom, benchmark: claude.data.value.benchmark });
 Object.assign(data, {
   lang: locale.lang, credit: flag('no-credit') ? null : CREDIT, private: PRIVATE,
-  lineup, where, launchers: launcherInfo, unpriced, chat,
+  lineup, where, launchers: launcherInfo, chat,
   prices: { updated: pricesMeta().updated },
 });
-// Retention hints name a settings file; never let a user's folder names into the page (and none at all in --private).
-const homeRe = new RegExp(os.homedir().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g');
-const cleanRetention = r => r ? { howTo: r.howTo, ...(PRIVATE || !r.setting ? {} : { setting: String(r.setting).replace(homeRe, '~') }) } : null;
-data.coverage = { ...data.coverage, agents: present.map(a => ({ id: a.id, product: a.label, firstDay: a.coverage?.firstDay || a.data.coverage.firstDay, transcriptsFrom: a.coverage?.transcriptsFrom || null, partial: !!a.coverage?.partial, retention: cleanRetention(a.coverage?.retention) })) };
+data.coverage.agents = present.map(a => a.covered);
 
 fs.mkdirSync(OUT, { recursive: true });
 const main = render(data, OUT, `wrapped-${YEAR}`, { locale });
@@ -222,12 +226,10 @@ if (flag('per-agent')) {
 
 // ---------- report ----------
 const T = data.totals;
-log(`\n${YEAR}: ${T.activeDays} days, ${T.activeHours} h, ${T.prompts} prompts, ${(T.tokens / 1e9).toFixed(2)}B tokens, ≈$${data.value.usd} at API prices` + (unpriced.tokens ? ` (+${(unpriced.tokens / 1e6).toFixed(0)}M tokens without a public price)` : ''));
+const span = (r, f) => (Math.round(f(r.low) * 100) === Math.round(f(r.high) * 100) ? `${f(r.low)}` : `${f(r.low)}–${f(r.high)}`);
+log(`\n${YEAR}: ${T.activeDays} days, ${T.activeHours} h, ${T.prompts} prompts, ${span(T.tokens, n => (n / 1e9).toFixed(2))}B tokens, ≈$${span(data.value.usd, n => n)} at API prices` + (data.unpriced.tokens ? ` (+${(data.unpriced.tokens / 1e6).toFixed(0)}M tokens without a public price)` : ''));
 for (const r of lineup) log(`  ${r.product.padEnd(16)} ${String(r.hours).padStart(5)} h  ${String(r.prompts).padStart(6)} prompts  ${Object.entries(r.via).map(([v, h]) => `${v} ${h}h`).join(', ')}`);
-for (const a of present) if (a.coverage?.partial && a.coverage.retention) {
-  const from = a.coverage.transcriptsFrom || a.coverage.firstDay;
-  log(`  ${a.label}: older history was auto-deleted${from ? ` (full logs start ${from})` : ''}. ${a.coverage.retention.howTo}`);
-}
+for (const a of present) if (a.logsFrom && a.coverage?.retention) log(`  ${a.label}: older history was auto-deleted (full logs start ${a.logsFrom}). ${a.coverage.retention.howTo}`);
 log(`Done in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
 
 if (!flag('no-open')) {

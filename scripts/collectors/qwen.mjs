@@ -12,6 +12,7 @@
 //   Older versions kept Gemini-style single-file chats in <runtime>/tmp/<hash>/chats/*.json; those are read too.
 import fs from 'node:fs';
 import path from 'node:path';
+import { dataDays } from '../lib/agg.mjs';
 import { Split } from '../lib/via.mjs';
 import { readJsonl, readJson, walk } from '../lib/io.mjs';
 
@@ -147,8 +148,8 @@ async function readSession(file, ctx, split, stats, ledger) {
       }
       if (!useLedger && !useEvents && r.usageMetadata) {
         const u = r.usageMetadata;
-        s.usage(ts, r.model || 'unknown', buckets({ input: u.promptTokenCount || 0, output: u.candidatesTokenCount || 0,
-          cached: u.cachedContentTokenCount || 0, thoughts: u.thoughtsTokenCount || 0, total: u.totalTokenCount || 0, auth }));
+        s.usage(ts, r.model || 'unknown', { oneRequest: true, ...buckets({ input: u.promptTokenCount || 0, output: u.candidatesTokenCount || 0,
+          cached: u.cachedContentTokenCount || 0, thoughts: u.thoughtsTokenCount || 0, total: u.totalTokenCount || 0, auth }) });
       }
     } else if (r.type === 'tool_result') {
       s.event(ts);
@@ -183,8 +184,8 @@ async function readSession(file, ctx, split, stats, ledger) {
     if (key) seenExec.add(key);
     const ets = Date.parse(e['event.timestamp']) || ts;
     if (!ets) return;
-    s.usage(ets, e.model || 'unknown', buckets({ input: e.input_token_count || 0, output: e.output_token_count || 0,
-      cached: e.cached_content_token_count || 0, thoughts: e.thoughts_token_count || 0, total: e.total_token_count || 0, auth: e.auth_type || auth }));
+    s.usage(ets, e.model || 'unknown', { oneRequest: true, ...buckets({ input: e.input_token_count || 0, output: e.output_token_count || 0,
+      cached: e.cached_content_token_count || 0, thoughts: e.thoughts_token_count || 0, total: e.total_token_count || 0, auth: e.auth_type || auth }) });
     s.event(ets);
   }
 }
@@ -202,7 +203,7 @@ function readLegacy(file, split, stats) {
     if (m.type !== 'qwen' && m.type !== 'gemini' && m.type !== 'assistant') { s.event(ts); continue; }
     s.reply(ts, m.model || 'unknown', text);
     const t = m.tokens;
-    if (t) s.usage(ts, m.model || 'unknown', { input: Math.max(0, (t.input || 0) - (t.cached || 0)) + (t.tool || 0), cacheRead: t.cached || 0, output: (t.output || 0) + (t.thoughts || 0), reasoning: t.thoughts || 0 });
+    if (t) s.usage(ts, m.model || 'unknown', { oneRequest: true, input: Math.max(0, (t.input || 0) - (t.cached || 0)) + (t.tool || 0), cacheRead: t.cached || 0, output: (t.output || 0) + (t.thoughts || 0), reasoning: t.thoughts || 0 });
     for (const c of m.toolCalls || []) { const name = c.name?.startsWith('mcp__') ? c.name : TOOLS[c.name] || c.name; if (name) s.tool(ts, name, toolInput(name, c.args || {})); }
   }
   s.end();
@@ -240,7 +241,7 @@ export async function collect(ctx) {
   }
   const parts = split.result();
   for (const p of Object.values(parts)) p.extra.sources = stats.sources;
-  const firstDay = Object.values(parts).flatMap(p => Object.entries(p.A.days).filter(([, d]) => d.prompts || d.msgs || d.tokens).map(([k]) => k)).sort()[0] || null;
+  const firstDay = dataDays(parts)[0] || null;
   const retention = readJson(path.join(home, 'settings.json'))?.general?.sessionRetention;
   const notes = [
     'Format checked against the Qwen Code source (0.30.x) and one live 0.30.6 session.',

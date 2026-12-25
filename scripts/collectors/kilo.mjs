@@ -11,6 +11,7 @@
 // is still on disk, the imported copy is skipped.
 import fs from 'node:fs';
 import path from 'node:path';
+import { dataDays } from '../lib/agg.mjs';
 import { Split } from '../lib/via.mjs';
 import { openDb } from '../lib/io.mjs';
 import { extensionStorages } from './_vscode.mjs';
@@ -162,7 +163,7 @@ export async function collect(ctx) {
           if (!d.summary) s.reply(end, model, text); else s.event(end);
           if (d.error?.name === 'MessageAbortedError') s.interrupt(end);
           const steps = parts.filter(p => p.type === 'step-finish' && p.tokens);
-          const add = (t, at, m, cost) => s.usage(at, m, {
+          const add = (t, at, m, cost) => s.usage(at, m, { oneRequest: true,
             input: t.input || 0, output: (t.output || 0) + (t.reasoning || 0), reasoning: t.reasoning || 0,
             cacheRead: t.cache?.read || 0, cacheWrite: t.cache?.write || 0, usd: cost > 0 ? cost : undefined,
           });
@@ -201,7 +202,7 @@ export async function collect(ctx) {
   }
 
   const parts = split.result();
-  const days = Object.values(parts).flatMap(r => Object.keys(r.A.days || {})).sort();
+  const days = dataDays(parts);
   if (!dbFiles.length && !classicRoots.length) notes.push('Kilo Code data not found (kilo.db or the classic extension storage).');
   else if (!days.length) notes.push(`No Kilo Code activity in ${year}.`);
   if (st.migratedSkipped) notes.push(`${st.migratedSkipped} sessions imported into kilo.db from old Kilo/Roo tasks skipped: the original tasks are counted.`);

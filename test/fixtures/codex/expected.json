@@ -1,5 +1,5 @@
 { "year": 2026, "kind": "collector", "onlyParts": true,
-  "parts": { "direct": { "sessions": 3, "prompts": 4, "assistantTurns": 4,
+  "parts": { "direct": { "sessions": 1, "prompts": 2, "assistantTurns": 1,
     "tokens": { "input": 700, "output": 100, "cacheRead": 1000, "cacheWrite": 0 },
     "tools": { "Bash": 1, "Edit": 1, "MCP": 1, "Read": 1 },
     "models": ["gpt-6.2-sol"] } } }

@@ -5,6 +5,7 @@
 // Tables: sessions (one row per session, `accumulated_*` = lifetime token totals), messages (content_json blocks),
 // usage_ledger (v15+, one row per provider call). The schema grew from v1 to v18 by ALTER TABLE, so columns are probed.
 import path from 'node:path';
+import { dataDays } from '../lib/agg.mjs';
 import { Split } from '../lib/via.mjs';
 import { openDb } from '../lib/io.mjs';
 import { scaleUsage, yearShare } from './_yearshare.mjs';
@@ -163,7 +164,7 @@ export async function collect(ctx) {
           const cr = u.cacheRead || 0, cw = u.cacheWrite || 0;
           const input = Math.max(0, (u.input || 0) - cr - cw);
           if (!input && !u.output && !cr && !cw && u.usd == null) return;
-          open().usage(ts, model || sessModel || 'unknown', { input, output: u.output || 0, cacheRead: cr, cacheWrite: cw, usd: u.usd });
+          open().usage(ts, model || sessModel || 'unknown', { input, output: u.output || 0, cacheRead: cr, cacheWrite: cw, usd: u.usd, oneRequest: u.oneRequest });
           s.event(ts);
         };
         if (hasLedger) {
@@ -171,7 +172,7 @@ export async function collect(ctx) {
             const u = { input: num(r.input_tokens), output: num(r.output_tokens), cacheRead: num(r.cache_read_tokens), cacheWrite: num(r.cache_write_tokens) };
             for (const k in got) got[k] += u[k];
             if (r.cost_source === 'provider_reported' && num(r.cost) > 0) u.usd = num(r.cost);
-            put(secMs(r.created_timestamp), r.model, u);
+            put(secMs(r.created_timestamp), r.model, { ...u, oneRequest: true });
           }
         }
         // the undated remainder of a session across New Year: split by the share of its replies in each year
@@ -190,7 +191,7 @@ export async function collect(ctx) {
   }
 
   const parts = split.result();
-  const days = Object.values(parts).flatMap(r => Object.keys(r.A.days || {})).sort();
+  const days = dataDays(parts);
   if (!homes.length) notes.push('No Goose data directory found.');
   else if (!st.dbs) notes.push('Goose data directory found, but no sessions.db.');
   else if (!st.sessions && !st.subs) notes.push(`No Goose sessions in ${year}.`);

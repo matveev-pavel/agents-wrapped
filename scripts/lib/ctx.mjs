@@ -44,11 +44,12 @@ export async function runCollector(id, ctx) {
 // Short numeric summary of one part ({A, minuteMap}) — used by tests and run-one.
 export function summarizePart(r) {
   const A = r.A, tokens = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
-  for (const m of Object.values(A.models || {})) for (const k of Object.keys(tokens)) tokens[k] += m[k] || 0;
+  const rows = Object.values(A.usage || {}).flatMap(Object.entries);
+  for (const [, m] of rows) for (const k of Object.keys(tokens)) tokens[k] += m[k] || 0;
   let minutes = 0; for (const v of r.minuteMap || []) minutes += v ? 1 : 0;
   return {
     sessions: A.sessions?.length || 0, prompts: A.prompts || 0, assistantTurns: A.assistantTurns || 0,
-    tokens, tools: { ...(A.tools || {}) }, models: Object.keys(A.models || {}).sort(),
+    tokens, tools: { ...(A.tools || {}) }, models: [...new Set(rows.map(([id]) => id))].sort(),
     activeMinutes: minutes, days: Object.keys(A.days || {}).length,
   };
 }

@@ -8,6 +8,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { dataDays } from '../lib/agg.mjs';
 import { Split } from '../lib/via.mjs';
 import { openDb, readJson, readJsonl, walk } from '../lib/io.mjs';
 
@@ -103,7 +104,7 @@ function replayIde(c, bubbles, folders, ctx, split, stats, dry = false) {
     if (dry) continue;
     const model = modelOf(b.modelInfo?.modelName) || modelOf(c.modelConfig?.modelName) || 'unknown';
     s.reply(ts, model, b.text || '');
-    if (tc.inputTokens || tc.outputTokens) { s.usage(ts, model, { input: tc.inputTokens || 0, output: tc.outputTokens || 0 }); stats.tokenBubbles++; }
+    if (tc.inputTokens || tc.outputTokens) { s.usage(ts, model, { oneRequest: true, input: tc.inputTokens || 0, output: tc.outputTokens || 0 }); stats.tokenBubbles++; }
     if (tf?.name) { s.tool(ts, toolName(tf.name), toolInput(tf.params ?? tf.rawArgs)); if (tf.status === 'cancelled') stats.cancelledTools++; }
   }
   if (dry) return substance;
@@ -310,6 +311,6 @@ export async function collect(ctx) {
   if (stats.unreadable || stats.bad) notes.push(`Skipped ${stats.unreadable} unreadable stores and ${stats.bad} malformed lines.`);
   const parts = split.result();
   for (const p of Object.values(parts)) p.extra.cursor = stats;
-  const firstDay = Object.values(parts).flatMap(p => Object.entries(p.A.days).filter(([, d]) => d.prompts || d.msgs || d.tokens).map(([k]) => k)).sort()[0] || null;
+  const firstDay = dataDays(parts)[0] || null;
   return { parts, coverage: { firstDay, partial: false }, notes };
 }

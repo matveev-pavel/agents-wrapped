@@ -5,6 +5,7 @@
 // Locally there is then only history.jsonl: up to 1000 prompt texts without times, which cannot be dated.
 import fs from 'node:fs';
 import path from 'node:path';
+import { dataDays } from '../lib/agg.mjs';
 import { Split } from '../lib/via.mjs';
 import { mtime, readJson, readLines } from '../lib/io.mjs';
 
@@ -90,7 +91,7 @@ export async function collect(ctx) {
         for (const b of blocks) if (b?.type === 'tool_use') recordTool(target, ts, b.name, b.input);
         if (m.state?.type === 'cancelled') open().interrupt(ts);
         const u = m.usage;
-        if (!ledger && u) target.usage(ts, model, { input: u.inputTokens || 0, output: u.outputTokens || 0, cacheRead: u.cacheReadInputTokens || 0, cacheWrite: u.cacheCreationInputTokens || 0 });
+        if (!ledger && u) target.usage(ts, model, { oneRequest: true, input: u.inputTokens || 0, output: u.outputTokens || 0, cacheRead: u.cacheReadInputTokens || 0, cacheWrite: u.cacheCreationInputTokens || 0 });
       } else {
         const ts = fallback(m); // info: summaries, manual bash invocations — not prompts
         if (inYear(ts)) open().event(ts);
@@ -101,7 +102,7 @@ export async function collect(ctx) {
       if (!inYear(ts)) continue;
       const mu = byMsg.get(e.toMessageId)?.usage || {};
       const cr = mu.cacheReadInputTokens || 0, cw = mu.cacheCreationInputTokens || 0;
-      open().usage(ts, e.model || mu.model || 'unknown', { input: Math.max(0, (e.tokens?.input || 0) - cr - cw), output: e.tokens?.output || 0, cacheRead: cr, cacheWrite: cw });
+      open().usage(ts, e.model || mu.model || 'unknown', { oneRequest: true, input: Math.max(0, (e.tokens?.input || 0) - cr - cw), output: e.tokens?.output || 0, cacheRead: cr, cacheWrite: cw });
     }
     for (const x of subs.values()) x.end();
     if (s) { s.end(); st.sessions++; }
@@ -111,7 +112,7 @@ export async function collect(ctx) {
   }
 
   const parts = split.result();
-  const days = Object.values(parts).flatMap(r => Object.keys(r.A.days || {})).sort();
+  const days = dataDays(parts);
   const notes = [];
   const serverOnly = homes.length > 0 && year >= 2026; // the year includes time after local threads stopped (2026-03-31)
   if (!homes.length) notes.push('No Amp data directory found.');

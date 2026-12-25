@@ -54,25 +54,6 @@ test('codex: with as many records in both, the uncompressed copy wins over a new
   assert.equal(pickCopy([copy('/a/rollout-x.jsonl.zst', 2000), broken]).copy.file, '/a/rollout-x.jsonl.zst');
 });
 
-test('codex: on a continuation page of an automation whose first page is gone, the first typed message is a prompt', async () => {
-  const dir = tmp();
-  try {
-    const ID = '019a0000-0000-7000-8000-0000000000d1', NEXT = '019a0000-0000-7000-8000-0000000000d2';
-    const day = path.join(dir, '.codex', 'sessions', '2026', '07', '01');
-    fs.mkdirSync(day, { recursive: true });
-    const r = (ordinal, timestamp, type, payload) => ({ timestamp, ordinal, type, payload });
-    fs.writeFileSync(path.join(day, `rollout-2026-07-01T11-00-00-${ID}_${NEXT}.jsonl`), jsonl([
-      r(3, '2026-07-01T09:00:00.000Z', 'session_meta', { id: ID, cwd: '/Users/alice/p', originator: 'codex_cli_rs', cli_version: '0.200.0', source: 'cli',
-        thread_source: 'automation', history_mode: 'paginated', history_base: { thread_id: ID, end_ordinal_exclusive: 3 } }),
-      r(4, '2026-07-01T09:00:01.000Z', 'event_msg', { type: 'user_message', message: 'Now also fix the flaky test' }),
-      r(5, '2026-07-01T09:00:02.000Z', 'event_msg', { type: 'agent_message', message: 'fixed' }),
-      r(6, '2026-07-01T09:10:01.000Z', 'event_msg', { type: 'user_message', message: 'Automation: nightly\nAutomation ID: a1\nCheck the build' }),
-    ]));
-    const got = numbers(await run('codex', dir)).direct;
-    assert.equal(got.prompts, 1, 'the typed message counts, the explicit automation header does not');
-  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
-});
-
 // ---------- opencode (#36, #37) ----------
 function opencodeDb(file) {
   fs.mkdirSync(path.dirname(file), { recursive: true });

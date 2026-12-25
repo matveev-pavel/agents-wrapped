@@ -33,6 +33,32 @@ export const pad = n => (n < 10 ? '0' + n : '' + n);
 export const dayKey = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 export const inc = (o, k, n = 1) => { o[k] = (o[k] || 0) + n; };
 
+// ---------- time ----------
+// Active time is kept as stretches [first minute, last minute] of the year. → minutes covered by any of them:
+// parallel work does not add up.
+export function spanMinutes(spans) {
+  let n = 0, end = -1;
+  for (const [a, b] of [...spans].sort((x, y) => x[0] - y[0])) {
+    if (b > end) { n += b - Math.max(a, end + 1) + 1; end = b; }
+  }
+  return n;
+}
+
+// ---------- what a person typed ----------
+// Commands that manage the app itself, and shell lines ("!ls"), are not requests, whatever the agent.
+const CONTROL = new Set(['about', 'add-dir', 'agents', 'approvals', 'auth', 'bashes', 'bug', 'chat', 'clear', 'compact', 'config',
+  'context', 'copy', 'cost', 'diff', 'doctor', 'effort', 'exit', 'export', 'fast', 'feedback', 'help', 'hooks', 'ide', 'insights',
+  'install-github-app', 'login', 'logout', 'mcp', 'memory', 'mention', 'model', 'new', 'output-style', 'permissions', 'plugin',
+  'plugins', 'privacy-settings', 'quit', 'release-notes', 'remote-control', 'rename', 'resume', 'rewind', 'sandbox', 'settings',
+  'skills', 'stats', 'status', 'statusline', 'tasks', 'terminal-setup', 'theme', 'todos', 'tools', 'undo', 'upgrade', 'usage', 'vim']);
+// Built in as well, but they carry a task: requests, only not "your commands".
+const TASK_COMMANDS = new Set(['btw', 'goal', 'init', 'loop']);
+export const commandName = t => (String(t).trim().match(/^\/([A-Za-z][\w:.-]*)(?=\s|$)/) || [])[1] || null; // «/Users/…» is a path
+export const isControl = t => /^\s*!(?![\s!?[])/.test(t) || CONTROL.has(commandName(t));
+export const isBuiltin = name => CONTROL.has(name) || TASK_COMMANDS.has(name);
+// "[Pasted text #1 +20 lines]" and "[Image #2]" are marks the app leaves, not words of the person.
+export const PLACEHOLDER = /\[(?:Pasted text|Image)[^\]]*\]/g;
+
 export function wordCount(s) {
   let n = 0, inWord = false;
   for (let i = 0; i < s.length; i++) {
@@ -46,16 +72,17 @@ export function wordCount(s) {
 export function newAgg() {
   return {
     files: 0, bytes: 0, subagentFiles: 0,
-    models: {},               // model -> { msgs, input, output, cacheRead, cacheWrite }
+    usage: {},                // YYYY-MM-DD -> model -> { msgs, input, output, cacheRead, cacheWrite, usd, unpriced }
+    recorded: {},             // YYYY-MM-DD -> model -> { tokens: [low, high], usd: [low, high] }: days kept only as totals
     tools: {}, skills: {}, slash: {}, mcp: {}, agentTypes: {}, langs: {},
     hours: new Array(24).fill(0), weekdays: new Array(7).fill(0),
-    days: {},                 // YYYY-MM-DD -> { prompts, msgs, minutes, tokens, sessions }
+    days: {},                 // YYYY-MM-DD -> { prompts, sessions, stats? (taken from the agent's statistics) }
     sessions: [],
     prompts: 0, promptWords: 0, slashPrompts: 0,
     please: 0, thanks: 0, sorry: 0, swears: 0, pushback: 0, allCaps: 0, questions: 0, wow: 0,
     interrupts: 0, absolutelyRight: 0, greatQuestion: 0, claudeWords: 0, assistantTurns: 0,
     gitCommits: 0, gitPushes: 0, webSearches: 0, webFetches: 0, subagentsSpawned: 0, todoUpdates: 0,
-    linesWritten: 0, filesTouched: 0,
+    linesWritten: 0,
     entrypoints: {}, versions: {},
     firstPrompt: null, longestPrompt: null,
   };

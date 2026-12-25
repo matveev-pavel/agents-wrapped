@@ -6,6 +6,8 @@ import path from 'node:path';
 import { Builder } from './agg.mjs';
 
 const norm = p => (p ? path.resolve(String(p)) : null);
+// Entries of a run started by a script or another program rather than a person (CONTRACT.md, "entry").
+const SCRIPTED = new Set(['exec', 'sdk', 'automation', 'scheduled']);
 const inside = (p, root) => p === root || p.startsWith(root.endsWith(path.sep) ? root : root + path.sep);
 
 export class Via {
@@ -59,11 +61,13 @@ export class Split {
     this.builders = new Map(); this.viaOf = new Map();
   }
   builder(v) { let b = this.builders.get(v); if (!b) { b = new Builder(this.year); this.builders.set(v, b); } return b; }
-  // Label without opening a session (e.g. to decide early whether to parse a file).
+  // Label without opening a session (e.g. to decide early whether to parse a file). child = not started by a person:
+  // an agent's sub-thread, or a script's run outside any launcher.
   classify(meta) {
-    if (meta.via) return { via: meta.via, child: !!meta.child };
-    if (meta.parentId && this.viaOf.has(String(meta.parentId))) return { via: this.viaOf.get(String(meta.parentId)), child: false };
-    return this.via.classify({ sessionId: meta.id, cwd: meta.cwd, parentSessionId: meta.parentId });
+    const r = meta.via ? { via: meta.via, child: !!meta.child }
+      : meta.parentId && this.viaOf.has(String(meta.parentId)) ? { via: this.viaOf.get(String(meta.parentId)), child: false }
+        : this.via.classify({ sessionId: meta.id, cwd: meta.cwd, parentSessionId: meta.parentId });
+    return r.via === 'direct' && SCRIPTED.has(meta.entry) ? { via: r.via, child: true } : r;
   }
   session(meta) {
     const { via, child } = this.classify(meta);
@@ -81,7 +85,7 @@ export class Split {
     for (const [v, b] of this.builders) {
       const r = b.result();
       const A = r.A;
-      if (A.prompts || A.assistantTurns || A.sessions.length || Object.values(A.models).some(m => m.msgs || m.input || m.output || m.cacheRead)) out[v] = r;
+      if (A.prompts || A.assistantTurns || A.sessions.length || Object.keys(A.usage).length) out[v] = r;
     }
     return out;
   }

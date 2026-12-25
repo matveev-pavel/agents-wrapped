@@ -1,5 +1,5 @@
 { "year": 2026, "kind": "collector", "onlyParts": true,
-  "parts": { "direct": { "sessions": 1, "prompts": 2, "assistantTurns": 1,
+  "parts": { "direct": { "sessions": 1, "prompts": 1, "assistantTurns": 1,
     "tokens": { "input": 705, "output": 100, "cacheRead": 1800, "cacheWrite": 0 },
     "tools": { "Read": 1, "Bash": 1, "Edit": 1, "Grep": 1 },
     "models": ["gemini-3-flash-preview", "gemini-3.1-pro-preview"] } } }

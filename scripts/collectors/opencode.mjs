@@ -5,6 +5,7 @@
 // `opencode-<channel>.db` next to it; `OPENCODE_DB` points at a custom database file.
 import fs from 'node:fs';
 import path from 'node:path';
+import { dataDays } from '../lib/agg.mjs';
 import { Split } from '../lib/via.mjs';
 import { openDb, readJson } from '../lib/io.mjs';
 
@@ -140,7 +141,7 @@ export async function collect(ctx) {
           s.reply(end, model, text);
           if (message.error?.name === 'MessageAbortedError' || message.error?.type === 'aborted') s.interrupt(end);
         } else s.event(end);
-        s.usage(end, model, u);
+        s.usage(end, model, { ...u, oneRequest: true });
       });
       for (const part of content) {
         if (part?.type !== 'tool') continue;
@@ -238,7 +239,7 @@ export async function collect(ctx) {
   for (const copies of copiesById.values()) { const { meta, rows } = mergeCopies(copies); record(meta, rows); }
 
   const parts = split.result();
-  const days = Object.values(parts).flatMap(r => Object.keys(r.A.days || {})).sort();
+  const days = dataDays(parts);
   if (!roots.length && !dbFiles.length) notes.push('OpenCode data directory not found.');
   else if (!st.sessions) notes.push(`No OpenCode messages in ${year}.`);
   if (st.claudeAgent) notes.push(`${st.claudeAgent} exchanges through the claude-agent provider skipped: Claude Code logs them itself.`);

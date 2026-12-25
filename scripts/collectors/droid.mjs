@@ -3,6 +3,7 @@
 // home dir; on Windows it is %USERPROFILE%\.factory. Some docs mention `~/.factory/projects/`: read as a fallback.
 // Workers (subagents) are separate sessions with session_start.callingSessionId.
 import path from 'node:path';
+import { dataDays } from '../lib/agg.mjs';
 import { Split } from '../lib/via.mjs';
 import { mtime, readJson, readJsonl, walk } from '../lib/io.mjs';
 import { scaleUsage, yearShare } from './_yearshare.mjs';
@@ -113,7 +114,7 @@ export async function collect(ctx) {
   }
 
   const parts = split.result();
-  const days = Object.values(parts).flatMap(r => Object.keys(r.A.days || {})).sort();
+  const days = dataDays(parts);
   if (!roots.length) notes.push('Factory Droid sessions not found (~/.factory/sessions).');
   else if (!days.length) notes.push(`No Factory Droid activity in ${year}.`);
   if (st.sessions) notes.push('Droid keeps only per-session token totals: each session\'s tokens are dated to its last message, under its last model.');

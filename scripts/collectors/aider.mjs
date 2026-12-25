@@ -8,6 +8,7 @@
 // Token lines are rounded by Aider (8.2k, 12k), so Aider tokens are approximate.
 import fs from 'node:fs';
 import path from 'node:path';
+import { dataDays } from '../lib/agg.mjs';
 import { Split } from '../lib/via.mjs';
 import { readLines } from '../lib/io.mjs';
 
@@ -191,7 +192,7 @@ function replayRun(s, run, inputs, st, nextStart) {
         const cost = body.match(/Cost: \$([\d.]+) (?:message|request)/);
         s.reply(ts, model, ''); st.replies++;
         flushUsage();
-        usage = { ts, model, u: { input, output: t.received || 0, cacheRead: hit, cacheWrite: cw, usd: cost ? Number(cost[1]) : undefined } };
+        usage = { ts, model, u: { oneRequest: true, input, output: t.received || 0, cacheRead: hit, cacheWrite: cw, usd: cost ? Number(cost[1]) : undefined } };
         answered = true; pendingText = false;
       } else if (/^Cost: \$/.test(body) && answered) {
         // Cost on its own line (after a cache line): it belongs to the request whose tokens are still waiting.
@@ -242,7 +243,7 @@ export async function collect(ctx) {
     });
   }
   const parts = split.result();
-  const days = Object.values(parts).flatMap(r => Object.keys(r.A.days || {})).sort();
+  const days = dataDays(parts);
   if (!files.length) notes.push('No .aider.chat.history.md found in agent project folders or typical code folders.');
   else if (!days.length) notes.push(`No Aider runs in ${year} (${files.length} history files found).`);
   else notes.push(`Read ${st.files} Aider history files. Aider rounds token counts (e.g. 8.2k) and logs only each run's start time, so Aider tokens and hours are approximate.`);

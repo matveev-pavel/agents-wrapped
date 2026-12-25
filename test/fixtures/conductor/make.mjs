@@ -61,9 +61,9 @@ run(`INSERT INTO session_messages (id, session_id, role, content, created_at, se
 db.close();
 
 // ---------- agent logs ----------
-function claude(home, id, cwd, at, prompt) {
+function claude(home, id, cwd, at, prompt, entrypoint = 'sdk-ts') {
   const d = path.join(HOME, home, 'projects', cwd.replace(/[^a-zA-Z0-9]/g, '-')); fs.mkdirSync(d, { recursive: true });
-  const b = { cwd, sessionId: id, version: '3.1.0', entrypoint: 'sdk-ts' };
+  const b = { cwd, sessionId: id, version: '3.1.0', entrypoint };
   fs.writeFileSync(path.join(d, `${id}.jsonl`), jl([
     { type: 'user', ...b, timestamp: iso(at), uuid: id + 'u', message: { role: 'user', content: prompt } },
     { type: 'assistant', ...b, timestamp: iso(at + 5000), uuid: id + 'a', message: { id: id + 'm', model: 'claude-opus-5-5', role: 'assistant', content: [{ type: 'text', text: 'ok' }], usage: { input_tokens: 10, output_tokens: 20, cache_read_input_tokens: 100, cache_creation_input_tokens: 0 } } },
@@ -72,7 +72,7 @@ function claude(home, id, cwd, at, prompt) {
 claude('.claude_conductor', CLAUDE_NEW, TOKYO, T0 + 1000, 'Add dark mode');
 claude('.claude_conductor', CLAUDE_SUB, TOKYO, T0 + 5100, 'Check the contrast ratios');
 claude('.claude', CLAUDE_OLD, PARIS, T0 - 86400e3 * 200, 'Port the parser');
-claude('.claude', CLAUDE_DIRECT, '/Users/me/app', T0 + 10000e3, 'Direct question in the repo root');
+claude('.claude', CLAUDE_DIRECT, '/Users/me/app', T0 + 10000e3, 'Direct question in the repo root', 'cli');
 function codex(id, cwd, at, prompt) {
   const d = path.join(HOME, '.codex', 'sessions', '2026', '09', '15'); fs.mkdirSync(d, { recursive: true });
   const rec = (ms, type, payload) => ({ timestamp: iso(ms), type, payload });

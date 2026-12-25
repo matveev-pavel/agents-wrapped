@@ -3,7 +3,8 @@
 // Сборщик читает логи своего провайдера и вызывает методы сессии; на выходе { A, minuteMap } той же формы,
 // что у claude-wrapped, поэтому lib/build.mjs и шаблон работают одинаково для всех источников.
 import path from 'node:path';
-import { GAP_CAP_MS, categorize, dayKey, inc, newAgg, scorePrompt, scoreReply } from './common.mjs';
+import { GAP_CAP_MS, PLACEHOLDER, categorize, commandName, dayKey, inc, isBuiltin, isControl, newAgg, scorePrompt, scoreReply } from './common.mjs';
+import { requestCost } from './prices.mjs';
 
 export const LANGS = {
   ts: 'TypeScript', tsx: 'TypeScript', js: 'JavaScript', jsx: 'JavaScript', mjs: 'JavaScript', cjs: 'JavaScript',
@@ -39,28 +40,27 @@ export function projectName(cwd) {
   return path.basename(root).replace(/[-_][0-9a-f]{6,}$/i, '') || null;
 }
 
-// usd + costIn/costOut/costCR/costCW: real cost the tool logged and the tokens it covers; the rest is priced from the table.
-const emptyModel = () => ({ msgs: 0, input: 0, output: 0, cacheRead: 0, cacheWrite: 0, reasoning: 0, usd: 0, hasUsd: 0, costIn: 0, costOut: 0, costCR: 0, costCW: 0 });
+// Days of the year with anything in a part ({ A }): prompts, sessions or tokens.
+export const dataDays = parts => [...new Set(Object.values(parts).flatMap(p => [...Object.keys(p.A.days || {}), ...Object.keys(p.A.usage || {}), ...Object.keys(p.A.recorded || {})]))].sort();
 
 export class Builder {
   constructor(year) {
     this.year = year;
     this.A = newAgg();
-    this.A.models = {};
     this.YEAR_START = new Date(year, 0, 1).getTime();
     this.minuteMap = new Uint8Array(367 * 1440); // минуты по настенным часам, когда шла хоть одна сессия
-    this.fileSet = new Set();
     this.seenPrompts = new Set();
     this.extra = {}; // произвольные данные источника для сводки (не для шаблона)
     this.ids = new Set(); // agent session ids seen (launchers use them to fill in only what no collector found)
   }
 
   inYear(ts) { return ts && new Date(ts).getFullYear() === this.year; }
-  day(k) { return (this.A.days[k] ||= { prompts: 0, msgs: 0, minutes: 0, tokens: 0, sessions: 0 }); }
-  markMinutes(from, to) {
-    const a = Math.max(0, Math.floor((from - this.YEAR_START) / 60000));
-    const b = Math.min(this.minuteMap.length - 1, Math.floor((to - this.YEAR_START) / 60000));
-    for (let i = a; i <= b; i++) this.minuteMap[i] = 1;
+  day(k) { return (this.A.days[k] ||= { prompts: 0, sessions: 0 }); }
+  minute(ts) { return Math.max(0, Math.min(this.minuteMap.length - 1, Math.floor((ts - this.YEAR_START) / 60000))); }
+  // Строка журнала токенов: день и модель.
+  entry(ts, model) {
+    const day = (this.A.usage[dayKey(new Date(ts))] ||= {});
+    return (day[model || 'unknown'] ||= { msgs: 0, input: 0, output: 0, cacheRead: 0, cacheWrite: 0, usd: 0, unpriced: 0 });
   }
 
   // meta: { id, project?, cwd?, entry?, isSub? }
@@ -68,12 +68,7 @@ export class Builder {
   //   (как в claude-wrapped, чтобы параллельные сабагенты не раздували часы).
   session(meta) { if (meta?.id != null) this.ids.add(String(meta.id)); return new Session(this, meta); }
 
-  model(id) { return (this.A.models[id || 'unknown'] ||= emptyModel()); }
-
-  result() {
-    this.A.filesTouched = this.fileSet.size;
-    return { A: this.A, minuteMap: this.minuteMap, extra: this.extra, ids: [...this.ids] };
-  }
+  result() { return { A: this.A, minuteMap: this.minuteMap, extra: this.extra, ids: [...this.ids] }; }
 }
 
 class Session {
@@ -81,7 +76,8 @@ class Session {
     this.b = b; this.A = b.A;
     this.id = meta.id; this.cwd = meta.cwd || null; this.project = meta.project || null;
     this.entry = meta.entry || null; this.isSub = !!meta.isSub;
-    this.start = 0; this.endTs = 0; this.last = 0; this.activeMs = 0;
+    this.start = 0; this.endTs = 0; this.last = 0;
+    this.spans = []; this.runFrom = 0; this.run = { ms: 0, ts: 0 }; // active stretches; the longest one without a pause
     this.prompts = 0; this.msgs = 0; this.tokens = 0;
     this.text = ''; this.textPrompts = 0; this.days = new Set();
     this.A.files++;
@@ -93,14 +89,20 @@ class Session {
     if (!ts || !this.b.inYear(ts)) return false;
     if (!this.start || ts < this.start) this.start = ts;
     if (ts > this.endTs) this.endTs = ts;
-    if (this.last && ts > this.last) {
-      const add = Math.min(ts - this.last, GAP_CAP_MS);
-      this.activeMs += add;
-      if (!this.isSub) { this.b.day(dayKey(new Date(ts))).minutes += add / 60000; this.b.markMinutes(ts - add, ts); }
+    if (ts > this.last) {
+      if (!this.last || ts - this.last > GAP_CAP_MS) this.runFrom = ts;
+      if (this.last && !this.isSub) this.stretch(ts - Math.min(ts - this.last, GAP_CAP_MS), ts);
+      if (ts - this.runFrom > this.run.ms) this.run = { ms: ts - this.runFrom, ts: this.runFrom };
+      this.last = ts;
     }
-    if (ts > this.last) this.last = ts;
     if (!this.isSub && kind) this.days.add(dayKey(new Date(ts)));
     return true;
+  }
+
+  stretch(from, to) {
+    const a = this.b.minute(from), z = this.b.minute(to), prev = this.spans.at(-1);
+    if (prev && a <= prev[1] + 1) prev[1] = Math.max(prev[1], z); else this.spans.push([a, z]);
+    this.b.minuteMap.fill(1, a, z + 1);
   }
 
   // Промпт, набранный человеком (не системные обёртки и не результаты тулов). dedupeKey — чтобы не считать
@@ -110,13 +112,14 @@ class Session {
     const t = String(text || '').trim();
     if (!t) return;
     // служебные сообщения bb (от других тредов, системы, воркфлоу) — не промпты человека
-    if (/^\[(bb|BB)[ \]]/.test(t) || t.startsWith('[SYSTEM NOTIFICATION')) { this.A.agentMessages = (this.A.agentMessages || 0) + 1; this.event(ts, null); return; }
+    if (/^\[(bb|BB)[ \]]/.test(t) || t.startsWith('[SYSTEM NOTIFICATION')) { this.A.agentMessages = (this.A.agentMessages || 0) + 1; this.event(ts); return; }
+    if (isControl(t)) { this.event(ts); return; }
     if (!this.event(ts, 'prompt')) return;
     if (dedupeKey) { if (this.b.seenPrompts.has(dedupeKey)) return; this.b.seenPrompts.add(dedupeKey); }
     const A = this.A, d = new Date(ts);
-    let prompt = t;
-    const slash = t.match(/^\/([A-Za-z][\w:.-]*)(?=\s|$)/); // «/Users/...» — путь, а не команда
-    if (slash) { A.slashPrompts++; inc(A.slash, slash[1]); }
+    const typed = t.replace(PLACEHOLDER, ' ').trim();
+    const slash = commandName(t);
+    if (slash && !isBuiltin(slash)) { A.slashPrompts++; inc(A.slash, slash); }
     const dollar = t.match(/^\$([a-z][\w:-]*)(?=\s|$)/i); // вызов скилла в Codex: $skill-name
     if (dollar) { A.slashPrompts++; inc(A.skills, dollar[1]); }
     A.prompts++; this.prompts++;
@@ -124,36 +127,37 @@ class Session {
     A.hours[d.getHours()]++;
     A.weekdays[d.getDay()]++;
     if (this.entry) inc(A.entrypoints, this.entry);
-    const words = scorePrompt(A, prompt);
-    if (this.textPrompts < 3) { this.text += ' ' + prompt.slice(0, 1500); this.textPrompts++; }
-    const snippet = prompt.replace(/\s+/g, ' ').slice(0, 160);
-    if (!A.firstPrompt || ts < A.firstPrompt.ts) A.firstPrompt = { ts, text: snippet, project: this.projectName() };
+    const words = scorePrompt(A, typed);
+    if (this.textPrompts < 3) { this.text += ' ' + typed.slice(0, 1500); this.textPrompts++; }
+    // the first prompt of the year is shown on a slide: one that has words in it
+    if (/\p{L}/u.test(typed) && (!A.firstPrompt || ts < A.firstPrompt.ts)) A.firstPrompt = { ts, text: typed.replace(/\s+/g, ' ').slice(0, 160), project: this.projectName() };
     if (!A.longestPrompt || words > A.longestPrompt.words) A.longestPrompt = { ts, words };
   }
 
   interrupt(ts = null) { if (ts && !this.b.inYear(ts)) return; this.A.interrupts++; }
 
   // Одно сообщение ассистента (один ответ модели). text — видимый текст ответа (может быть пустым).
+  // model === false — ответ есть, но приписывать его модели нечему.
   reply(ts, model, text = '') {
     if (!this.event(ts, 'msg')) return;
-    const m = this.b.model(model);
-    m.msgs++;
-    if (!this.isSub) { this.A.assistantTurns++; this.msgs++; this.b.day(dayKey(new Date(ts))).msgs++; }
+    if (model !== false) this.b.entry(ts, model).msgs++;
+    if (!this.isSub) { this.A.assistantTurns++; this.msgs++; }
     if (text) scoreReply(this.A, text);
   }
 
-  // Токены. input — только НЕкэшированный вход (у OpenAI вычти cached из input_tokens), cacheRead — чтение
-  // кэша, cacheWrite — запись кэша (у Anthropic cache_creation), reasoning — справочно (уже входит в output у
-  // OpenAI; не добавляй его к output второй раз). usd — фактическая стоимость, если источник её записывает.
+  // Токены и их цена. input — только НЕкэшированный вход (у OpenAI вычти cached из input_tokens), cacheRead —
+  // чтение кэша, cacheWrite — запись кэша (у Anthropic cache_creation), cacheWrite1h — её часть на час.
+  // usd — фактическая стоимость, если источник её записывает; иначе по таблице цен. oneRequest: true — числа
+  // относятся к одному запросу к модели, тогда тариф зависит от длины его промпта.
   usage(ts, model, u = {}) {
     if (ts && !this.b.inYear(ts)) return;
-    const m = this.b.model(model);
-    const input = u.input || 0, output = u.output || 0, cr = u.cacheRead || 0, cw = u.cacheWrite || 0;
-    m.input += input; m.output += output; m.cacheRead += cr; m.cacheWrite += cw; m.reasoning += u.reasoning || 0;
-    if (u.usd != null && u.usd > 0) { m.usd += u.usd; m.hasUsd = 1; m.costIn = (m.costIn || 0) + input; m.costOut = (m.costOut || 0) + output; m.costCR = (m.costCR || 0) + cr; m.costCW = (m.costCW || 0) + cw; }
-    const tok = input + output + cr + cw;
-    this.tokens += tok;
-    if (ts) this.b.day(dayKey(new Date(ts))).tokens += tok;
+    const n = { input: u.input || 0, output: u.output || 0, cacheRead: u.cacheRead || 0, cacheWrite: u.cacheWrite || 0, cacheWrite1h: u.cacheWrite1h || 0 };
+    const tokens = n.input + n.output + n.cacheRead + n.cacheWrite;
+    const m = this.b.entry(ts || this.last || this.b.YEAR_START, model);
+    m.input += n.input; m.output += n.output; m.cacheRead += n.cacheRead; m.cacheWrite += n.cacheWrite;
+    const usd = u.usd > 0 ? u.usd : requestCost(model, { ...n, context: u.oneRequest ? n.input + n.cacheRead + n.cacheWrite : undefined });
+    if (usd == null) m.unpriced += tokens; else m.usd += usd;
+    this.tokens += tokens;
     if (u.webSearches) this.A.webSearches += u.webSearches;
   }
 
@@ -183,7 +187,6 @@ class Session {
         const ext = base === 'dockerfile' ? 'dockerfile' : base.includes('.') ? base.split('.').pop() : '';
         const lang = LANGS[ext];
         if (lang) inc(A.langs, lang, name === 'Read' ? 1 : 3);
-        if (name !== 'Read' && this.b.fileSet.size < 200000) this.b.fileSet.add(fp);
       }
     }
     if (name === 'Write' && typeof input.content === 'string') A.linesWritten += input.content.split('\n').length;
@@ -199,7 +202,7 @@ class Session {
     for (const k of this.days) this.b.day(k).sessions++;
     this.A.sessions.push({
       project: this.projectName() || 'unknown', cwd: this.cwd, start: this.start, end: this.endTs,
-      activeMin: Math.round(this.activeMs / 60000), prompts: this.prompts, msgs: this.msgs, tokens: this.tokens,
+      spans: this.spans, run: this.run, prompts: this.prompts, msgs: this.msgs, tokens: this.tokens,
       entry: this.entry, cat: categorize(this.text), weekday: new Date(this.start).getDay(),
     });
   }

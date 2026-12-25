@@ -7,6 +7,7 @@
 // and scripts/launchers/zed.mjs labels those sessions "via zed".
 // Messages carry no timestamps: events are spread evenly between the thread's created_at and updated_at.
 import path from 'node:path';
+import { dataDays } from '../lib/agg.mjs';
 import { Split } from '../lib/via.mjs';
 import { openDb, zstdDecompress } from '../lib/io.mjs';
 import { scaleUsage, yearShare } from './_yearshare.mjs';
@@ -167,7 +168,7 @@ export async function collect(ctx) {
   } finally { for (const db of dbs) db.close(); }
 
   const parts = split.result();
-  const days = Object.values(parts).flatMap(r => Object.keys(r.A.days || {})).sort();
+  const days = dataDays(parts);
   const notes = [];
   if (!homes.length) notes.push('No Zed data directory found.');
   else if (!st.dbs) notes.push('Zed is installed, but threads.db is missing (Zed Agent was never used).');

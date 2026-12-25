@@ -133,7 +133,7 @@ export function replayTask(s, data, { flavor }) {
         const t = tokens(c);
         if (t.input || t.output || t.cacheRead || t.cacheWrite) {
           s.reply(ts, model, ''); replies++;
-          s.usage(ts, model, { ...t, usd: c.cost > 0 ? c.cost : undefined });
+          s.usage(ts, model, { ...t, usd: c.cost > 0 ? c.cost : undefined, oneRequest: true });
         } else s.event(ts);
         if (c.cancelReason === 'user_cancelled') s.interrupt(ts);
         return;

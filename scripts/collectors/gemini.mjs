@@ -2,6 +2,7 @@
 // (subagent chats in chats/<parentSessionId>/), project folders from projects.json and .project_root files.
 import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
+import { dataDays } from '../lib/agg.mjs';
 import { Split } from '../lib/via.mjs';
 import { readLines, readJson } from '../lib/io.mjs';
 
@@ -154,7 +155,7 @@ export async function collect(ctx) {
               // tokens.input is the whole prompt (cached part included); tool = toolUsePromptTokenCount, billed as input;
               // Gemini reports thoughts apart from the visible output
               const { input: totalInput = 0, cached = 0, output: visible = 0, thoughts = 0, tool = 0 } = m.tokens;
-              session.usage(ts, m.model, {
+              session.usage(ts, m.model, { oneRequest: true,
                 input: Math.max(0, totalInput - cached) + tool, cacheRead: cached, output: visible + thoughts, reasoning: thoughts,
               });
             }
@@ -173,7 +174,7 @@ export async function collect(ctx) {
   if (retention) notes.push(`Session retention is on (${retention}): older chats were deleted by Gemini CLI.`);
   if (issues.files || issues.lines) notes.push(`Skipped unreadable files: ${issues.files}, JSONL lines: ${issues.lines}.`);
   const parts = split.result();
-  const firstDay = Object.values(parts).flatMap(p => Object.keys(p.A.days)).sort()[0] || null;
+  const firstDay = dataDays(parts)[0] || null;
   return {
     parts,
     coverage: {

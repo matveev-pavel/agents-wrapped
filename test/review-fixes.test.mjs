@@ -44,7 +44,7 @@ test('codex (#20): a newer damaged .jsonl.zst copy does not replace the complete
     fs.utimesSync(live, old, old);
     fs.rmSync(arch);
     const base = numbers(await run('codex', dir));
-    assert.equal(base.direct.prompts, 4);
+    assert.equal(base.direct.prompts, 2);
 
     const zst = zlib.zstdCompressSync(Buffer.from(full), { params: { [zlib.constants.ZSTD_c_checksumFlag]: 1 } });
     for (const [kind, bytes] of [
@@ -110,7 +110,8 @@ test('claude (#22): history.jsonl and stats-cache.json copied into a second prof
     const got = numbers(await run('claude', home, { via }));
     assert.equal(got.direct.sessions, base.direct.sessions + 1);
     assert.equal(got.direct.prompts, base.direct.prompts + 1);
-    assert.equal(got.direct.assistantTurns, base.direct.assistantTurns + 2); // 4 messages → 2 replies
+    const res = await run('claude', home, { via });
+    assert.equal(res.parts.direct.A.days['2026-03-01'].stats, true, 'the copy\'s own day without a transcript');
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
@@ -165,9 +166,10 @@ test('bb (#24): threads of an agent whose native logs are all gone are read from
 // ---------- aider ----------
 test('aider (#25): tokens and a "Cost:" line of their own make one usage, so the logged cost covers those tokens', async () => {
   const res = await run('aider', path.join(FIX, 'aider', 'home'));
-  const m = res.parts.direct.A.models['claude-sonnet-5-5'];
-  assert.equal(Math.round(m.usd * 100), 7); // $0.03 (own line) + $0.04 (same line)
-  for (const [k, c] of [['input', 'costIn'], ['output', 'costOut'], ['cacheRead', 'costCR'], ['cacheWrite', 'costCW']]) assert.equal(m[c], m[k], `${c} covers ${k}`);
+  const rows = Object.values(res.parts.direct.A.usage).map(d => d['claude-sonnet-5-5']).filter(Boolean);
+  const total = k => rows.reduce((n, r) => n + r[k], 0);
+  assert.equal(Math.round(total('usd') * 100), 7); // the logged $0.03 (own line) + $0.04 (same line), not the list price
+  assert.equal(total('unpriced'), 0);
 });
 
 test('aider (#29): a run started on 31 December keeps its January prompts in the next year', async () => {

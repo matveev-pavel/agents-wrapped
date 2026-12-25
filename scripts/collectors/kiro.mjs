@@ -10,6 +10,7 @@
 // only when they are non-zero (G3); nothing is estimated. Never read auth_kv / state / history tables (credentials, shell history).
 import fs from 'node:fs';
 import path from 'node:path';
+import { dataDays } from '../lib/agg.mjs';
 import { Split } from '../lib/via.mjs';
 import { openDb, readJson, readJsonl } from '../lib/io.mjs';
 
@@ -211,7 +212,7 @@ export async function collect(ctx) {
   }
 
   const parts = split.result();
-  const days = Object.values(parts).flatMap(r => Object.keys(r.A.days || {})).sort();
+  const days = dataDays(parts);
   const notes = [];
   if (!sqliteDirs.length && !kiroHomes.length) notes.push('No Kiro data found.');
   else if (!Object.keys(parts).length) notes.push(`No Kiro sessions in ${year}.`);
