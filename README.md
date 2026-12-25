@@ -90,14 +90,14 @@ Limits:
 
 ## Top N %
 
-The "Top N %" slide is an estimate, and only for Claude Code. It takes your Claude Code cost per active day at API list prices, over the days since the logs are complete (earlier days are left out, and the slide says from which date it counted), and places it on a log-normal curve with a 90th percentile of $30 and σ = 1.3: An active day for this curve is any day with spend, as in Anthropic's figure.
+The "Top N %" slide is an estimate, and only for Claude Code. It takes your Claude Code cost per active day at API list prices, over the days since the logs are complete (earlier days are left out, and the slide says from which date it counted), and places it on a log-normal curve with a 90th percentile of $30 and σ = 1.3:
 
 ```
 z = 1.2816 + ln(cost per active day / 30) / 1.3
 share of users above you = 1 − Φ(z)
 ```
 
-The share is rounded up to one of 0.1, 0.5, 1, 2, 3, 5, 10, 15, 20, 25, 30, 40 or 50 %. Anything finer than 0.1 % is shown as 0.1 %; above 50 % there is no slide.
+An active day here is any day with spend, as in Anthropic's figure. The share is rounded up to one of 0.1, 0.5, 1, 2, 3, 5, 10, 15, 20, 25, 30, 40 or 50 %. Anything finer than 0.1 % is shown as 0.1 %; above 50 % there is no slide.
 
 | Source | What it gives | Used for |
 |---|---|---|
