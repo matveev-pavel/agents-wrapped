@@ -107,17 +107,13 @@ test('estimates show as ranges, and a slide has one short footnote at most', asy
   assert.ok((await runPage(renderHtml({ ...RANGED, value: { ...RANGED.value, topPct: null } }, { locale: 'en' }).html).card()).some(s => /^19B\s–\s25B$/.test(s)));
 });
 
-test('what was not recognized is a line under the circles, not a circle, also when nothing else was recognized', () => {
+test('what was not recognized is a line under the circles, not a circle; with nothing recognized there is no slide', () => {
   const d = clone(SAMPLE);
   d.useCases = [{ key: 'other', share: 0.7 }, { key: 'bugs', share: 0.3 }];
   const page = runPage(renderHtml(d, { locale: 'en' }).html);
   assert.equal(page.slides.match(/border-radius:50%;background:#161412/g).length, 1);
   assert.match(page.slides, /And 70% into everything else/);
   d.useCases = [{ key: 'other', share: 1 }];
-  const alone = runPage(renderHtml(d, { locale: 'en' }).html);
-  assert.ok(alone.ids.includes('usecases') && !/border-radius:50%;background:#161412|Infinity|NaN/.test(alone.slides));
-  assert.match(alone.slides, /And 100% into everything else/);
-  d.useCases = [];
   assert.ok(!runPage(renderHtml(d, { locale: 'en' }).html).ids.includes('usecases'));
 });
 

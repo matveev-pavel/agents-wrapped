@@ -759,7 +759,7 @@ if ((D.tools || []).length) {
 
 // 11. Use cases ("genres")
 const OTHER = (D.useCases || []).find(u => u.key === 'other');
-if (GENRES.length || OTHER?.share > 0) {
+if (GENRES.length) {
   const uc = GENRES.slice(0, 6);
   const cols = ['#161412', '#6C4BFF', '#E2653A', '#FFF6EA', '#0F3B2D', '#55C6F5'];
   const fg = ['#FF7AB8', '#FFF8EE', '#161412', '#161412', '#A3F0C4', '#161412'];
@@ -774,7 +774,7 @@ if (GENRES.length || OTHER?.share > 0) {
         if (circles.every(c => Math.hypot(c.x - x, c.y - y) >= c.r + r + 1)) best = { x, y, r }; }
       if (best) circles.push({ ...best, u, i }); else ok = false; });
     if (ok) break; }
-  const top0 = Math.min(H, ...circles.map(c => c.y - c.r)), bottom = Math.max(top0, ...circles.map(c => c.y + c.r)); // no genre named: no circles, no height
+  const top0 = Math.min(...circles.map(c => c.y - c.r)), bottom = Math.max(...circles.map(c => c.y + c.r));
   add({ id: 'usecases', theme: 'pink', dur: 8500, html: () => `
     <div class="content">
       <div class="h1 a" style="--d:.1s">${th('usecases.title')}</div>
