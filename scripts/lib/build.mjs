@@ -96,7 +96,7 @@ export function buildData({ A: A0, minuteMap: wall, extra }, opts) {
     for (const [id, m] of Object.entries(byModel)) {
       const n = m.input + m.output + m.cacheRead + m.cacheWrite;
       count(day, id, [n, n], [m.usd, m.usd], m.msgs, m.unpriced);
-      if ((n || m.usd) && (!logsFrom || day >= logsFrom)) { logUsd += m.usd; logDays.add(day); }
+      if (m.usd > 0 && (!logsFrom || day >= logsFrom)) { logUsd += m.usd; logDays.add(day); }
     }
   }
   for (const [day, byModel] of Object.entries(A.recorded)) {

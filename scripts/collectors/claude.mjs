@@ -255,18 +255,13 @@ function dayRecords(sc) {
   return Object.fromEntries(Object.entries(records).map(([d, r]) => [d, JSON.stringify(r)]));
 }
 
-// The snapshots of one profile: a copy repeats the same record of a day, and such a record is counted once.
+// The snapshots of one profile are copies of each other, taken at different times: of a day, the one with the most
+// messages is the record.
 // → { days (see statsDays), mix: model → [input, output, cacheRead, cacheWrite] totals }
 function combineStats(caches, year) {
-  const days = {}, mix = {}, seen = new Set();
+  const days = {}, mix = {};
   for (const sc of caches) {
-    const records = dayRecords(sc);
-    for (const [d, day] of Object.entries(statsDays(sc, year))) {
-      const key = records[d];
-      if (seen.has(key)) continue;
-      seen.add(key);
-      mergeAgg(days[d] ||= {}, day);
-    }
+    for (const [d, day] of Object.entries(statsDays(sc, year))) if (!(days[d]?.messages >= day.messages)) days[d] = day;
     for (const [m, u] of Object.entries(sc.modelUsage || {})) mergeAgg(mix, { [m]: kinds(u) });
   }
   return { days, mix };

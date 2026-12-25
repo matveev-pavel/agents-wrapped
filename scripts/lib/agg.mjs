@@ -26,6 +26,11 @@ export const LANGS = {
 //   Остальные тулы — как есть.
 export const CANONICAL_TOOLS = ['Bash', 'Read', 'Edit', 'Write', 'Grep', 'Glob', 'LS', 'WebSearch', 'WebFetch', 'Agent', 'Skill', 'TodoWrite'];
 
+// `git commit`, `git -C dir -c a=b --no-pager commit`: the subcommand itself, not any later word of the line.
+const WORD = `(?:"[^"]*"|'[^']*'|[^\\s"';|&])+`;
+const git = sub => new RegExp(`\\bgit(?:[ \\t]+(?:(?:-[Cc]|--git-dir|--work-tree)[ \\t]+${WORD}|-{1,2}\\w[\\w-]*(?:=${WORD})?))*[ \\t]+${sub}(?![\\w-])`);
+const GIT_COMMIT = git('commit'), GIT_PUSH = git('push');
+
 // Names that end up on slides and the share card (skills, subagent types) must never be file paths:
 // a recipe given as /Users/me/secret-client/recipe.yaml becomes "recipe".
 export function safeName(v) {
@@ -179,8 +184,8 @@ class Session {
     if (name === 'WebSearch') A.webSearches++;
     if (name === 'TodoWrite') A.todoUpdates++;
     if (name === 'Bash' && typeof input.command === 'string') {
-      if (/\bgit\b[^\n]*\bcommit\b/.test(input.command)) A.gitCommits++;
-      if (/\bgit\b[^\n]*\bpush\b/.test(input.command)) A.gitPushes++;
+      if (GIT_COMMIT.test(input.command)) A.gitCommits++;
+      if (GIT_PUSH.test(input.command)) A.gitPushes++;
     }
     const fps = Array.isArray(input.file_paths) ? input.file_paths : [input.file_path || input.notebook_path || input.path].filter(Boolean);
     if (/^(Edit|Write|MultiEdit|NotebookEdit|Read)$/.test(name)) {

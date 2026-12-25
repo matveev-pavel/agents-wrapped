@@ -88,3 +88,27 @@ test('Codex voice: a conversation that runs over two pages of a session is one r
   });
   assert.deepEqual([res.parts.direct.A.prompts, res.parts.direct.A.longestPrompt.words], [1, 3]);
 });
+
+test('copies of a profile are one record of a day: the snapshot with the most messages, not their sum', async () => {
+  const snapshot = (messageCount, tokens) => JSON.stringify({ dailyActivity: [{ date: '2026-01-05', messageCount, sessionCount: 1, toolCallCount: 9 }],
+    dailyModelTokens: [{ date: '2026-01-05', tokensByModel: { 'claude-sonnet-5-5': tokens } }], modelUsage: {} });
+  const res = await run('claude', {
+    [log('a')]: jsonl([reply('a', 5, 'm1', 1)]), '.claude/stats-cache.json': snapshot(2, 600),
+    [second('a')]: jsonl([reply('a', 5, 'm1', 1)]), 'second/.claude/stats-cache.json': snapshot(4, 900), // the same day, later
+  });
+  assert.deepEqual(res.parts.direct.A.recorded['2026-01-05']['claude-sonnet-5-5'].tokens, [300, 450]);
+});
+
+test('spend per day counts only days with a positive cost', () => {
+  const b = new Builder(2026), s = b.session({ id: 's' });
+  s.usage(at(5), 'claude-sonnet-5-5', { input: 1, usd: 100 });
+  s.usage(at(6), 'no-such-model', { input: 1000 });
+  assert.equal(buildData(b.result(), { year: 2026 }).value.perActiveDay, 100);
+});
+
+test('commits and pushes are the git subcommand, not a word further down the line', () => {
+  const count = command => { const b = new Builder(2026); b.session({ id: 's' }).tool(at(5), 'Bash', { command }); return [b.A.gitCommits, b.A.gitPushes]; };
+  for (const c of ['git commit -m x', 'git -C /repo commit', 'git -c user.name="A B" --no-pager commit', 'git --git-dir=.git commit', 'git add . && git commit']) assert.deepEqual(count(c), [1, 0], c);
+  assert.deepEqual(count('git -C "my repo" push origin main'), [0, 1]);
+  for (const c of ['git log --grep=commit', 'git log --oneline | grep commit', 'git commit-tree abc', 'git show commit', 'git stash list # push later']) assert.deepEqual(count(c), [0, 0], c);
+});
