@@ -35,7 +35,7 @@ export function mergeResults(results) {
 // ---------- модели и цены ----------
 // Prices live in data/prices.json (see lib/prices.mjs). opts.pricing may override for a single model.
 import { modelInfo as priceInfo } from './prices.mjs';
-export { prettyClaude, claudePrice } from './prices.mjs';
+export { prettyClaude } from './prices.mjs';
 function modelInfo(id, pricing) { return (pricing && pricing(id)) || priceInfo(id); }
 
 // ---------- personality ----------

@@ -1,7 +1,437 @@
 {
-  "updated": "2026-12-17",
-  "note": "USD per 1M tokens: [input, output, cacheRead, cacheWrite]. Public API list prices. Claude models are computed in scripts/lib/prices.mjs. Fragments in data/prices.d/*.json are merged on load.",
+  "updated": "2026-12-25",
+  "note": "USD per 1M tokens: price = [input, output, cacheRead, cacheWrite]; write1h = cache write kept for an hour; long = { over, price, write1h } for a request whose prompt is longer than over (the whole request is billed by it). Public API list prices. Fragments in data/prices.d/*.json are merged on load.",
   "models": [
+    {
+      "id": "claude-fable-5-2",
+      "name": "Fable 5.2",
+      "family": "fable",
+      "price": [
+        8,
+        40,
+        0.2,
+        10
+      ],
+      "write1h": 16,
+      "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "checked": "2026-12-25"
+    },
+    {
+      "id": "claude-mythos-5-2",
+      "name": "Mythos 5.2",
+      "family": "mythos",
+      "price": [
+        8,
+        40,
+        0.2,
+        10
+      ],
+      "write1h": 16,
+      "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "checked": "2026-12-25"
+    },
+    {
+      "id": "claude-fable-5-1",
+      "name": "Fable 5.1",
+      "family": "fable",
+      "price": [
+        10,
+        50,
+        0.25,
+        12.5
+      ],
+      "write1h": 20,
+      "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "checked": "2026-12-25"
+    },
+    {
+      "id": "claude-mythos-5-1",
+      "name": "Mythos 5.1",
+      "family": "mythos",
+      "price": [
+        10,
+        50,
+        0.25,
+        12.5
+      ],
+      "write1h": 20,
+      "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "checked": "2026-12-25"
+    },
+    {
+      "id": "claude-fable-5",
+      "name": "Fable 5",
+      "family": "fable",
+      "price": [
+        10,
+        50,
+        1,
+        12.5
+      ],
+      "write1h": 20,
+      "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "checked": "2026-12-25"
+    },
+    {
+      "id": "claude-mythos-5",
+      "name": "Mythos 5",
+      "family": "mythos",
+      "price": [
+        10,
+        50,
+        1,
+        12.5
+      ],
+      "write1h": 20,
+      "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "checked": "2026-12-25"
+    },
+    {
+      "id": "claude-opus-5-6",
+      "name": "Opus 5.6",
+      "family": "opus",
+      "price": [
+        4,
+        20,
+        0.2,
+        5
+      ],
+      "write1h": 8,
+      "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "checked": "2026-12-25"
+    },
+    {
+      "id": "claude-opus-5-5",
+      "name": "Opus 5.5",
+      "family": "opus",
+      "price": [
+        4,
+        20,
+        0.2,
+        5
+      ],
+      "write1h": 8,
+      "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "checked": "2026-12-25"
+    },
+    {
+      "id": "claude-opus-5",
+      "name": "Opus 5",
+      "family": "opus",
+      "price": [
+        5,
+        25,
+        0.5,
+        6.25
+      ],
+      "write1h": 10,
+      "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "checked": "2026-12-25"
+    },
+    {
+      "id": "claude-opus-4-8",
+      "name": "Opus 4.8",
+      "family": "opus",
+      "price": [
+        5,
+        25,
+        0.5,
+        6.25
+      ],
+      "write1h": 10,
+      "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "checked": "2026-12-25"
+    },
+    {
+      "id": "claude-opus-4-7",
+      "name": "Opus 4.7",
+      "family": "opus",
+      "price": [
+        5,
+        25,
+        0.5,
+        6.25
+      ],
+      "write1h": 10,
+      "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "checked": "2026-12-25"
+    },
+    {
+      "id": "claude-opus-4-6",
+      "name": "Opus 4.6",
+      "family": "opus",
+      "price": [
+        5,
+        25,
+        0.5,
+        6.25
+      ],
+      "write1h": 10,
+      "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "checked": "2026-12-25"
+    },
+    {
+      "id": "claude-opus-4-5",
+      "name": "Opus 4.5",
+      "family": "opus",
+      "price": [
+        5,
+        25,
+        0.5,
+        6.25
+      ],
+      "write1h": 10,
+      "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "checked": "2026-12-25"
+    },
+    {
+      "id": "claude-opus-4-1",
+      "name": "Opus 4.1",
+      "family": "opus",
+      "price": [
+        15,
+        75,
+        1.5,
+        18.75
+      ],
+      "write1h": 30,
+      "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "checked": "2026-12-25"
+    },
+    {
+      "id": "claude-opus-4",
+      "name": "Opus 4",
+      "family": "opus",
+      "price": [
+        15,
+        75,
+        1.5,
+        18.75
+      ],
+      "write1h": 30,
+      "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "checked": "2026-12-25"
+    },
+    {
+      "id": "claude-opus-3",
+      "name": "Opus 3",
+      "family": "opus",
+      "price": [
+        15,
+        75,
+        1.5,
+        18.75
+      ],
+      "write1h": 30,
+      "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "checked": "2026-12-17"
+    },
+    {
+      "id": "claude-sonnet-5-6",
+      "name": "Sonnet 5.6",
+      "family": "sonnet",
+      "price": [
+        2,
+        10,
+        0.1,
+        2.5
+      ],
+      "write1h": 4,
+      "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "checked": "2026-12-25"
+    },
+    {
+      "id": "claude-sonnet-5-5",
+      "name": "Sonnet 5.5",
+      "family": "sonnet",
+      "price": [
+        2,
+        10,
+        0.1,
+        2.5
+      ],
+      "write1h": 4,
+      "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "checked": "2026-12-25"
+    },
+    {
+      "id": "claude-sonnet-5",
+      "name": "Sonnet 5",
+      "family": "sonnet",
+      "price": [
+        2,
+        10,
+        0.2,
+        2.5
+      ],
+      "write1h": 4,
+      "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "checked": "2026-12-25"
+    },
+    {
+      "id": "claude-sonnet-4-6",
+      "name": "Sonnet 4.6",
+      "family": "sonnet",
+      "price": [
+        3,
+        15,
+        0.3,
+        3.75
+      ],
+      "write1h": 6,
+      "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "checked": "2026-12-25"
+    },
+    {
+      "id": "claude-sonnet-4-5",
+      "name": "Sonnet 4.5",
+      "family": "sonnet",
+      "price": [
+        3,
+        15,
+        0.3,
+        3.75
+      ],
+      "write1h": 6,
+      "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "checked": "2026-12-25"
+    },
+    {
+      "id": "claude-sonnet-4",
+      "name": "Sonnet 4",
+      "family": "sonnet",
+      "price": [
+        3,
+        15,
+        0.3,
+        3.75
+      ],
+      "write1h": 6,
+      "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "checked": "2026-12-25"
+    },
+    {
+      "id": "claude-sonnet-3-7",
+      "name": "Sonnet 3.7",
+      "family": "sonnet",
+      "price": [
+        3,
+        15,
+        0.3,
+        3.75
+      ],
+      "write1h": 6,
+      "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "checked": "2026-12-17"
+    },
+    {
+      "id": "claude-sonnet-3-5",
+      "name": "Sonnet 3.5",
+      "family": "sonnet",
+      "price": [
+        3,
+        15,
+        0.3,
+        3.75
+      ],
+      "write1h": 6,
+      "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "checked": "2026-12-17"
+    },
+    {
+      "id": "claude-sonnet-3",
+      "name": "Sonnet 3",
+      "family": "sonnet",
+      "price": [
+        3,
+        15,
+        0.3,
+        3.75
+      ],
+      "write1h": 6,
+      "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "checked": "2026-12-17"
+    },
+    {
+      "id": "claude-haiku-5-5",
+      "name": "Haiku 5.5",
+      "family": "haiku",
+      "price": [
+        0.1,
+        0.5,
+        0.01,
+        0.125
+      ],
+      "write1h": 0.2,
+      "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "checked": "2026-12-25",
+      "long": {
+        "over": 100000,
+        "price": [
+          0.5,
+          2.5,
+          0.05,
+          0.625
+        ],
+        "write1h": 1
+      }
+    },
+    {
+      "id": "claude-haiku-4-5",
+      "name": "Haiku 4.5",
+      "family": "haiku",
+      "price": [
+        1,
+        5,
+        0.1,
+        1.25
+      ],
+      "write1h": 2,
+      "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "checked": "2026-12-25"
+    },
+    {
+      "id": "claude-haiku-5",
+      "name": "Haiku 5",
+      "family": "haiku",
+      "price": [
+        1,
+        5,
+        0.1,
+        1.25
+      ],
+      "write1h": 2,
+      "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "checked": "2026-12-17"
+    },
+    {
+      "id": "claude-haiku-3-5",
+      "name": "Haiku 3.5",
+      "family": "haiku",
+      "price": [
+        0.8,
+        4,
+        0.08,
+        1
+      ],
+      "write1h": 1.6,
+      "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "checked": "2026-12-17"
+    },
+    {
+      "id": "claude-haiku-3",
+      "name": "Haiku 3",
+      "family": "haiku",
+      "price": [
+        0.25,
+        1.25,
+        0.03,
+        0.3125
+      ],
+      "write1h": 0.5,
+      "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "checked": "2026-12-17"
+    },
     {
       "id": "gemini-2.5-flash",
       "name": "Gemini 2.5 Flash",
@@ -71,7 +501,16 @@
         0
       ],
       "source": "https://ai.google.dev/gemini-api/docs/pricing",
-      "checked": "2026-12-17"
+      "checked": "2026-12-25",
+      "long": {
+        "over": 200000,
+        "price": [
+          4,
+          18,
+          0.4,
+          0
+        ]
+      }
     },
     {
       "id": "gemini-3.8-flash",
@@ -436,8 +875,17 @@
         0
       ],
       "source": "https://developers.openai.com/api/docs/pricing",
-      "checked": "2026-12-17",
-      "aliases": []
+      "checked": "2026-12-25",
+      "aliases": [],
+      "long": {
+        "over": 272000,
+        "price": [
+          5,
+          22.5,
+          0.5,
+          0
+        ]
+      }
     },
     {
       "id": "gpt-5.4-mini",
@@ -464,7 +912,16 @@
         0
       ],
       "source": "https://developers.openai.com/api/docs/pricing",
-      "checked": "2026-12-17"
+      "checked": "2026-12-25",
+      "long": {
+        "over": 272000,
+        "price": [
+          10,
+          45,
+          1,
+          0
+        ]
+      }
     },
     {
       "id": "gpt-5.6-luna",
@@ -477,7 +934,16 @@
         0.25
       ],
       "source": "https://developers.openai.com/api/docs/pricing",
-      "checked": "2026-12-17"
+      "checked": "2026-12-25",
+      "long": {
+        "over": 272000,
+        "price": [
+          0.4,
+          1.8,
+          0.04,
+          0.5
+        ]
+      }
     },
     {
       "id": "gpt-5.6-sol",
@@ -490,8 +956,17 @@
         6.25
       ],
       "source": "https://developers.openai.com/api/docs/pricing",
-      "checked": "2026-12-17",
-      "aliases": []
+      "checked": "2026-12-25",
+      "aliases": [],
+      "long": {
+        "over": 272000,
+        "price": [
+          10,
+          45,
+          1,
+          12.5
+        ]
+      }
     },
     {
       "id": "gpt-5.6-terra",
@@ -504,7 +979,16 @@
         2.5
       ],
       "source": "https://developers.openai.com/api/docs/pricing",
-      "checked": "2026-12-17"
+      "checked": "2026-12-25",
+      "long": {
+        "over": 272000,
+        "price": [
+          4,
+          18,
+          0.4,
+          5
+        ]
+      }
     },
     {
       "id": "gpt-6-astra",
@@ -517,7 +1001,16 @@
         12.5
       ],
       "source": "https://developers.openai.com/api/docs/pricing",
-      "checked": "2026-12-17"
+      "checked": "2026-12-25",
+      "long": {
+        "over": 272000,
+        "price": [
+          20,
+          75,
+          2,
+          25
+        ]
+      }
     },
     {
       "id": "gpt-6-luna",
@@ -530,7 +1023,16 @@
         0.125
       ],
       "source": "https://developers.openai.com/api/docs/pricing",
-      "checked": "2026-12-17"
+      "checked": "2026-12-25",
+      "long": {
+        "over": 272000,
+        "price": [
+          0.2,
+          0.75,
+          0.02,
+          0.25
+        ]
+      }
     },
     {
       "id": "gpt-6-sol",
@@ -543,7 +1045,16 @@
         2.5
       ],
       "source": "https://developers.openai.com/api/docs/pricing",
-      "checked": "2026-12-17"
+      "checked": "2026-12-25",
+      "long": {
+        "over": 272000,
+        "price": [
+          4,
+          15,
+          0.4,
+          5
+        ]
+      }
     },
     {
       "id": "gpt-6.1-sol",
@@ -556,7 +1067,16 @@
         2.5
       ],
       "source": "https://developers.openai.com/api/docs/pricing",
-      "checked": "2026-12-17"
+      "checked": "2026-12-25",
+      "long": {
+        "over": 272000,
+        "price": [
+          4,
+          15,
+          0.2,
+          5
+        ]
+      }
     },
     {
       "id": "gpt-6.1-terra",
@@ -569,7 +1089,16 @@
         1.25
       ],
       "source": "https://developers.openai.com/api/docs/pricing",
-      "checked": "2026-12-17"
+      "checked": "2026-12-25",
+      "long": {
+        "over": 272000,
+        "price": [
+          2,
+          7.5,
+          0.1,
+          2.5
+        ]
+      }
     },
     {
       "id": "gpt-6.2-astra",
@@ -582,7 +1111,16 @@
         10
       ],
       "source": "https://developers.openai.com/api/docs/pricing",
-      "checked": "2026-12-17"
+      "checked": "2026-12-25",
+      "long": {
+        "over": 272000,
+        "price": [
+          16,
+          60,
+          0.8,
+          20
+        ]
+      }
     },
     {
       "id": "gpt-6.2-sol",
@@ -592,11 +1130,20 @@
         2,
         10,
         0.1,
-        0
+        2.5
       ],
       "source": "https://developers.openai.com/api/docs/pricing",
-      "checked": "2026-12-17",
-      "aliases": []
+      "checked": "2026-12-25",
+      "aliases": [],
+      "long": {
+        "over": 272000,
+        "price": [
+          4,
+          15,
+          0.2,
+          5
+        ]
+      }
     },
     {
       "id": "gpt-6.3-astra",
@@ -609,7 +1156,16 @@
         10
       ],
       "source": "https://developers.openai.com/api/docs/pricing",
-      "checked": "2026-12-17"
+      "checked": "2026-12-25",
+      "long": {
+        "over": 272000,
+        "price": [
+          16,
+          60,
+          0.8,
+          20
+        ]
+      }
     },
     {
       "id": "grok-4.5",
@@ -625,7 +1181,16 @@
         0
       ],
       "source": "https://docs.grok.com/developers/pricing",
-      "checked": "2026-12-17"
+      "checked": "2026-12-25",
+      "long": {
+        "over": 199999,
+        "price": [
+          4,
+          12,
+          0.6,
+          0
+        ]
+      }
     },
     {
       "id": "grok-4.6",
@@ -641,7 +1206,16 @@
         0
       ],
       "source": "https://docs.grok.com/developers/pricing",
-      "checked": "2026-12-17"
+      "checked": "2026-12-25",
+      "long": {
+        "over": 199999,
+        "price": [
+          4,
+          12,
+          1,
+          0
+        ]
+      }
     },
     {
       "id": "grok-4.7",
@@ -657,7 +1231,16 @@
         0
       ],
       "source": "https://docs.grok.com/developers/pricing",
-      "checked": "2026-12-17"
+      "checked": "2026-12-25",
+      "long": {
+        "over": 199999,
+        "price": [
+          4,
+          12,
+          1,
+          0
+        ]
+      }
     },
     {
       "id": "grok-4.7-build-fast",
@@ -673,7 +1256,16 @@
         0
       ],
       "source": "https://docs.grok.com/developers/pricing",
-      "checked": "2026-12-17"
+      "checked": "2026-12-25",
+      "long": {
+        "over": 199999,
+        "price": [
+          6,
+          18,
+          1.5,
+          0
+        ]
+      }
     },
     {
       "id": "k3",

@@ -1,7 +1,8 @@
-// Public API list prices, USD per 1M tokens: [input, output, cacheRead, cacheWrite].
-// One table: data/prices.json plus optional fragments data/prices.d/*.json (same shape, merged in name order).
-// Shape: { "models": [ { "id": "gpt-6.2-sol", "aliases": ["..."], "name": "GPT-6.2 Sol", "family": "gpt",
-//                        "price": [2, 10, 0.1, 2.5], "source": "https://...", "checked": "2026-12-17" } ] }
+// Public API list prices, USD per 1M tokens. One table: data/prices.json plus optional fragments data/prices.d/*.json
+// (same shape, merged in name order):
+//   { "models": [ { "id": "gpt-6.2-sol", "aliases": [], "name": "GPT-6.2 Sol", "family": "gpt",
+//                   "price": [input, output, cacheRead, cacheWrite], "write1h": cache write kept for an hour,
+//                   "long": { "over": prompt tokens, "price": […], "write1h": … }, "source": "https://…", "checked": "…" } ] }
 // Models without a public price stay unpriced: their tokens are counted, their cost is not (the page says so).
 import fs from 'node:fs';
 import path from 'node:path';
@@ -34,18 +35,9 @@ export function loadPrices(dir = path.join(ROOT, 'data')) {
   return table;
 }
 
-// Claude ids follow a pattern, so prices are computed instead of listed one by one.
-// Claude ids follow a pattern, so prices are computed instead of listed one by one — but only for versions that
-// exist (checked 2026-12-17) and only when nothing but a known suffix follows the version. "claude-opus-4-10",
-// "claude-sonnet-4-5-local" or a future model stay unpriced instead of inheriting a neighbour's price.
-const CLAUDE_KNOWN = {
-  opus: ['3', '4', '4.1', '4.5', '4.6', '4.7', '4.8', '5', '5.5'],
-  sonnet: ['3', '3.5', '3.7', '4', '4.5', '4.6', '5', '5.5'],
-  haiku: ['3', '3.5', '4.5', '5', '5.5'],
-  fable: ['5', '5.1', '5.2'],
-  mythos: ['5', '5.1', '5.2'],
-};
-const OK_SUFFIX = /^(-(high|medium|low|max|xhigh|minimal|thinking|fast))*$/; // effort/mode tags only; no free-form revisions
+// Claude ids are written many ways ("claude-3-5-sonnet", "claude-opus-5-5-high"): read family and version from them.
+// Only a known effort/mode tag may follow the version: "claude-sonnet-4-5-local" is another model and stays unpriced.
+const OK_SUFFIX = /^(-(high|medium|low|max|xhigh|minimal|thinking|fast))*$/;
 export function prettyClaude(id) {
   const s = normModel(id).replace(/^claude-/, '');
   let fam, ver, rest;
@@ -58,30 +50,32 @@ export function prettyClaude(id) {
   }
   return { family: fam, ver, name: `${cap(fam)} ${ver}`, exact: OK_SUFFIX.test(rest) };
 }
-export function claudePrice(family, ver) {
-  const v = String(ver);
-  if (!CLAUDE_KNOWN[family]?.includes(v)) return null;
-  const n = Number(v);
-  let p;
-  switch (family) {
-    case 'fable': case 'mythos': p = n >= 5.2 ? [8, 40, 0.2] : n >= 5.1 ? [10, 50, 0.25] : [10, 50, 1]; break;
-    case 'opus': p = n >= 5.5 ? [4, 20, 0.2] : n >= 4.5 ? [5, 25, 0.5] : [15, 75, 1.5]; break;
-    case 'sonnet': p = n >= 5.5 ? [2, 10, 0.1] : n >= 5 ? [2, 10, 0.2] : [3, 15, 0.3]; break;
-    case 'haiku': p = n >= 5.5 ? [0.1, 0.5, 0.01] : n >= 4.5 ? [1, 5, 0.1] : n >= 3.5 ? [0.8, 4, 0.08] : [0.25, 1.25, 0.03]; break;
-    default: return null;
-  }
-  return [p[0], p[1], p[2], p[0] * 1.25];
+
+// The table row of a model id, or what can be told from the id alone (no price).
+function row(id) {
+  if (!table) loadPrices();
+  const k = normModel(id), c = !table.map.has(k) && prettyClaude(k);
+  const hit = table.map.get(k) || (c && c.exact && table.map.get(`claude-${c.family}-${c.ver.replace('.', '-')}`));
+  return hit || (c ? { name: c.name, family: c.family } : { name: id || 'unknown', family: 'other' });
 }
 
 // → { name, family, price: [in,out,cacheRead,cacheWrite] | null }
 export function modelInfo(id) {
-  if (!table) loadPrices();
-  const k = normModel(id);
-  const hit = table.map.get(k);
-  if (hit) return { name: hit.name || id, family: hit.family || 'other', price: hit.price || null };
-  const c = prettyClaude(k);
-  if (c) return { name: c.name, family: c.family, price: c.exact ? claudePrice(c.family, c.ver) : null };
-  return { name: id || 'unknown', family: 'other', price: null };
+  const r = row(id);
+  return { name: r.name || id, family: r.family || 'other', price: r.price || null };
+}
+
+// Cost of one usage record in dollars, or null for a model without a price.
+//   u = { input (uncached), output, cacheRead, cacheWrite, cacheWrite1h (part of cacheWrite kept for an hour),
+//         context (prompt length of this one request; leave out for totals of several requests) }
+export function requestCost(model, u) {
+  const r = row(model);
+  if (!r.price) return null;
+  const tier = r.long && u.context > r.long.over ? r.long : r;
+  const [input, output, cacheRead, cacheWrite = 0] = tier.price;
+  const hour = Math.min(u.cacheWrite1h || 0, u.cacheWrite || 0);
+  return ((u.input || 0) * input + (u.output || 0) * output + (u.cacheRead || 0) * cacheRead
+    + ((u.cacheWrite || 0) - hour) * cacheWrite + hour * (tier.write1h ?? cacheWrite)) / 1e6;
 }
 
 export function pricesMeta() { if (!table) loadPrices(); return table.meta; }
