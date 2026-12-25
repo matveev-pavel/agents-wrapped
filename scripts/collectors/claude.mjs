@@ -255,16 +255,11 @@ function dayRecords(sc) {
   return Object.fromEntries(Object.entries(records).map(([d, r]) => [d, JSON.stringify(r)]));
 }
 
-// The snapshots of one profile are copies of each other, taken at different times: of a day, the one with the most
-// messages is the record.
-// → { days (see statsDays), mix: model → [input, output, cacheRead, cacheWrite] totals }
+// The snapshots of one profile are copies taken at different times: the latest one is right for every day it has.
 function combineStats(caches, year) {
-  const days = {}, mix = {};
-  for (const sc of caches) {
-    for (const [d, day] of Object.entries(statsDays(sc, year))) if (!(days[d]?.messages >= day.messages)) days[d] = day;
-    for (const [m, u] of Object.entries(sc.modelUsage || {})) mergeAgg(mix, { [m]: kinds(u) });
-  }
-  return { days, mix };
+  const byDate = [...caches].sort((a, b) => (a.lastComputedDate || '').localeCompare(b.lastComputedDate || ''));
+  const mix = Object.entries(byDate.at(-1)?.modelUsage || {}).map(([m, u]) => [m, kinds(u)]);
+  return { days: Object.assign({}, ...byDate.map(sc => statsDays(sc, year))), mix: Object.fromEntries(mix) };
 }
 
 // The tokens of an incomplete day, as a range with its API price: the split into input, output and cache follows the

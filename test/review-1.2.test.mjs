@@ -89,7 +89,7 @@ test('Codex voice: a conversation that runs over two pages of a session is one r
   assert.deepEqual([res.parts.direct.A.prompts, res.parts.direct.A.longestPrompt.words], [1, 3]);
 });
 
-test('copies of a profile are one record of a day: the snapshot with the most messages, not their sum', async () => {
+test('copies of a profile are one record of a day: the latest snapshot, not their sum', async () => {
   const snapshot = (messageCount, tokens) => JSON.stringify({ dailyActivity: [{ date: '2026-01-05', messageCount, sessionCount: 1, toolCallCount: 9 }],
     dailyModelTokens: [{ date: '2026-01-05', tokensByModel: { 'claude-sonnet-5-5': tokens } }], modelUsage: {} });
   const res = await run('claude', {
