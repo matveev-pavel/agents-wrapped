@@ -136,7 +136,7 @@ test('hours of a project include its sessions without a request', () => {
   one.prompt(at(5), 'go'); one.event(at(5) + 9 * 60000); one.end();
   two.event(at(6)); two.event(at(6) + 9 * 60000); two.end();
   const p = buildData(b.result(), { year: 2026 }).projects[0];
-  assert.deepEqual([p.hours, p.sessions], [0.3, 1]);
+  assert.deepEqual([p.hours, p.sessions], [0.3, 2]);
 });
 
 test('claude.ai export: a conversation without a message of the person leaves no time behind', () => {
