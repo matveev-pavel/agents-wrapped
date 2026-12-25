@@ -86,7 +86,7 @@ Limits:
 - Claude Code before 2.1.354 saved token totals two to three times too high, and newer versions correct them only for days whose transcripts are still on disk ([Claude Code changelog](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md)). So for a day taken from the statistics before that release the page counts from a third to a half of what was saved, and shows the tokens and the value as a range.
 - The statistics have no prompts and no hours: those come only from what is left of the logs and the prompt history.
 - Some agents (Kimi Code among them) do not record that a run was headless: such runs count as yours.
-- Genres come from word lists in English and Russian. A session whose first prompts have none of the words is "not recognized".
+- Genres come from word lists in English and Russian. A session whose first prompts have none of the words is `other` in the JSON (`useCases`); the slide shows only the genres it knows.
 
 ## Top N %
 

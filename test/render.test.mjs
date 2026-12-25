@@ -88,8 +88,8 @@ test('private mode: no project names, first prompt or chat titles in the page', 
 
 test('estimates show as ranges, and a slide has one short footnote at most', async () => {
   const want = {
-    en: ['$47–57K', '19B – 25B tokens', 'Your year in money', 'Estimate from public API prices.', '$37–47K', 'Your biggest month: ', 'And 12% into everything else', 'Longest run without a break: 4 hours 35 minutes'],
-    ru: ['47–57 тыс. $', '19–25 млрд токенов', 'Твой год в деньгах', 'Оценка по открытым ценам API.', '37–47 тыс. $', 'Твой главный месяц — ', 'И ещё 12 % — на всё остальное', 'Дольше всего без перерыва — 4 часа 35 минут'],
+    en: ['$47–57K', '19B – 25B tokens', 'Your year in money', 'Estimate from public API prices.', '$37–47K', 'Your biggest month: ', 'Longest run without a break: 4 hours 35 minutes'],
+    ru: ['47–57 тыс. $', '19–25 млрд токенов', 'Твой год в деньгах', 'Оценка по открытым ценам API.', '37–47 тыс. $', 'Твой главный месяц — ', 'Дольше всего без перерыва — 4 часа 35 минут'],
   };
   const other = d => ({ ...d, useCases: [...d.useCases, { key: 'other', share: 0.12 }] });
   for (const [lang, strings] of Object.entries(want)) {
@@ -106,12 +106,12 @@ test('estimates show as ranges, and a slide has one short footnote at most', asy
   assert.ok((await runPage(renderHtml({ ...RANGED, value: { ...RANGED.value, topPct: null } }, { locale: 'en' }).html).card()).some(s => /^19B\s–\s25B$/.test(s)));
 });
 
-test('what was not recognized is a line under the circles, not a circle; with nothing recognized there is no slide', () => {
+test('what was not recognized is not on the genres slide; with nothing recognized there is no slide', () => {
   const d = clone(SAMPLE);
   d.useCases = [{ key: 'other', share: 0.7 }, { key: 'bugs', share: 0.3 }];
   const page = runPage(renderHtml(d, { locale: 'en' }).html);
   assert.equal(page.slides.match(/border-radius:50%;background:#161412/g).length, 1);
-  assert.match(page.slides, /And 70% into everything else/);
+  assert.ok(!page.slides.includes('70%'));
   d.useCases = [{ key: 'other', share: 1 }];
   assert.ok(!runPage(renderHtml(d, { locale: 'en' }).html).ids.includes('usecases'));
 });

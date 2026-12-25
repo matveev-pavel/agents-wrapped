@@ -748,7 +748,6 @@ if ((D.tools || []).length) {
 }
 
 // 11. Use cases ("genres")
-const OTHER = (D.useCases || []).find(u => u.key === 'other');
 if (GENRES.length) {
   const uc = GENRES.slice(0, 6);
   const cols = ['#161412', '#6C4BFF', '#E2653A', '#FFF6EA', '#0F3B2D', '#55C6F5'];
@@ -771,7 +770,6 @@ if (GENRES.length) {
       <div class="spacer"></div>
       <div style="--u:min(1cqw,.62cqh);position:relative;width:calc(${W}*var(--u));height:calc(${(bottom - top0).toFixed(1)}*var(--u));flex:none;align-self:center" dir="ltr">${circles.map(c => `<div class="pop" style="--d:${.6 + c.i*.15}s;position:absolute;left:calc(${(c.x - c.r).toFixed(2)}*var(--u));top:calc(${(c.y - c.r - top0).toFixed(2)}*var(--u));width:calc(${(2*c.r).toFixed(2)}*var(--u));height:calc(${(2*c.r).toFixed(2)}*var(--u));border-radius:50%;background:${cols[c.i]};color:${fg[c.i]};display:grid;place-items:center;text-align:center;padding:1.2cqw"><div dir="auto"><div style="font-weight:800;font-size:${Math.max(5, c.r/3)}cqw;line-height:1">${esc(pct(c.u.share))}</div><div style="font-weight:700;font-size:${Math.max(3.1, c.r/6.4)}cqw;line-height:1.1;margin-top:.8cqw">${esc(genreName(c.u.key))}</div></div></div>`).join('')}</div>
       <div class="spacer"></div>
-      ${OTHER?.share > 0 ? `<div class="foot a" style="--d:1.8s">${th('usecases.other', { share: pct(OTHER.share) })}</div>` : ''}
     </div>` });
 }
 

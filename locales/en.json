@@ -250,8 +250,7 @@
     "Monitor": "Monitoring"
   },
   "usecases": {
-    "title": "What the year went into",
-    "other": "And {share} into everything else"
+    "title": "What the year went into"
   },
   "usecase": {
     "build": "Building apps & sites",
