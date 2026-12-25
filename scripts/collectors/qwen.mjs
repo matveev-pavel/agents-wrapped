@@ -214,7 +214,7 @@ export async function collect(ctx) {
   const split = new Split(ctx);
   const { home, roots } = runtimeRoots(ctx);
   const stats = { sessions: 0, legacy: 0, bad: 0, unreadable: 0, sources: {}, ledgerSessions: 0, background: {} };
-  if (!roots.length) return { parts: {}, coverage: { firstDay: null, partial: false }, notes: ['No Qwen Code data directory found (QWEN_RUNTIME_DIR, QWEN_HOME or ~/.qwen).'] };
+  if (!roots.length) return { parts: {}, coverage: { firstDay: null, logsFrom: null }, notes: ['No Qwen Code data directory found (QWEN_RUNTIME_DIR, QWEN_HOME or ~/.qwen).'] };
   const yearStart = new Date(ctx.year, 0, 1).getTime();
   const seen = new Set();
   const ledger = await readLedger(roots, stats);
@@ -257,7 +257,7 @@ export async function collect(ctx) {
   return {
     parts,
     coverage: {
-      firstDay, partial: !!retention?.enabled,
+      firstDay, logsFrom: retention?.enabled ? firstDay : null,
       retention: {
         setting: 'general.sessionRetention in ~/.qwen/settings.json (off by default; general.cleanupPeriodDays only prunes subagent transcripts)',
         howTo: 'If general.sessionRetention.enabled is true, set maxAge to "400d" or turn it off to keep a full year of sessions.',

@@ -121,9 +121,7 @@ if (flag('list')) {
   process.exit(0);
 }
 
-// An agent only a launcher knows (no collector of its own) is one if it ever ran a tool: a chat without tools is not.
-const isAgent = a => collectorIds().includes(a.id) || a.id === 'claude-app' || Object.values(a.parts).some(p => Object.keys(p.A.tools || {}).length);
-const present = Object.values(agents).filter(a => Object.keys(a.parts).length && isAgent(a));
+const present = Object.values(agents).filter(a => Object.keys(a.parts).length);
 if (!present.length) {
   log(`\nNo AI agent history from ${YEAR} found on this computer.`);
   log(`Checked: ${ids.join(', ')}. Older year? Add --year ${YEAR - 1}.`);
@@ -150,9 +148,8 @@ const cleanRetention = r => r ? { howTo: r.howTo, ...(PRIVATE || !r.setting ? {}
 for (const a of present) {
   dropRecorded(Object.values(a.parts));
   // logsFrom: the first day from which the agent's logs are complete (null: the whole year)
-  const c = a.coverage || {};
-  a.logsFrom = c.logsFrom !== undefined ? c.logsFrom : c.partial && c.retention ? c.firstDay : null;
-  a.covered = { id: a.id, product: a.label, logsFrom: a.logsFrom, retention: a.logsFrom ? cleanRetention(c.retention) : null };
+  a.logsFrom = a.coverage?.logsFrom ?? null;
+  a.covered = { id: a.id, product: a.label, logsFrom: a.logsFrom, retention: a.logsFrom ? cleanRetention(a.coverage.retention) : null };
   a.total = mergeResults(Object.values(a.parts));
   a.data = buildData(a.total, { ...base, brand: a.label, product: a.label, sourceId: a.id, origin: 'total', benchmark: a.id === 'claude', logsFrom: a.logsFrom });
   a.data.coverage.agents = [a.covered];

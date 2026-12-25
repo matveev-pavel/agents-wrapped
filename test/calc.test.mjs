@@ -172,17 +172,19 @@ test('paste marks are not words: the first prompt of the year is the first one w
   assert.deepEqual([b.A.prompts, b.A.promptWords, b.A.firstPrompt.text], [2, 3, 'look at please']);
 });
 
-test('Codex voice: the pieces of one turn of speech are one request', async () => {
+test('Codex voice: a voice conversation is one request, until an ordinary turn', async () => {
   const item = (s, type, payload) => ({ timestamp: new Date(at(5, 10, 0) + s * 1000).toISOString(), type, payload });
-  const said = (s, role, text) => item(s, 'realtime_item', { type: 'transcript_segment', role, text });
+  const said = (s, role, text, realtime_session_id = 'r1') => item(s, 'realtime_item', { type: 'transcript_segment', role, text, realtime_session_id });
   await home({ '.codex/sessions/2026/01/05/rollout-2026-01-05T10-00-00-v.jsonl': jsonl([
     item(0, 'session_meta', { id: 'v', cwd: '/p', originator: 'Codex Desktop', source: 'vscode' }),
-    said(1, 'user', 'so we are building'), said(2, 'user', 'a robot'), said(3, 'assistant', 'go on'),
-    said(4, 'user', 'it is yellow'), item(5, 'event_msg', { type: 'task_started' }), said(6, 'user', 'and red'),
+    said(1, 'user', 'so we are building'), said(2, 'assistant', 'go on'), item(3, 'event_msg', { type: 'task_started' }), said(4, 'user', 'a robot'),
+    item(5, 'event_msg', { type: 'user_message', message: 'typed by hand' }),
+    said(6, 'user', 'and it is red'),
+    said(7, 'user', 'another talk', 'r2'),
   ]) }, async run => {
     const A = (await run('codex')).parts.direct.A;
-    assert.equal(A.prompts, 3);
-    assert.equal(A.longestPrompt.words, 6);
+    assert.equal(A.prompts, 4);
+    assert.equal(A.longestPrompt.words, 6); // "so we are building a robot"
   });
 });
 

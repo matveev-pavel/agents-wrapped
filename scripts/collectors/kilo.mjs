@@ -210,5 +210,5 @@ export async function collect(ctx) {
   if (st.unreadable) notes.push(`${st.unreadable} Kilo files could not be read.`);
   if (st.badV1) notes.push(`${st.badV1} kilo.db messages (table message) had unreadable data and were skipped or taken from session_message.`);
   notes.push('kilo.db does not record whether a session came from the CLI or the editor; editor sessions are recognised only by editor context or Agent Manager worktrees.');
-  return { parts, coverage: { firstDay: days[0] || null, partial: false }, notes };
+  return { parts, coverage: { firstDay: days[0] || null, logsFrom: null }, notes };
 }

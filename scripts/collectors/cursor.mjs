@@ -312,5 +312,5 @@ export async function collect(ctx) {
   const parts = split.result();
   for (const p of Object.values(parts)) p.extra.cursor = stats;
   const firstDay = dataDays(parts)[0] || null;
-  return { parts, coverage: { firstDay, partial: false }, notes };
+  return { parts, coverage: { firstDay, logsFrom: null }, notes };
 }

@@ -249,5 +249,5 @@ export async function collect(ctx) {
   else notes.push(`Read ${st.files} Aider history files. Aider rounds token counts (e.g. 8.2k) and logs only each run's start time, so Aider tokens and hours are approximate.`);
   if (truncated) notes.push('Folder scan for Aider history stopped early (too many folders); some projects may be missed.');
   notes.push('Aider history files outside project folders seen by other agents and outside ~/Projects-like folders are not found.');
-  return { parts, coverage: { firstDay: days[0] || null, partial: false }, notes };
+  return { parts, coverage: { firstDay: days[0] || null, logsFrom: null }, notes };
 }

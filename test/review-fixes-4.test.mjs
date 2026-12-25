@@ -129,20 +129,18 @@ test('opencode: an exchange through claude-agent is skipped whole, other exchang
 
 // ---------- launchers ----------
 async function launcherSnapshot(home, lid) {
-  const { ctx, launchers } = await makeContext({ year: 2026, home, env: {}, platform: 'darwin', log: () => {}, launchers: [lid] });
+  const { launchers } = await makeContext({ year: 2026, home, env: {}, platform: 'darwin', log: () => {}, launchers: [lid] });
   const l = launchers.find(x => x.id === lid);
-  const res = await l.mod.collect({ ...ctx, foundSessionIds: new Set() });
-  const agents = Object.fromEntries((res.agents || (res.parts ? [{ agent: res.agent, parts: res.parts }] : [])).map(a => [a.agent, numbers({ parts: a.parts })]));
   const { firstDay, lastDay, ...stats } = l.data?.stats || {};
-  return { agents, stats, sessions: l.data?.sessions.size };
+  return { stats, sessions: l.data?.sessions.size };
 }
 
-test('t3code: a second copy of the state dir (userdata and dev) does not double threads, prompts or tokens', async () => {
+test('t3code: a second copy of the state dir (userdata and dev) does not double threads', async () => {
   const dir = tmp();
   try {
     fs.cpSync(path.join(FIX, 't3code', 'home'), dir, { recursive: true });
     const base = await launcherSnapshot(dir, 't3code');
-    assert.ok(base.agents.muse, 'T3-only driver read from statev2.sqlite');
+    assert.ok(base.stats.threads, 'threads read from statev2.sqlite');
     fs.cpSync(path.join(dir, '.t3', 'userdata'), path.join(dir, '.t3', 'dev'), { recursive: true });
     assert.deepEqual(await launcherSnapshot(dir, 't3code'), base);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
@@ -189,7 +187,7 @@ test('bb: a thread that ran two agent sessions, one of them in agent logs, adds 
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('conductor: a chat started by another chat\'s agent is a child in collect() and in the message count', async () => {
+test('conductor: a chat started by another chat\'s agent is a child, its task not a human message', async () => {
   const dir = tmp();
   try {
     // openDb keeps one snapshot of a file per process: the changed database lives in its own copy of the home
@@ -203,8 +201,6 @@ test('conductor: a chat started by another chat\'s agent is a child in collect()
     db.prepare(`INSERT INTO session_messages (id, session_id, role, content, created_at, sent_at) VALUES ('m9', 's-muse-sub', 'user', 'Sub-task from the agent', ?, ?)`).run(at, at);
     db.close();
     const got = await launcherSnapshot(dir, 'conductor');
-    assert.equal(got.agents.muse.conductor.prompts, base.agents.muse.conductor.prompts, 'no prompt');
-    assert.equal(got.agents.muse.conductor.sessions, base.agents.muse.conductor.sessions, 'no session');
     assert.equal(got.stats.messages, base.stats.messages, 'not a human message');
     assert.equal(got.stats.childThreads, base.stats.childThreads + 1);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }

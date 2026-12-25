@@ -203,5 +203,5 @@ export async function collect(ctx) {
   if (st.contextOnly) notes.push(`${st.contextOnly} old Kimi CLI sessions have only context.jsonl without timestamps: not counted.`);
   if (st.copies) notes.push(`${st.copies} duplicate Kimi session(s) in another home skipped (one copy per session id).`);
   if (st.bad || st.unreadable) notes.push(`Skipped ${st.bad} bad JSON lines, ${st.unreadable} unreadable state files.`);
-  return { parts, coverage: { firstDay: days[0] || null, partial: false }, notes };
+  return { parts, coverage: { firstDay: days[0] || null, logsFrom: null }, notes };
 }

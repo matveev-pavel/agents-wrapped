@@ -60,16 +60,5 @@
     }
    }
   }
- },
- "launcherCollect": {
-  "hermes-agent": {
-   "parts": {
-    "vibe-kanban": {
-     "sessions": 1,
-     "prompts": 1,
-     "assistantTurns": 1
-    }
-   }
-  }
  }
 }

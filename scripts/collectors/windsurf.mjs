@@ -26,5 +26,5 @@ export async function collect(ctx) {
   else if (app.length) notes.push('Windsurf is installed, but its Cascade history is encrypted or absent: nothing to count locally.');
   else notes.push('No Windsurf data found.');
   if (devin.length) notes.push('Devin Desktop (renamed Windsurf) logs were found but are not read yet.');
-  return { parts: {}, coverage: { firstDay: null, partial: false }, notes };
+  return { parts: {}, coverage: { firstDay: null, logsFrom: null }, notes };
 }

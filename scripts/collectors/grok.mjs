@@ -207,5 +207,5 @@ export async function collect(ctx) {
   if (st.sessions) notes.push('Tokens and USD come from usage.json (per turn, costUsdTicks); cache is subtracted from input, reasoning is inside output.');
   if (st.hostUsage) notes.push(`${st.hostUsage} sessions took usage from agent-host/sessions.`);
   if (issues.files || issues.lines) notes.push(`Skipped ${issues.files} unreadable files or sessions, ${issues.lines} bad JSONL lines.`);
-  return { parts, coverage: { firstDay: days[0] || null, partial: false }, notes };
+  return { parts, coverage: { firstDay: days[0] || null, logsFrom: null }, notes };
 }

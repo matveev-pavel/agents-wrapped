@@ -147,5 +147,5 @@ export async function collect(ctx) {
   if (st.inherited) notes.push(`${st.inherited} entries copied from a parent session by fork/clone skipped.`);
   if (st.bad) notes.push(`Skipped ${st.bad} bad JSON lines.`);
   if (dropped) notes.push(`${dropped} duplicate session file(s) in another Pi root skipped (one copy per session id).`);
-  return { parts, coverage: { firstDay: days[0] || null, partial: false }, notes };
+  return { parts, coverage: { firstDay: days[0] || null, logsFrom: null }, notes };
 }

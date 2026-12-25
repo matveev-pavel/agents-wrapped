@@ -264,5 +264,5 @@ export async function collect(ctx) {
   if (st.vscLowerBound) notes.push('VS Code Copilot Chat keeps only the last model call\'s prompt size per request and no cache data: its input tokens are a lower bound.');
   if (st.vscOther) notes.push(`${st.vscOther} VS Code chat requests to other extensions' participants skipped.`);
   if (st.vscBad) notes.push(`${st.vscBad} VS Code chat session files could not be read.`);
-  return { parts, coverage: { firstDay: days[0] || null, partial: false }, notes };
+  return { parts, coverage: { firstDay: days[0] || null, logsFrom: null }, notes };
 }

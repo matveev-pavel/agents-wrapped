@@ -245,5 +245,5 @@ export async function collect(ctx) {
   if (st.claudeAgent) notes.push(`${st.claudeAgent} exchanges through the claude-agent provider skipped: Claude Code logs them itself.`);
   if (st.sessions) notes.push('Cost comes from OpenCode\'s own cost field when it is non-zero; subscription replies (cost 0) are priced from the table.');
   if (st.invalid || st.unreadable) notes.push(`Skipped ${st.invalid} bad JSON records, ${st.unreadable} unreadable files.`);
-  return { parts, coverage: { firstDay: days[0] || null, partial: false }, notes };
+  return { parts, coverage: { firstDay: days[0] || null, logsFrom: null }, notes };
 }

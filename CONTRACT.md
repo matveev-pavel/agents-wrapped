@@ -103,9 +103,8 @@ export async function collect(ctx) {
     parts: split.result(),               // { direct: {A, minuteMap, extra}, bb: {...}, t3code: {...} }
     coverage: {                          // optional but expected
       firstDay: '2026-03-02',            // first day with data this year (or null)
-      partial: false,                    // true if the tool deleted older history (auto-cleanup)
-      logsFrom: null,                    // first day from which the logs are complete (null: the whole year); left out,
-                                         // it is firstDay when partial has a retention, else null
+      logsFrom: null,                    // first day from which the logs are complete: set it when the tool deleted
+                                         // older history, null when they cover the whole year
       retention: { setting: 'cleanupPeriodDays in ~/.claude/settings.json', howTo: 'Set "cleanupPeriodDays": 400 to keep a full year.' } // when the tool auto-deletes
     },
     notes: ['English one-liners: what could not be read, assumptions'],
@@ -121,7 +120,7 @@ Session semantics (see `scripts/lib/agg.mjs`):
   summaries, `<command-…>` envelopes and messages from other agents. Slash commands count (`/foo`), so do `$skill` calls;
   commands that manage the app (`/clear`, `/exit`, `/model`, `/mcp`, …) and shell lines (`!cmd`) do not: `prompt()`
   drops them for every agent (`scripts/lib/common.mjs`), and strips paste marks (`[Pasted text …]`, `[Image …]`).
-  Speech logged in pieces is one request per turn.
+  A voice conversation logged in pieces is one request, until the next ordinary turn.
 - **Tokens, never twice**: `input` = uncached input only (OpenAI-style logs: `input_tokens - cached_input_tokens`),
   `cacheRead`, `cacheWrite` (Anthropic `cache_creation`), `output` (OpenAI `output_tokens` already includes reasoning;
   pass `reasoning` for information only). If the source writes running totals, take deltas or the last total.
@@ -158,8 +157,6 @@ prompt is longer than `over` (the whole request is billed by them). Claude ids i
 (`claude-3-5-sonnet-…`, effort suffixes) find their row by family and version. A model without a public price stays
 unpriced; don't guess.
 
-An agent that only a launcher knows (no collector of its own) is listed only if it ever ran a tool.
-
 ## Launcher module
 
 ```js
@@ -183,7 +180,9 @@ export async function load(ctx) {          // null if the launcher was never use
 // ctx.foundSessionIds (Set) holds every agent session id the collectors found, so only the rest is added.
 // May return { agents: [{ agent, agentLabel, parts }, …] } to report several agents at once.
 export async function collect(ctx) { /* same return shape as a collector; use new Split(ctx) and session({ …, via: id }).
-                                     Add agent: 'codex' (a collector id) so the time counts for that agent; otherwise it counts as the launcher itself. */ }
+                                     Add agent: 'codex' (a collector id) so the time counts for that agent; otherwise it counts as the launcher itself.
+                                     An agent without a collector of its own is returned only if it ran tools (ranTools in _util.mjs):
+                                     a launcher whose store has no tool calls needs no collect(). */ }
 ```
 
 `agentHomes[agentId]` lists directories that play the same role as that collector's default data root — the value

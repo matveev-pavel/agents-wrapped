@@ -260,7 +260,7 @@ export async function collect(ctx) {
   return {
     parts,
     coverage: {
-      firstDay: days[0] || null, partial: st.capped,
+      firstDay: days[0] || null, logsFrom: st.capped ? days[0] || null : null,
       retention: { setting: 'Built into Warp: at most 200 agent conversations and 10,000 AI queries', howTo: 'Not configurable; Warp deletes the oldest conversations automatically.' },
     },
     notes,

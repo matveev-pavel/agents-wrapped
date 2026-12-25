@@ -146,7 +146,7 @@
   },
   "timeline": {
     "busiest": "Busiest month: {month}, {hours}",
-    "partial": "Faded months are counted from prompts: their logs were deleted."
+    "partial": "Faded months are incomplete: some logs are gone."
   },
   "where": {
     "title": "Where the work happened",

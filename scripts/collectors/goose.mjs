@@ -201,5 +201,5 @@ export async function collect(ctx) {
   if (via) notes.push(`Goose sessions run through another agent's CLI (${via}) are left to that agent's own logs: not counted as Goose.`);
   if (st.copies) notes.push(`${st.copies} duplicate Goose session(s) in another database skipped (one copy per session id).`);
   if (st.crossYear) notes.push(`${st.crossYear} Goose sessions cross a year boundary: their token totals without ledger rows are split by the share of replies in ${year}.`);
-  return { parts, coverage: { firstDay: days[0] || null, partial: false }, notes };
+  return { parts, coverage: { firstDay: days[0] || null, logsFrom: null }, notes };
 }

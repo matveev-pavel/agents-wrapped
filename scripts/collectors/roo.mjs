@@ -54,5 +54,5 @@ export async function collect(ctx) {
   else if (!days.length) notes.push(`No Roo Code activity in ${year}.`);
   if (unknownModel) notes.push(`${unknownModel} Roo Code replies without a model tag are counted as model "unknown".`);
   if (unreadable) notes.push(`${unreadable} Roo Code tasks could not be read.`);
-  return { parts, coverage: { firstDay: days[0] || null, partial: false }, notes };
+  return { parts, coverage: { firstDay: days[0] || null, logsFrom: null }, notes };
 }

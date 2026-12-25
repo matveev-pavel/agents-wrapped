@@ -19,7 +19,7 @@ import { createHash } from 'node:crypto';
 import { Split } from '../lib/via.mjs';
 import { openDb } from '../lib/io.mjs';
 import { collectorIds } from '../lib/ctx.mjs';
-import { Span, addSession, agentId, expandHome, labelFromId, listDir, parseJson, readJsonFile, safeAll, tableSet, yearRange } from './_util.mjs';
+import { Span, addSession, agentId, expandHome, labelFromId, listDir, parseJson, readJsonFile, safeAll, tableSet, yearRange, ranTools } from './_util.mjs';
 
 export const id = 'orca';
 export const label = 'Orca';
@@ -255,7 +255,7 @@ export async function collect(ctx) {
       }
     } finally { db.close(); }
   }
-  const agents = [...splits].map(([agent, split]) => ({ agent, agentLabel: labelFromId(agent), parts: split.result() })).filter(a => Object.keys(a.parts).length);
+  const agents = [...splits].map(([agent, split]) => ({ agent, agentLabel: labelFromId(agent), parts: split.result() })).filter(a => ranTools(a.parts));
   if (!agents.length) return { parts: {}, notes };
   notes.push(`Read from Orca's chat journal (no agent collector): ${agents.map(a => a.agentLabel).join(', ')}. No token counts.`);
   return { ...agents[0], agents, notes };

@@ -177,5 +177,5 @@ export async function collect(ctx) {
   if (st.crossYear) notes.push(`${st.crossYear} Zed threads cross a year boundary: their token totals are split by the share of replies in ${year}.`);
   if (st.copies) notes.push(`${st.copies} duplicate Zed thread(s) in another data dir skipped (one copy per thread id).`);
   if (st.bad) notes.push(`${st.bad} Zed threads could not be decoded.`);
-  return { parts, coverage: { firstDay: days[0] || null, partial: false }, notes };
+  return { parts, coverage: { firstDay: days[0] || null, logsFrom: null }, notes };
 }

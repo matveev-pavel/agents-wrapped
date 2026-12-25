@@ -121,5 +121,5 @@ export async function collect(ctx) {
   if (st.crossYear) notes.push(`${st.crossYear} Droid sessions cross a year boundary: their token totals are split by the share of replies in ${year}.`);
   if (st.noSettings) notes.push(`${st.noSettings} Droid sessions have no .settings.json (no token data).`);
   if (st.bad) notes.push(`${st.bad} unreadable Droid transcript lines skipped.`);
-  return { parts, coverage: { firstDay: days[0] || null, partial: false }, notes };
+  return { parts, coverage: { firstDay: days[0] || null, logsFrom: null }, notes };
 }

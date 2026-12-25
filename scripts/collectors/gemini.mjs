@@ -178,7 +178,7 @@ export async function collect(ctx) {
   return {
     parts,
     coverage: {
-      firstDay, partial: !!retention,
+      firstDay, logsFrom: retention ? firstDay : null,
       retention: { setting: 'general.sessionRetention in ~/.gemini/settings.json', howTo: 'If general.sessionRetention.enabled is true, set maxAge to "400d" (or disable it) to keep a full year of chats.' },
     },
     notes,

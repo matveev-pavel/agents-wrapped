@@ -298,7 +298,7 @@ async function readRollout(file, meta, yearStart, yearEnd, carry) {
   let model = meta.model || 'unknown';
   let automation = meta.automation || meta.source === 'automation' || meta.threadSource === 'automation';
   const legacyUsage = [], recordedUsage = [];
-  let voice = null; // the spoken request still going on: nothing answered it yet
+  let voice = null; // { id, action }: the request of the voice conversation going on
   let badLines = 0, records = 0, resets = 0, turn = 0, previousTotal = meta.pageBase > 0 ? carry : undefined; // a restart (no page base) keeps its own totals
 
   function addUsage(target, ts, delta, modelId, turnNumber, oneRequest) {
@@ -337,7 +337,6 @@ async function readRollout(file, meta, yearStart, yearEnd, carry) {
   }
 
   function message(ts, kind, text, fromEvent) {
-    if (kind === 'reply') voice = null;
     if (kind === 'prompt' && AUTOMATION.test(text)) {
       automation = true; // the automation's own instructions
       return;
@@ -351,6 +350,7 @@ async function readRollout(file, meta, yearStart, yearEnd, carry) {
       return;
     }
     pairedMessages.set(key, { fromEvent, ts, turn });
+    if (kind === 'prompt') voice = null; // an ordinary turn ends the voice conversation's request
     actions.push({ ts, kind, text, model });
   }
 
@@ -395,7 +395,6 @@ async function readRollout(file, meta, yearStart, yearEnd, carry) {
 
     if (p.type === 'task_started' || p.type === 'turn_started' || p.type === 'task_complete' || p.type === 'turn_complete') {
       turn++;
-      voice = null;
       pairedMessages.clear();
     }
     if (p.type === 'turn_aborted') {
@@ -410,15 +409,14 @@ async function readRollout(file, meta, yearStart, yearEnd, carry) {
       else message(ts, 'prompt', text.map(humanText).filter(Boolean).join('\n'), false);
     } else if (p.type === 'message' && p.role === 'assistant') {
       message(ts, 'reply', textParts(p.content).join('\n'), false);
-    } else if (record.type === 'realtime_item' && p.type === 'transcript_segment') {
-      // speech comes in pieces: all of them until the assistant answers or a new turn starts are one request
+    } else if (record.type === 'realtime_item' && p.type === 'transcript_segment' && p.role === 'user' && !meta.isSub) {
+      // a voice conversation is one request, at the time of its first words
       const said = p.text || p.transcript || '';
-      if (p.role !== 'user') voice = null;
-      else if (voice) voice.text += ' ' + said.trim();
-      else if (!meta.isSub) {
+      if (voice && voice.id === p.realtime_session_id) voice.action.text += ' ' + said.trim();
+      else {
         const n = actions.length;
         message(ts, 'prompt', said, false);
-        voice = actions[n] || null;
+        if (actions[n]) voice = { id: p.realtime_session_id, action: actions[n] };
       }
     } else if (CALL_TYPES.has(p.type)) {
       const callId = p.call_id || p.id;
@@ -482,7 +480,7 @@ export async function collect(ctx) {
   const split = new Split(ctx);
   const stats = { missingDirs: 0, directoryErrors: 0, headerErrors: 0, readErrors: 0,
     badLines: 0, duplicateFiles: 0, splitSessions: 0, damagedCopies: 0, untimedOlder: 0, untimedInYear: 0, resets: 0, missingParents: 0, stateUnavailable: false };
-  if (!roots.length) return { parts: {}, coverage: { firstDay: null, partial: false }, notes: ['No Codex home found (CODEX_HOME or ~/.codex).'] };
+  if (!roots.length) return { parts: {}, coverage: { firstDay: null, logsFrom: null }, notes: ['No Codex home found (CODEX_HOME or ~/.codex).'] };
   const files = await listRollouts(roots, year, stats);
   const state = await readState(roots, stats);
   const byId = new Map();
@@ -593,7 +591,7 @@ export async function collect(ctx) {
   const days = dataDays(parts);
   return {
     parts,
-    coverage: { firstDay: days[0] || null, partial: Boolean(stats.untimedInYear || stats.headerErrors || stats.readErrors) },
+    coverage: { firstDay: days[0] || null, logsFrom: null }, // unreadable files are in the notes
     notes,
   };
 }

@@ -137,5 +137,5 @@ export async function collect(ctx) {
   if (st.dbs) notes.push('Crush stores no token counts locally, only the session cost in USD (0 for subscriptions and local models).');
   if (st.missing) notes.push(`${st.missing} Crush projects from projects.json no longer have a database (moved or deleted).`);
   if (st.bad) notes.push(`${st.bad} Crush databases could not be read.`);
-  return { parts, coverage: { firstDay: days[0] || null, partial: false }, notes };
+  return { parts, coverage: { firstDay: days[0] || null, logsFrom: null }, notes };
 }

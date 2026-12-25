@@ -70,19 +70,5 @@
     }
    }
   }
- },
- "launcherCollect": {
-  "muse": {
-   "parts": {
-    "conductor": {
-     "sessions": 1,
-     "prompts": 1,
-     "assistantTurns": 1,
-     "models": [
-      "muse-1"
-     ]
-    }
-   }
-  }
  }
 }

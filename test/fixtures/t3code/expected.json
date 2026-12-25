@@ -72,25 +72,5 @@
     }
    }
   }
- },
- "launcherCollect": {
-  "muse": {
-   "parts": {
-    "t3code": {
-     "sessions": 1,
-     "prompts": 2,
-     "assistantTurns": 2,
-     "tokens": {
-      "input": 1200,
-      "output": 200,
-      "cacheRead": 800,
-      "cacheWrite": 0
-     },
-     "models": [
-      "muse-2"
-     ]
-    }
-   }
-  }
  }
 }

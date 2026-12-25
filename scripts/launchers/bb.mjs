@@ -10,7 +10,7 @@ import path from 'node:path';
 import { Split } from '../lib/via.mjs';
 import { openDb } from '../lib/io.mjs';
 import { collectorIds, importPlugin } from '../lib/ctx.mjs';
-import { Span, addSession, columnSet, labelFromId, listDir, parseJson, safeAll, tableSet, yearRange } from './_util.mjs';
+import { Span, addSession, columnSet, labelFromId, listDir, parseJson, ranTools, safeAll, tableSet, yearRange } from './_util.mjs';
 
 export const id = 'bb';
 export const label = 'bb';
@@ -372,7 +372,7 @@ export async function collect(ctx) {
   const agents = [];
   for (const [agent, split] of splits) {
     const parts = split.result();
-    if (!Object.keys(parts).length) continue;
+    if (!Object.keys(parts).length || (!known.has(agent) && !ranTools(parts))) continue;
     const label = known.has(agent) ? (await importPlugin('collectors', agent).then(m => m.label, () => null)) || agent : labelFromId(agent);
     agents.push({ agent, agentLabel: label, parts });
   }

@@ -225,7 +225,7 @@ export async function collect(ctx) {
   return {
     parts,
     coverage: {
-      firstDay: days[0] || null, partial: st.g1,
+      firstDay: days[0] || null, logsFrom: st.g1 ? days[0] || null : null,
       ...(st.g1 ? { retention: { setting: 'kiro-cli 1.x stores one conversation per folder', howTo: 'Update kiro-cli: version 2 and later keep every conversation.' } } : {}),
     },
     notes,

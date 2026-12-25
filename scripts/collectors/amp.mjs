@@ -122,5 +122,5 @@ export async function collect(ctx) {
   if (st.history) notes.push(`Amp history.jsonl has ${st.history} prompt texts without dates: not counted.`);
   if (st.bad) notes.push(`${st.bad} Amp thread files could not be read.`);
   if (copies > best.size) notes.push(`${copies - best.size} duplicate thread file(s) in another Amp data dir skipped (one copy per thread id).`);
-  return { parts, coverage: { firstDay: days[0] || null, partial: serverOnly }, notes };
+  return { parts, coverage: { firstDay: days[0] || null, logsFrom: null }, notes };
 }

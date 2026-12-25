@@ -170,5 +170,5 @@ export async function collect(ctx) {
   if (st.automated) notes.push(`${st.automated} scheduled/connector runs counted for tokens and tools only.`);
   if (st.missing) notes.push(`${st.missing} Cline SDK sessions have no messages file.`);
   if (st.unreadable) notes.push(`${st.unreadable} Cline files could not be read.`);
-  return { parts, coverage: { firstDay: days[0] || null, partial: false }, notes };
+  return { parts, coverage: { firstDay: days[0] || null, logsFrom: null }, notes };
 }
