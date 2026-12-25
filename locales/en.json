@@ -5,7 +5,7 @@
   "brand": {
     "all": "AI agents",
     "allWith": "with agents",
-    "allGen": "agents",
+    "allGen": "agent",
     "with": "with {brand}",
     "gen": "{brand}"
   },
@@ -66,6 +66,9 @@
       "other": "{n} words"
     }
   },
+  "coverage": {
+    "since": "{product}: since {date}"
+  },
   "unit": {
     "hour": {
       "one": "hour",
@@ -111,19 +114,19 @@
     }
   },
   "quiz": {
-    "hours": "How many hours did the year add up to?",
+    "hours": "How many hours did the agents work this year?",
     "prompts": "How many prompts did the year add up to?",
     "right": "Correct!",
     "wrong": "Not quite"
   },
   "hours": {
     "unitHours": {
-      "one": "hour {withBrand}",
-      "other": "hours {withBrand}"
+      "one": "hour of {brandGen} work",
+      "other": "hours of {brandGen} work"
     },
     "unitMinutes": {
-      "one": "minute {withBrand}",
-      "other": "minutes {withBrand}"
+      "one": "minute of {brandGen} work",
+      "other": "minutes of {brandGen} work"
     },
     "days": {
       "one": "{n} day around the clock",
@@ -142,14 +145,15 @@
     "restTitle": "The other agents"
   },
   "timeline": {
-    "busiest": "Busiest month: {month}, {hours}"
+    "busiest": "Busiest month: {month}, {hours}",
+    "partial": "Faded months are counted from prompts: their logs were deleted."
   },
   "where": {
     "title": "Where the work happened",
     "direct": "Directly"
   },
   "launcher": {
-    "since": "Since {date}: {share} of agent time",
+    "since": "Since {date}: {share} of agent hours",
     "sinceDate": "Since {date}",
     "stat": {
       "threads": {
@@ -246,7 +250,8 @@
     "Monitor": "Monitoring"
   },
   "usecases": {
-    "title": "What the year went into"
+    "title": "What the year went into",
+    "other": "Not recognized: {share}"
   },
   "usecase": {
     "build": "Building apps & sites",
@@ -258,8 +263,7 @@
     "design": "Design & media",
     "devops": "DevOps & setup",
     "refactor": "Refactoring & cleanup",
-    "testing": "Testing & review",
-    "other": "Everything else"
+    "testing": "Testing & review"
   },
   "langs": {
     "title": "Top languages",
@@ -278,7 +282,7 @@
   },
   "bigday": {
     "title": "Biggest day: {date}",
-    "longest": "Longest session: {duration}"
+    "longest": "Longest run without a break: {duration}"
   },
   "receipts": {
     "title": "The small stuff",
@@ -286,8 +290,8 @@
     "please": "“Please” from you",
     "interrupts": "Interrupted replies",
     "thanks": "“Thanks” from you",
-    "pushback": "Times you pushed back",
-    "wow": "“Wow” and “perfect”",
+    "pushback": "“Doesn’t work”, “that’s wrong”",
+    "wow": "“Awesome”, “amazing”, “perfect”",
     "swears": "Swear words",
     "commits": "Commits",
     "subagents": "Subagents",
@@ -298,7 +302,8 @@
     "title": "What the year would cost at API prices",
     "tokensCompact": "{v} tokens",
     "foot": "Estimate from public list prices.",
-    "unpriced": "{tokens} from models without a price are not included."
+    "unpriced": "{tokens} from models without a price are not included.",
+    "estimate": "Part of the year is an estimate: its logs were deleted."
   },
   "valueSplit": {
     "title": "Where the money would go"
@@ -306,7 +311,8 @@
   "toppct": {
     "big": "Top {pct}",
     "of": "of {product} users",
-    "foot": "Estimate from Anthropic, Jellyfish, Cursor and Viberank data."
+    "foot": "Estimate from Anthropic, Jellyfish, Cursor and Viberank data.",
+    "from": "Based on logs since {date}."
   },
   "persona": {
     "title": "Your type",
@@ -329,7 +335,7 @@
       },
       "shipper": {
         "name": "The Shipper",
-        "desc": "By the number of commits per active day"
+        "desc": "By the number of git commit commands per active day"
       },
       "toolsmith": {
         "name": "The Toolsmith",
@@ -368,9 +374,7 @@
     }
   },
   "summary": {
-    "cardAlt": "Share card with the year in numbers",
-    "historyFrom": "{product} history goes back to {date}.",
-    "partialAgents": "{agents} history is incomplete: some sessions were deleted."
+    "cardAlt": "Share card with the year in numbers"
   },
   "card": {
     "nameYear": "{name}'s {year}",
@@ -384,12 +388,12 @@
     "topTools": "Top tools",
     "inApp": "In the chat app",
     "hours": {
-      "one": "hour {withBrand}",
-      "other": "hours {withBrand}"
+      "one": "hour of {brandGen} work",
+      "other": "hours of {brandGen} work"
     },
     "minutes": {
-      "one": "minute {withBrand}",
-      "other": "minutes {withBrand}"
+      "one": "minute of {brandGen} work",
+      "other": "minutes of {brandGen} work"
     },
     "days": {
       "one": "day",
@@ -402,12 +406,12 @@
     "withAll": "with AI agents",
     "typeAll": "My type",
     "hoursAll": {
-      "one": "hour with agents",
-      "other": "hours with agents"
+      "one": "hour of agent work",
+      "other": "hours of agent work"
     },
     "minutesAll": {
-      "one": "minute with agents",
-      "other": "minutes with agents"
+      "one": "minute of agent work",
+      "other": "minutes of agent work"
     },
     "theme": {
       "orange": "Orange",

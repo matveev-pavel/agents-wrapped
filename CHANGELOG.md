@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.2.0
+
+The numbers were checked against real histories and several were wrong. They are counted anew, by five rules in the README ("How it counts").
+
+- Value and tokens: every request is priced once, at its own rates (hour-long cache writes, long prompts), Opus 5.6 and Sonnet 5.6 included. A day whose Claude Code logs are gone is taken from Claude Code's statistics instead of being added to what is left of the logs; where that is an estimate, the page shows a range.
+- Prompts, hours, days and sessions count only what you started. Sessions started by scripts or other agents add tokens and tools only; `/clear`, `/model` and other commands of the app are not prompts.
+- Hours are called hours of agent work, and parallel work counts once, projects included. The biggest day shows the longest run without a break instead of the longest session.
+- "Top N %" uses only the days that have logs and says from which date.
+- Slides counted from the logs say since when each agent's logs are kept; months with missing logs are faded.
+- Kinds of work are recognized from word lists, Russian included, so far fewer prompts are left out; the rest is a line "Not recognized" instead of the biggest circle.
+- "You pushed back" counts complaints only, and its tile names the words. The "wow" tile does the same.
+- The JSON next to the page is version 3: tokens and value are `{ low, high }`, `longestRun` replaces `longestSession`.
+
 ## 1.1.1
 
 - "Top N %" no longer overstates your place. The curve had too few heavy users: Anthropic publishes only an average and a 90th percentile, and those two fit a wide range of spreads. The spread now comes from Jellyfish, Cursor and Viberank data. For example, $200 per active day is now top 0.5 %, not top 0.1 %.

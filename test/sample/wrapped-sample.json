@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "year": 2026,
   "name": "Sam",
   "credit": "agents-wrapped · matveev.ai/wrapped",
@@ -9,34 +9,10 @@
   "coverage": {
     "firstDay": "2026-01-06",
     "lastDay": "2026-12-12",
-    "partial": false,
     "agents": [
-      {
-        "id": "claude",
-        "product": "Claude Code",
-        "firstDay": "2026-01-06",
-        "partial": false
-      },
-      {
-        "id": "cursor",
-        "product": "Cursor",
-        "firstDay": "2026-01-20",
-        "partial": true,
-        "retention": {
-          "setting": "chat history cleanup",
-          "howTo": "Keep chats for a year in the settings."
-        }
-      },
-      {
-        "id": "gemini",
-        "product": "Gemini CLI",
-        "firstDay": "2026-03-02",
-        "partial": true,
-        "retention": {
-          "setting": "general.sessionRetention",
-          "howTo": "Set maxAge to 400d."
-        }
-      }
+      { "id": "claude", "product": "Claude Code", "logsFrom": null },
+      { "id": "cursor", "product": "Cursor", "logsFrom": null },
+      { "id": "gemini", "product": "Gemini CLI", "logsFrom": null }
     ]
   },
   "totals": {
@@ -49,9 +25,7 @@
     "activeDays": 214,
     "longestStreak": 41,
     "streakEnd": "2026-04-19",
-    "tokens": 21500000000,
-    "output": 64000000,
-    "unpricedTokens": 310000000,
+    "tokens": { "low": 21500000000, "high": 21500000000 },
     "claudeWords": 2650000,
     "promptWords": 210000,
     "linesWritten": 420000,
@@ -67,9 +41,10 @@
     "chats": 0
   },
   "value": {
-    "usd": 21160,
+    "usd": { "low": 21160, "high": 21160 },
     "perActiveDay": 98.88,
     "topPct": null,
+    "topFrom": null,
     "benchmark": null
   },
   "unpriced": {
@@ -507,12 +482,7 @@
     "claudeHours": 31.2,
     "sessions": 19
   },
-  "longestSession": {
-    "project": "mobile-app",
-    "minutes": 275,
-    "date": "2026-05-02",
-    "prompts": 61
-  },
+  "longestRun": { "minutes": 275, "date": "2026-05-02" },
   "receipts": {
     "absolutelyRight": 87,
     "please": 342,
@@ -564,8 +534,8 @@
       "hours": 412,
       "prompts": 5130,
       "days": 176,
-      "tokens": 12700000000,
-      "usd": 11240,
+      "tokens": { "low": 12700000000, "high": 12700000000 },
+      "usd": { "low": 11240, "high": 11240 },
       "topModel": "Opus 5.5",
       "persona": "architect",
       "firstDay": "2026-01-06",
@@ -597,8 +567,8 @@
       "hours": 236,
       "prompts": 2480,
       "days": 118,
-      "tokens": 6100000000,
-      "usd": 6020,
+      "tokens": { "low": 6100000000, "high": 6100000000 },
+      "usd": { "low": 6020, "high": 6020 },
       "topModel": "GPT-6.2 Sol",
       "persona": "shipper",
       "firstDay": "2026-02-11",
@@ -629,8 +599,8 @@
       "hours": 58,
       "prompts": 690,
       "days": 41,
-      "tokens": 1400000000,
-      "usd": 1180,
+      "tokens": { "low": 1400000000, "high": 1400000000 },
+      "usd": { "low": 1180, "high": 1180 },
       "topModel": "Gemini 3 Pro",
       "persona": "explorer",
       "firstDay": "2026-03-02",
@@ -659,8 +629,8 @@
       "hours": 44,
       "prompts": 520,
       "days": 37,
-      "tokens": 900000000,
-      "usd": 2410,
+      "tokens": { "low": 900000000, "high": 900000000 },
+      "usd": { "low": 2410, "high": 2410 },
       "topModel": "Composer 2",
       "persona": "speedrunner",
       "firstDay": "2026-01-20",
@@ -689,8 +659,8 @@
       "hours": 17,
       "prompts": 240,
       "days": 19,
-      "tokens": 300000000,
-      "usd": 310,
+      "tokens": { "low": 300000000, "high": 300000000 },
+      "usd": { "low": 310, "high": 310 },
       "topModel": "GLM-5",
       "persona": "toolsmith",
       "firstDay": "2026-06-08",
@@ -720,8 +690,8 @@
       "hours": 6,
       "prompts": 80,
       "days": 5,
-      "tokens": 100000000,
-      "usd": 0,
+      "tokens": { "low": 100000000, "high": 100000000 },
+      "usd": { "low": 0, "high": 0 },
       "topModel": "Kimi K3",
       "persona": "speedrunner",
       "firstDay": "2026-11-02",

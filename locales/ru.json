@@ -84,6 +84,9 @@
       "other": "{n} слова"
     }
   },
+  "coverage": {
+    "since": "{product} — с {date}"
+  },
   "unit": {
     "hour": {
       "one": "час",
@@ -143,23 +146,23 @@
     }
   },
   "quiz": {
-    "hours": "Сколько часов набралось за год?",
+    "hours": "Сколько часов агенты проработали за год?",
     "prompts": "Сколько запросов набралось за год?",
     "right": "Верно!",
     "wrong": "Мимо"
   },
   "hours": {
     "unitHours": {
-      "one": "час {withBrand}",
-      "few": "часа {withBrand}",
-      "many": "часов {withBrand}",
-      "other": "часа {withBrand}"
+      "one": "час работы {brandGen}",
+      "few": "часа работы {brandGen}",
+      "many": "часов работы {brandGen}",
+      "other": "часа работы {brandGen}"
     },
     "unitMinutes": {
-      "one": "минута {withBrand}",
-      "few": "минуты {withBrand}",
-      "many": "минут {withBrand}",
-      "other": "минуты {withBrand}"
+      "one": "минута работы {brandGen}",
+      "few": "минуты работы {brandGen}",
+      "many": "минут работы {brandGen}",
+      "other": "минуты работы {brandGen}"
     },
     "days": {
       "one": "{n} день без перерыва",
@@ -184,14 +187,15 @@
     "restTitle": "Остальные агенты"
   },
   "timeline": {
-    "busiest": "Самый плотный месяц — {month}, {hours}"
+    "busiest": "Самый плотный месяц — {month}, {hours}",
+    "partial": "Бледные месяцы посчитаны по запросам: журналы удалены."
   },
   "where": {
     "title": "Где шла работа",
     "direct": "Напрямую"
   },
   "launcher": {
-    "since": "С {date} — {share} времени с агентами",
+    "since": "С {date} — {share} часов работы агентов",
     "sinceDate": "С {date}",
     "stat": {
       "threads": {
@@ -310,7 +314,8 @@
     "Monitor": "Мониторинг"
   },
   "usecases": {
-    "title": "На что ушёл год"
+    "title": "На что ушёл год",
+    "other": "Не распознано: {share}"
   },
   "usecase": {
     "build": "Приложения и сайты",
@@ -322,8 +327,7 @@
     "design": "Дизайн и медиа",
     "devops": "DevOps и настройка",
     "refactor": "Рефакторинг и уборка",
-    "testing": "Тесты и ревью",
-    "other": "Всё остальное"
+    "testing": "Тесты и ревью"
   },
   "langs": {
     "title": "Языки года",
@@ -342,7 +346,7 @@
   },
   "bigday": {
     "title": "Рекордный день — {date}",
-    "longest": "Самая долгая сессия — {duration}"
+    "longest": "Дольше всего без перерыва — {duration}"
   },
   "receipts": {
     "title": "Мелочи года",
@@ -350,8 +354,8 @@
     "please": "«Пожалуйста» от тебя",
     "interrupts": "Прерванные ответы",
     "thanks": "«Спасибо» от тебя",
-    "pushback": "Твои возражения",
-    "wow": "«Вау» и «идеально»",
+    "pushback": "«Не работает», «неправильно»",
+    "wow": "«Супер», «круто», «идеально»",
     "swears": "Крепкие слова",
     "commits": "Коммиты",
     "subagents": "Субагенты",
@@ -362,7 +366,8 @@
     "title": "Столько стоил бы год по ценам API",
     "tokensCompact": "{v} токенов",
     "foot": "Оценка по открытым ценам.",
-    "unpriced": "{tokens} от моделей без цены не учтены."
+    "unpriced": "{tokens} от моделей без цены не учтены.",
+    "estimate": "Часть года — оценка: журналы удалены."
   },
   "valueSplit": {
     "title": "Из чего сложилась сумма"
@@ -370,7 +375,8 @@
   "toppct": {
     "big": "Топ {pct}",
     "of": "самых активных пользователей {product}",
-    "foot": "Оценка по данным Anthropic, Jellyfish, Cursor и Viberank."
+    "foot": "Оценка по данным Anthropic, Jellyfish, Cursor и Viberank.",
+    "from": "По журналам с {date}."
   },
   "persona": {
     "title": "Твой тип",
@@ -393,7 +399,7 @@
       },
       "shipper": {
         "name": "Мастер релизов",
-        "desc": "По числу коммитов за активный день"
+        "desc": "По числу команд git commit за активный день"
       },
       "toolsmith": {
         "name": "Кузнец",
@@ -432,9 +438,7 @@
     }
   },
   "summary": {
-    "cardAlt": "Карточка с итогами года",
-    "historyFrom": "История {product} сохранилась с {date}.",
-    "partialAgents": "История {agents} неполная: часть сессий удалена."
+    "cardAlt": "Карточка с итогами года"
   },
   "card": {
     "nameYear": "{name} · {year}",
@@ -448,16 +452,16 @@
     "topTools": "Топ инструментов",
     "inApp": "В приложении",
     "hours": {
-      "one": "час {withBrand}",
-      "few": "часа {withBrand}",
-      "many": "часов {withBrand}",
-      "other": "часа {withBrand}"
+      "one": "час работы {brandGen}",
+      "few": "часа работы {brandGen}",
+      "many": "часов работы {brandGen}",
+      "other": "часа работы {brandGen}"
     },
     "minutes": {
-      "one": "минута {withBrand}",
-      "few": "минуты {withBrand}",
-      "many": "минут {withBrand}",
-      "other": "минуты {withBrand}"
+      "one": "минута работы {brandGen}",
+      "few": "минуты работы {brandGen}",
+      "many": "минут работы {brandGen}",
+      "other": "минуты работы {brandGen}"
     },
     "days": {
       "one": "день",
@@ -472,16 +476,16 @@
     "withAll": "с ИИ-агентами",
     "typeAll": "Мой тип",
     "hoursAll": {
-      "one": "час с агентами",
-      "few": "часа с агентами",
-      "many": "часов с агентами",
-      "other": "часа с агентами"
+      "one": "час работы агентов",
+      "few": "часа работы агентов",
+      "many": "часов работы агентов",
+      "other": "часа работы агентов"
     },
     "minutesAll": {
-      "one": "минута с агентами",
-      "few": "минуты с агентами",
-      "many": "минут с агентами",
-      "other": "минуты с агентами"
+      "one": "минута работы агентов",
+      "few": "минуты работы агентов",
+      "many": "минут работы агентов",
+      "other": "минуты работы агентов"
     },
     "theme": {
       "orange": "Оранжевая",

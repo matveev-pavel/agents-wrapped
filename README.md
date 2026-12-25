@@ -71,17 +71,25 @@ Everything runs on your computer. The scripts read agent history files and never
 
 The page shows your first prompt of the year, project folder names and your longest chat's title (`--private` hides them). The share card leaves all of those out, so it's safe to post.
 
-## How hours are counted
+## How it counts
 
-Hours are active time: the time between messages in a session, with any pause longer than 10 minutes counted as 10. The total counts every minute once. When two agents work at the same time, each of them gets that minute on its own slide, so the agents together can add up to more than the total.
+Five rules. The slides are sums over what they give.
 
-## Value
+1. **A model request is priced once, when it is read.** Its tokens go into a journal by day and model with their price: the cost the tool logged, else the public API list price ([data/prices.json](data/prices.json), with the date it was checked). Cache writes kept for an hour and very long prompts have their own rates there. The value, the months, the models and the cost per day are sums over the journal. It isn't what a subscription cost you; models without a public price are left out, and the page says how many tokens that is.
+2. **A day has one source.** A Claude Code day is complete when its logs have at least as many tool calls as `stats-cache.json` records for it, something in them, and a log for every session `history.jsonl` lists. A complete day comes from the logs, any other day from `stats-cache.json` as a whole. The two are never added up. The page calls the day after the last incomplete one the date the logs go back to.
+3. **Only what a person started counts as theirs.** A subagent, or a session started by a script or another agent, adds tokens and tool calls, but no prompts, hours, days or sessions. Commands of the app itself (`/clear`, `/model`, …) and `!shell` lines are not prompts. A day known only from `stats-cache.json` counts as active.
+4. **Time is stretches.** In a session the time between events counts, and a pause longer than 10 minutes counts as 10. The hours of anything (the year, an agent, a project) are the union of its stretches: parallel work counts once. So the agents together can add up to more than the total.
+5. **A caption names what was counted** and says since when the logs exist.
 
-The dollar figure applies public API list prices ([data/prices.json](data/prices.json), with the date they were checked) to the tokens your agents logged. It isn't what a subscription cost you, and models without a public price aren't counted; the page says how many tokens that leaves out.
+Limits:
+
+- Claude Code before 2.1.354 saved token totals two to three times too high, and newer versions correct them only for days whose transcripts are still on disk ([Claude Code changelog](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md)). So for a day taken from the statistics before that release the page counts from a third to a half of what was saved, and shows the tokens and the value as a range.
+- The statistics have no prompts and no hours: those come only from what is left of the logs and the prompt history.
+- Genres come from word lists in English and Russian. A session whose first prompts have none of the words is "not recognized".
 
 ## Top N %
 
-The "Top N %" slide is an estimate, and only for Claude Code. It takes your Claude Code cost per active day at API list prices and places it on a log-normal curve with a 90th percentile of $30 and σ = 1.3:
+The "Top N %" slide is an estimate, and only for Claude Code. It takes your Claude Code cost per active day at API list prices, over the days that have logs (days taken from the statistics are left out, and the slide says from which date it counted), and places it on a log-normal curve with a 90th percentile of $30 and σ = 1.3:
 
 ```
 z = 1.2816 + ln(cost per active day / 30) / 1.3

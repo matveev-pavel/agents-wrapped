@@ -8,11 +8,14 @@ export function writeIndex({ year, out, pages, where, lineup, locale }) {
   const dict = locale?.dict || {};
   const t = (k, d) => { const v = k.split('.').reduce((o, p) => (o && typeof o === 'object' ? o[p] : undefined), dict); return typeof v === 'string' ? v : d; };
   const lang = locale?.lang || 'en';
-  const nf = new Intl.NumberFormat(lang), cf = new Intl.NumberFormat(lang, { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
-  const tok = n => n >= 1e9 ? nf.format(Math.round(n / 1e8) / 10) + 'B' : n >= 1e6 ? nf.format(Math.round(n / 1e5) / 10) + 'M' : nf.format(n);
+  const nf = new Intl.NumberFormat(lang);
+  // tokens and value come as { low, high }: a range only when the ends differ
+  const range = (r, one, style) => r.high > r.low ? new Intl.NumberFormat(lang, { notation: 'compact', ...style }).formatRange(r.low, r.high) : one.format(r.low);
+  const usd = r => range(r, new Intl.NumberFormat(lang, { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }), { style: 'currency', currency: 'USD' });
+  const tok = r => range(r, new Intl.NumberFormat(lang, { notation: 'compact', maximumFractionDigits: 1 }));
   const pageOf = id => pages.find(p => p.slug === `${id}-${year}`);
   const rows = lineup.map(r => `<tr><td>${pageOf(r.id) ? `<a href="${esc(path.basename(pageOf(r.id).htmlPath))}">${esc(r.product)}</a>` : esc(r.product)}</td>`
-    + `<td>${nf.format(r.hours)}</td><td>${nf.format(r.prompts)}</td><td>${tok(r.tokens)}</td><td>${cf.format(r.usd)}</td>`
+    + `<td>${nf.format(r.hours)}</td><td>${nf.format(r.prompts)}</td><td>${tok(r.tokens)}</td><td>${usd(r.usd)}</td>`
     + `<td>${Object.entries(r.via).map(([v, h]) => `${esc(v === 'direct' ? t('index.direct', 'direct') : v)} ${nf.format(h)}`).join(' · ')}</td></tr>`).join('\n');
   const whereRows = where.map(w => `<li>${esc(w.label || t('index.direct', 'direct'))}: ${nf.format(w.hours)} h (${Math.round(w.share * 100)}%)</li>`).join('');
   const html = `<!doctype html><html lang="${esc(lang)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
