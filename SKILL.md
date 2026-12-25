@@ -38,11 +38,12 @@ One command turns a person's history with AI coding agents into a Spotify Wrappe
 
 4. **Tell them about it** in their language, in two or three plain sentences, without spoiling reveals. Read `wrapped-<year>.json` next to the page: hours of agent work (`totals.activeHours`), how many agents (`lineup`), the top agent, and that a personality is waiting at the end. Tokens and value are `{ low, high }`: if you name one and the ends differ, name the range. Give the page path and tell them to turn the sound on and tap through.
 
-5. **Gaps, one line each, only if present in the JSON:**
+5. **Gaps, one line each, only if present in the JSON** (the slides don't mention them):
    - `coverage.agents[]` with `logsFrom`: that agent's logs before this date are gone. If it has `retention.howTo`, repeat it so next year is complete. Don't change their settings unless they ask.
    - `value.usd.low` below `high`: part of the year is estimated from Claude Code's own statistics, so the value is a range.
    - `unpriced.tokens > 0`: some models have no public API price, so the dollar value leaves those tokens out.
-   - `value.topFrom`: "Top N %" counts only the days from this date, the ones with complete logs.
+   - `value.topFrom` together with `value.topPct`: "Top N %" counts only the days from this date, the ones with complete logs.
+   - `useCases` with a large `other`: that share of prompts has no recognized genre, and the slide shows only the rest.
    - If you created a new translation, add one line: it can be shared with everyone by opening a pull request with that file to github.com/matveev-pavel/agents-wrapped.
 
 ## What's in the story

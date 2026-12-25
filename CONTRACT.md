@@ -14,7 +14,7 @@ Every session is counted exactly once and carries a **via** label: `direct` or a
 
 1. **A request is priced once, when it is read.** `usage()` puts it into the journal `A.usage[day][model] =
    { msgs, input, output, cacheRead, cacheWrite, usd, unpriced }` with its price (`requestCost()`, or the cost the tool
-   itself logged). Every total (models, months, the year, $ per day) is a sum over the journal.
+   itself logged). Every total of tokens and dollars (models, months, the year, $ per day) is a sum over the journal.
 2. **A day has one source.** Claude Code's day is complete when the transcripts hold at least the tool calls that
    `stats-cache.json` has for it (and no session of `history.jsonl` of that day lacks a transcript). An incomplete day
    takes its tokens from `stats-cache.json` alone, as `A.recorded[day][model] = { tokens: [low, high], usd: [low, high] }`;
