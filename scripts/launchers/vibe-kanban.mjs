@@ -9,12 +9,15 @@
 // Worktrees: <temp>/vibe-kanban/worktrees/<4hex>-<slug> or <config.workspace_dir>/.vibe-kanban-workspaces. VK does not change
 // agent homes, except `env` a user put into profiles.json.
 import path from 'node:path';
+import { Split } from '../lib/via.mjs';
 import { openDb } from '../lib/io.mjs';
-import { Span, addSession, agentId, columnSet, expandHome, readJsonFile, safeAll, tableSet, toMs, yearRange } from './_util.mjs';
+import { collectorIds } from '../lib/ctx.mjs';
+import { Span, addSession, agentId, columnSet, expandHome, labelFromId, readJsonFile, safeAll, tableSet, toMs, yearRange } from './_util.mjs';
 
 export const id = 'vibe-kanban';
 export const label = 'Vibe Kanban';
 
+const known = new Set(collectorIds());
 const agentOf = ex => { const e = String(ex || '').split(':')[0]; return agentId(e) || e.toLowerCase().replace(/_/g, '-') || 'unknown'; };
 
 function dataDirs(P) {
@@ -112,4 +115,30 @@ export async function load(ctx) {
     stats: { firstDay: span.firstDay, lastDay: span.lastDay, ...st, byAgent },
     notes,
   };
+}
+
+// ---------- collect(): executors without an agent collector (VK keeps one prompt + final summary per turn, no tokens) ----------
+export async function collect(ctx) {
+  const { paths: P, year } = ctx;
+  const [y0, y1] = yearRange(year);
+  const splits = new Map(), notes = [];
+  for (const { db: file } of dataDirs(P)) {
+    const db = await openDb(file); if (!db) continue;
+    try {
+      const open = new Map();
+      for (const r of turns(db, notes)) {
+        const agent = agentOf(r.executor), ms = toMs(r.started);
+        if (known.has(agent) || !(ms >= y0 && ms < y1)) continue;
+        let split = splits.get(agent); if (!split) splits.set(agent, split = new Split(ctx));
+        let s = open.get(r.vk); if (!s) open.set(r.vk, s = split.session({ id: r.vk, cwd: r.container, entry: 'vibe-kanban', via: id }));
+        if (r.prompt) s.prompt(ms, r.prompt);
+        if (r.summary) s.reply(ms + 1, agent, r.summary);
+      }
+      for (const s of open.values()) s.end();
+    } finally { db.close(); }
+  }
+  const agents = [...splits].map(([agent, split]) => ({ agent, agentLabel: labelFromId(agent), parts: split.result() })).filter(a => Object.keys(a.parts).length);
+  if (!agents.length) return { parts: {}, notes };
+  notes.push(`Read from Vibe Kanban's database (no agent collector): ${agents.map(a => a.agentLabel).join(', ')}. One prompt and one reply per turn, no tokens.`);
+  return { ...agents[0], agents, notes };
 }

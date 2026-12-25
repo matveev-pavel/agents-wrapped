@@ -6,15 +6,18 @@
 //   workspaces.workspace_path: worktree, default <conductor_root_path>/workspaces/<repo>/<dir> (settings key, else ~/conductor);
 //   older repos: <repo.root_path>/.conductor/<dir>
 // Claude Code and Codex write their usual logs in ~/.claude and ~/.codex (users may set CLAUDE_CONFIG_DIR / CODEX_HOME in
-// repo settings).
+// repo settings). collect() covers only agents without a collector (e.g. Muse).
 import path from 'node:path';
 import fs from 'node:fs';
+import { Split } from '../lib/via.mjs';
 import { openDb } from '../lib/io.mjs';
-import { Span, addSession, agentId, columnSet, expandHome, safeAll, tableSet, toMs, yearRange } from './_util.mjs';
+import { collectorIds } from '../lib/ctx.mjs';
+import { Span, addSession, agentId, columnSet, expandHome, labelFromId, safeAll, tableSet, toMs, yearRange } from './_util.mjs';
 
 export const id = 'conductor';
 export const label = 'Conductor';
 
+const known = new Set(collectorIds());
 const agentOf = t => (t == null || t === '' ? 'claude' : agentId(t) || String(t));
 const dbFile = P => P.first(path.join(P.appSupport, 'com.conductor.app', 'conductor.db'), path.join(P.join('Library', 'Application Support'), 'com.conductor.app', 'conductor.db'));
 
@@ -123,3 +126,39 @@ export async function load(ctx) {
 }
 
 // ---------- collect(): chats with agents that have no collector (prompts and activity times from conductor.db) ----------
+export async function collect(ctx) {
+  const { paths: P, year } = ctx;
+  const file = dbFile(P); if (!file) return { parts: {}, notes: [] };
+  const [y0, y1] = yearRange(year);
+  const splits = new Map(), notes = [];
+  const db = await openDb(file); if (!db) return { parts: {}, notes };
+  try {
+    const sc = columnSet(db, 'sessions');
+    if (!sc.has('agent_type')) return { parts: {}, notes };
+    const ec = columnSet(db, 'session_events'), mc = columnSet(db, 'session_messages');
+    for (const s of safeAll(db, notes, 'Conductor sessions', `select id, agent_type as agent, ${sc.has('model') ? 'model' : 'null'} as model,
+        ${sc.has('is_hidden') ? 'is_hidden' : '0'} as hidden, ${sc.has('created_by_session_id') ? 'created_by_session_id' : 'null'} as parent from sessions`)) {
+      const agent = agentOf(s.agent);
+      if (known.has(agent) || s.hidden) continue;
+      let split = splits.get(agent); if (!split) splits.set(agent, split = new Split(ctx));
+      // a chat started by another chat's agent (0.105), as in load(): tokens and tools count, prompts and sessions don't
+      const x = split.session({ id: s.id, entry: 'conductor', via: id, child: !!s.parent });
+      const items = [];
+      if (ec.has('event_type')) for (const e of db.iterate(`select event_type as type, received_at as at, json_extract(content, '$.message') as text from session_events
+          where session_id = ? and event_type in ('userMessage', 'agent') ${ec.has('reverted_at') ? 'and reverted_at is null' : ''}`, s.id)) items.push({ ts: toMs(e.at), user: e.type === 'userMessage', text: e.text });
+      if (mc.has('role')) for (const m of db.iterate(`select role, ${mc.has('sent_at') ? 'sent_at' : 'created_at'} as at, content from session_messages where session_id = ?`, s.id)) if (m.at != null) items.push({ ts: toMs(m.at), user: m.role === 'user', text: m.content, reply: m.role === 'assistant' });
+      items.sort((a, b) => a.ts - b.ts);
+      for (const it of items) {
+        if (!(it.ts >= y0 && it.ts < y1)) continue;
+        if (it.user) x.prompt(it.ts, typeof it.text === 'string' ? it.text : '');
+        else if (it.reply) x.reply(it.ts, s.model || agent, '');
+        else x.event(it.ts);
+      }
+      x.end();
+    }
+  } finally { db.close(); }
+  const agents = [...splits].map(([agent, split]) => ({ agent, agentLabel: labelFromId(agent), parts: split.result() })).filter(a => Object.keys(a.parts).length);
+  if (!agents.length) return { parts: {}, notes };
+  notes.push(`Read from conductor.db (no agent collector): ${agents.map(a => a.agentLabel).join(', ')}. No token counts.`);
+  return { ...agents[0], agents, notes };
+}

@@ -180,9 +180,7 @@ export async function load(ctx) {          // null if the launcher was never use
 // ctx.foundSessionIds (Set) holds every agent session id the collectors found, so only the rest is added.
 // May return { agents: [{ agent, agentLabel, parts }, …] } to report several agents at once.
 export async function collect(ctx) { /* same return shape as a collector; use new Split(ctx) and session({ …, via: id }).
-                                     Add agent: 'codex' (a collector id) so the time counts for that agent; otherwise it counts as the launcher itself.
-                                     An agent without a collector of its own is returned only if it ran tools (ranTools in _util.mjs):
-                                     a launcher whose store has no tool calls needs no collect(). */ }
+                                     Add agent: 'codex' (a collector id) so the time counts for that agent; otherwise it counts as the launcher itself. */ }
 ```
 
 `agentHomes[agentId]` lists directories that play the same role as that collector's default data root — the value
@@ -192,6 +190,9 @@ its `*_HOME` / config-dir variable would take: `claude` → like `~/.claude` (`C
 
 `load()` runs for all launchers before any collector, so `ctx.via` already knows every launcher's sessions.
 Never return the same conversation from `collect()` that an agent collector will also find.
+
+bb only: any ACP chat can be a bb provider, so `launchers/bb.mjs` returns a provider without a collector of its own only
+if it ever ran a tool (a plain chat is not an agent). Other launchers return every conversation they hold.
 
 ## Tests
 

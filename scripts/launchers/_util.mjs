@@ -95,9 +95,6 @@ export function labelFromId(id) {
   return String(id).replace(/^acp[-_]/i, '').split(/[-_\s]+/).filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1)).join(' ');
 }
 
-// An agent without a collector of its own is one only if it ever ran a tool: a chat without tools is not an agent.
-export const ranTools = parts => Object.values(parts).some(p => Object.keys(p.A.tools).length);
-
 // Add a session id to a launcher's sessions Map (first launcher entry wins, a child flag sticks).
 export function addSession(map, id, ref) {
   if (id == null || id === '') return;

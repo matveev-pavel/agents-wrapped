@@ -6,16 +6,20 @@
 //   V1 tail: provider_session_runtime.resume_cursor_json ({resume} Claude / {threadId} Codex), projection_thread_sessions.
 // <home>/userdata/settings.json: providerInstances.<id>.{driver, config.homePath, environment[]} → per-account agent homes;
 // worktreesDirectory (default <home>/worktrees) and previousWorktreesDirectories.
-// Agents write their usual logs (Codex app-server, Claude Agent SDK), so load() labels them.
+// Agents write their usual logs (Codex app-server, Claude Agent SDK), so load() labels them. collect() reads T3's own
+// messages only for drivers that have no agent collector.
 import path from 'node:path';
+import { Split } from '../lib/via.mjs';
 import { openDb } from '../lib/io.mjs';
+import { collectorIds } from '../lib/ctx.mjs';
 import {
-  Span, addSession, agentId, columnSet, expandHome, firstLine, parseJson, readJsonFile, safeAll, tableSet, toMs, yearRange,
+  Span, addSession, agentId, columnSet, expandHome, firstLine, labelFromId, parseJson, readJsonFile, safeAll, tableSet, toMs, yearRange,
 } from './_util.mjs';
 
 export const id = 't3code';
 export const label = 'T3 Code';
 
+const known = new Set(collectorIds());
 const agentOf = driver => agentId(driver) || String(driver || 'unknown');
 
 function homes(P) {
@@ -182,4 +186,50 @@ export async function load(ctx) {
     stats: { firstDay: span.firstDay, lastDay: span.lastDay, ...stats, byAgent },
     notes,
   };
+}
+
+// ---------- collect(): T3 threads whose driver has no agent collector (T3 stores the messages and per-turn tokens) ----------
+export async function collect(ctx) {
+  const { paths: P, year } = ctx;
+  const [y0, y1] = yearRange(year);
+  const splits = new Map(), notes = [];
+  const found = homes(P), owners = await threadOwners(found);
+  for (const h of found) {
+    const db = await openDb(h.db); if (!db) continue;
+    try {
+      const T = tableSet(db);
+      if (!T.has('orchestration_v2_projection_provider_threads') || !T.has('orchestration_v2_projection_messages')) continue;
+      const pcols = columnSet(db, 'orchestration_v2_projection_provider_threads');
+      const driverCol = pcols.has('driver') ? 'pt.driver' : `json_extract(pt.payload_json, '$.driver')`;
+      const rows = safeAll(db, notes, 'T3 threads', `select t.thread_id as id, t.project_id as project, ${driverCol} as driver,
+          json_extract(t.payload_json, '$.lineage.relationshipToParent') as rel, json_extract(t.payload_json, '$.worktreePath') as wt
+          from orchestration_v2_projection_threads t join orchestration_v2_projection_provider_threads pt on pt.thread_id = t.thread_id
+          where t.deleted_at is null group by t.thread_id`);
+      for (const t of rows) {
+        const agent = agentOf(t.driver);
+        if (known.has(agent) || String(t.id).startsWith('import:') || owners.get(t.id) !== h.db) continue;
+        let split = splits.get(agent); if (!split) splits.set(agent, split = new Split(ctx));
+        const s = split.session({ id: t.id, cwd: t.wt, project: null, entry: 't3code', isSub: t.rel === 'subagent', via: id });
+        const model = (T.has('orchestration_v2_projection_provider_turns') && safeAll(db, [], 'T3 model', `select json_extract(payload_json, '$.model') as m from orchestration_v2_projection_provider_turns where thread_id = ? and json_extract(payload_json, '$.model') is not null limit 1`, t.id)[0]?.m) || agent;
+        for (const m of db.iterate(`select role, created_at as at, json_extract(payload_json, '$.text') as text from orchestration_v2_projection_messages where thread_id = ? order by created_at`, t.id)) {
+          const ms = toMs(m.at); if (!(ms >= y0 && ms < y1)) continue;
+          if (m.role === 'user') s.prompt(ms, m.text || '');
+          else if (m.role === 'assistant') s.reply(ms, model, m.text || '');
+        }
+        if (T.has('orchestration_v2_projection_provider_turns')) {
+          for (const u of db.iterate(`select coalesce(completed_at, started_at) as at, json_extract(payload_json, '$.model') as model,
+              json_extract(payload_json, '$.turnTokenUsage') as usage from orchestration_v2_projection_provider_turns where thread_id = ?`, t.id)) {
+            const ms = toMs(u.at), x = parseJson(u.usage); if (!x || !(ms >= y0 && ms < y1)) continue;
+            const cached = x.cachedInputTokens || 0;
+            s.usage(ms, u.model || x.models?.[0] || model, { input: Math.max(0, (x.inputTokens || 0) - cached), output: x.outputTokens || 0, cacheRead: cached, cacheWrite: x.cacheCreationTokens || 0, reasoning: x.reasoningTokens || 0 });
+          }
+        }
+        s.end();
+      }
+    } finally { db.close(); }
+  }
+  const agents = [...splits].map(([agent, split]) => ({ agent, agentLabel: labelFromId(agent), parts: split.result() })).filter(a => Object.keys(a.parts).length);
+  if (!agents.length) return { parts: {}, notes };
+  notes.push(`Read from T3's own store (no agent collector): ${agents.map(a => a.agentLabel).join(', ')}. Token counts are T3's per-turn usage.`);
+  return agents.length === 1 ? { ...agents[0], agents, notes } : { parts: agents[0].parts, agent: agents[0].agent, agentLabel: agents[0].agentLabel, agents, notes };
 }
