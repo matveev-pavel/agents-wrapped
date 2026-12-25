@@ -80,7 +80,6 @@ test('spend per day and Top N % come from the days with complete logs only', () 
   s.usage(at(40), 'claude-sonnet-5-5', { input: 1, usd: 30 });
   const d = buildData(b.result(), { year: 2026, benchmark: true, logsFrom: '2026-02-01' });
   assert.deepEqual([d.value.perActiveDay, d.value.topPct, d.value.topFrom], [30, 10, '2026-02-01']);
-  assert.deepEqual(d.partialMonths.slice(0, 3), [true, false, false]);
 });
 
 // ---------- Claude Code: full and incomplete days ----------

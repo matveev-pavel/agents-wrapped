@@ -197,7 +197,6 @@ export function buildData({ A: A0, minuteMap: wall, extra }, opts) {
     brand: opts.brand, product: opts.product || opts.brand, sourceId: opts.sourceId, origin: opts.origin || null,
     notes: opts.notes || [],
     coverage: { firstDay: seenDays[0] || null, lastDay: seenDays.at(-1) || null },
-    partialMonths: Array.from({ length: 12 }, (_, i) => !!logsFrom && `${YEAR}-${String(i + 1).padStart(2, '0')}-01` < logsFrom),
     totals: {
       sessions: A.sessions.length, prompts: A.prompts,
       activeHours: Math.round(wallMinutes / 60), minutes: wallMinutes,

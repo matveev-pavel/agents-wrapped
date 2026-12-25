@@ -177,7 +177,7 @@ const lineup = present.map(a => {
     id: a.id, product: a.label, hours: d.totals.activeHours, prompts: d.totals.prompts, days: d.totals.activeDays, tokens: d.totals.tokens,
     usd: d.value.usd, topModel: d.models[0]?.name || null, persona: d.personality?.key || null,
     firstDay: d.coverage.firstDay, lastDay: d.coverage.lastDay,
-    monthly: months.map(m => d.monthly?.[m]?.hours || 0),
+    monthly: months.map(m => d.monthly?.[m]?.prompts || 0),
     via: Object.fromEntries(Object.entries(a.parts).map(([v, p]) => [v, Math.round(minutes(p.minuteMap) / 6) / 10])),
   };
 }).filter(r => r.hours > 0 || r.prompts > 0 || r.tokens.high > 0).sort((x, y) => y.hours - x.hours || y.prompts - x.prompts);

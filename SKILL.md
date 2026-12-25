@@ -18,7 +18,7 @@ One command turns a person's history with AI coding agents into a Spotify Wrappe
    - `en` and `ru` are built in. Translations made earlier are in `~/agents-wrapped/locales/<code>.json`: run `--check-locale <code>` on one before using it. The wording of the page changes between versions; translate what it reports as missing, delete extra keys.
    - Otherwise translate it yourself before building:
      1. Read `<skill>/locales/en.json`.
-     2. Write `~/agents-wrapped/locales/<code>.json` with **every** key translated. Keep `{placeholders}` exactly. A value that is an object of plural forms must have the categories this language uses (`node -e "console.log(new Intl.PluralRules('<code>').resolvedOptions().pluralCategories)"`). Keep product names (Claude Code, Codex, …) as they are. Short and plain: say what the number is and stop. No jokes, praise or explanations that `en.json` doesn't have, and no gendered forms for the reader.
+     2. Write `~/agents-wrapped/locales/<code>.json` with **every** key translated. Keep `{placeholders}` exactly. A value that is an object of plural forms must have the categories this language uses (`node -e "console.log(new Intl.PluralRules('<code>').resolvedOptions().pluralCategories)"`). Keep product names (Claude Code, Codex, …) as they are. Short and plain: say what the number is and stop. No jokes, praise or explanations that `en.json` doesn't have, and no gendered forms for the reader. A title gives the year's good news; what is missing or estimated goes in one small line at the bottom.
      3. Run `node "<skill>/scripts/wrapped.mjs" --check-locale <code>` and fix everything it reports until it prints OK.
    - Never edit files inside `<skill>` itself: updates overwrite them.
 
@@ -42,6 +42,7 @@ One command turns a person's history with AI coding agents into a Spotify Wrappe
    - `coverage.agents[]` with `logsFrom`: that agent's logs before this date are gone. If it has `retention.howTo`, repeat it so next year is complete. Don't change their settings unless they ask.
    - `value.usd.low` below `high`: part of the year is estimated from Claude Code's own statistics, so the value is a range.
    - `unpriced.tokens > 0`: some models have no public API price, so the dollar value leaves those tokens out.
+   - `value.topFrom`: "Top N %" counts only the days from this date, the ones with complete logs.
    - If you created a new translation, add one line: it can be shared with everyone by opening a pull request with that file to github.com/matveev-pavel/agents-wrapped.
 
 ## What's in the story

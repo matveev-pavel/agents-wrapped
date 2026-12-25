@@ -61,6 +61,10 @@
       "one": "{n} token",
       "other": "{n} tokens"
     },
+    "prompt": {
+      "one": "{n} prompt",
+      "other": "{n} prompts"
+    },
     "word": {
       "one": "{n} word",
       "other": "{n} words"
@@ -100,8 +104,7 @@
     "sound": "Sound on"
   },
   "first": {
-    "title": "First prompt: {date}",
-    "titlePartial": "First prompt still on record: {date}"
+    "title": "It all started on {date}"
   },
   "days": {
     "title": {
@@ -145,8 +148,8 @@
     "restTitle": "The other agents"
   },
   "timeline": {
-    "busiest": "Busiest month: {month}, {hours}",
-    "partial": "Faded months are incomplete: some logs are gone."
+    "title": "Your biggest month: {month}",
+    "most": "{prompts}, more than in any other"
   },
   "where": {
     "title": "Where the work happened",
@@ -251,7 +254,7 @@
   },
   "usecases": {
     "title": "What the year went into",
-    "other": "Not recognized: {share}"
+    "other": "And {share} into everything else"
   },
   "usecase": {
     "build": "Building apps & sites",
@@ -299,11 +302,9 @@
     "allCaps": "ALL-CAPS prompts"
   },
   "value": {
-    "title": "What the year would cost at API prices",
+    "title": "Your year in money",
     "tokensCompact": "{v} tokens",
-    "foot": "Estimate from public list prices.",
-    "unpriced": "{tokens} from models without a price are not included.",
-    "estimate": "Part of the year is an estimate: its logs were deleted."
+    "foot": "Estimate from public API prices."
   },
   "valueSplit": {
     "title": "Where the money would go"
@@ -311,8 +312,7 @@
   "toppct": {
     "big": "Top {pct}",
     "of": "of {product} users",
-    "foot": "Estimate from Anthropic, Jellyfish, Cursor and Viberank data.",
-    "from": "Based on logs since {date}."
+    "foot": "Estimate from Anthropic, Jellyfish, Cursor and Viberank data."
   },
   "persona": {
     "title": "Your type",

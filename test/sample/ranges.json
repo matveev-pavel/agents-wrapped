@@ -24,20 +24,6 @@
       }
     ]
   },
-  "partialMonths": [
-    true,
-    true,
-    true,
-    true,
-    true,
-    true,
-    true,
-    true,
-    true,
-    true,
-    true,
-    false
-  ],
   "totals": {
     "tokens": {
       "low": 19300000000,

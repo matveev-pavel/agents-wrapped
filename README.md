@@ -46,7 +46,7 @@ The page is saved to `~/agents-wrapped/<year>/wrapped-<year>.html`: one file you
 
 A session started by a launcher is counted once, under its agent, and labelled with the launcher, so the story can show where you worked. Exact locations and how each format is read: [CONTRACT.md](CONTRACT.md) and `scripts/collectors/`.
 
-Some tools keep little or nothing locally: Windsurf encrypts its history, recent Amp threads live in the cloud, Cursor and Kiro log almost no token counts, Warp keeps only the last 200 conversations. The story says what it couldn't count.
+Some tools keep little or nothing locally: Windsurf encrypts its history, recent Amp threads live in the cloud, Cursor and Kiro log almost no token counts, Warp keeps only the last 200 conversations. The small print and the JSON next to the page say what couldn't be counted.
 
 ### How each one was checked
 
@@ -75,11 +75,11 @@ The page shows your first prompt of the year, project folder names and your long
 
 Five rules. The slides are sums over what they give.
 
-1. **A model request is priced once, when it is read.** Its tokens go into a journal by day and model with their price: the cost the tool logged, else the public API list price ([data/prices.json](data/prices.json), with the date it was checked). Cache writes kept for an hour have their own rate there, and so do very long prompts, where the logs record single requests. The value, the months, the models and the cost per day are sums over the journal (with the days of rule 2 that come from Claude Code's statistics). It isn't what a subscription cost you; models without a public price are left out, and the page says how many tokens that is.
+1. **A model request is priced once, when it is read.** Its tokens go into a journal by day and model with their price: the cost the tool logged, else the public API list price ([data/prices.json](data/prices.json), with the date it was checked). Cache writes kept for an hour have their own rate there, and so do very long prompts, where the logs record single requests. The value, the months, the models and the cost per day are sums over the journal (with the days of rule 2 that come from Claude Code's statistics). It isn't what a subscription cost you; models without a public price are left out, and `unpriced` in the JSON says how many tokens that is.
 2. **A day has one source.** A Claude Code day is complete when its logs have something in them, at least as many tool calls as `stats-cache.json` records for it, and a log for every session in which `history.jsonl` has a prompt of that day. A complete day comes from the logs; an incomplete day that the statistics know comes from `stats-cache.json` as a whole, whatever the logs or a launcher still hold of it. The two are never added up. With several Claude Code config folders each is checked on its own and then they add up (copies of one folder count once). The day after the last incomplete one is the date the logs go back to.
 3. **Only what a person started counts as theirs.** A subagent, or a session started by a script or another agent, adds tokens and tool calls, but no prompts, hours, days or sessions. A script's run is one made outside any launcher by `codex exec`, `claude -p`, an SDK, another agent, a schedule or an automation, as far as the agent's logs say so; in bb, also a thread a workflow or an automation started. Commands of the app itself (`/clear`, `/model`, …) and `!shell` lines are not prompts. A day taken from `stats-cache.json` counts as active.
 4. **Time is stretches.** In a session the time between events counts, and a pause longer than 10 minutes counts as 10. The hours of anything (the year, an agent, a project) are the union of its stretches: parallel work counts once. So the agents together can add up to more than the total.
-5. **A caption names what was counted** and says since when the logs exist.
+5. **A title gives the good news of the year**; a slide has at most one short footnote, and the rest about estimates and gaps is in this README and in the JSON.
 
 Limits:
 
@@ -90,7 +90,7 @@ Limits:
 
 ## Top N %
 
-The "Top N %" slide is an estimate, and only for Claude Code. It takes your Claude Code cost per active day at API list prices, over the days since the logs are complete (earlier days are left out, and the slide says from which date it counted), and places it on a log-normal curve with a 90th percentile of $30 and σ = 1.3:
+The "Top N %" slide is an estimate, and only for Claude Code. It takes your Claude Code cost per active day at API list prices, over the days since the logs are complete (earlier days are left out; `value.topFrom` in the JSON is the date it counted from), and places it on a log-normal curve with a 90th percentile of $30 and σ = 1.3:
 
 ```
 z = 1.2816 + ln(cost per active day / 30) / 1.3

@@ -86,10 +86,10 @@ test('private mode: no project names, first prompt or chat titles in the page', 
   assert.match(fs.readFileSync(r.htmlPath, 'utf8'), /<html lang="ru" dir="ltr">/);
 });
 
-test('estimates show as ranges, and what comes from logs says since when they are kept', async () => {
+test('estimates show as ranges, and a slide has one short footnote at most', async () => {
   const want = {
-    en: ['$47–57K', '19B – 25B tokens', 'Part of the year is an estimate: its logs were deleted.', '$37–47K', 'Based on logs since November 27.', 'Claude Code: since November 27 · Cursor: since March 1', 'Faded months are incomplete: some logs are gone.', 'Not recognized: 12%', 'Longest run without a break: 4 hours 35 minutes'],
-    ru: ['47–57 тыс. $', '19–25 млрд токенов', 'Часть года — оценка: журналы удалены.', '37–47 тыс. $', 'По журналам с 27 ноября.', 'Claude Code — с 27 ноября · Cursor — с 1 марта', 'Бледные месяцы неполные: часть журналов удалена.', 'Не распознано: 12 %', 'Дольше всего без перерыва — 4 часа 35 минут'],
+    en: ['$47–57K', '19B – 25B tokens', 'Your year in money', 'Estimate from public API prices.', '$37–47K', 'Claude Code: since November 27 · Cursor: since March 1', 'Your biggest month: ', 'And 12% into everything else', 'Longest run without a break: 4 hours 35 minutes'],
+    ru: ['47–57 тыс. $', '19–25 млрд токенов', 'Твой год в деньгах', 'Оценка по открытым ценам API.', '37–47 тыс. $', 'Claude Code — с 27 ноября · Cursor — с 1 марта', 'Твой главный месяц — ', 'И ещё 12 % — на всё остальное', 'Дольше всего без перерыва — 4 часа 35 минут'],
   };
   const other = d => ({ ...d, useCases: [...d.useCases, { key: 'other', share: 0.12 }] });
   for (const [lang, strings] of Object.entries(want)) {
@@ -97,15 +97,13 @@ test('estimates show as ranges, and what comes from logs says since when they ar
     const text = page.slides.replace(/[\u2009\u202f]/g, ' ').replace('hours, ', 'hours '); // the comma depends on the Node version
     for (const s of strings) assert.ok(text.includes(s), `${lang}: ${s}`);
     assert.equal(text.split(lang === 'en' ? 'Claude Code: since' : 'Claude Code — с').length - 1, 4, 'tools, skills, languages and the last slide');
-    assert.ok(!/Busiest month|Самый плотный/.test(text));
-    assert.equal(text.match(/class="col" style="opacity:\.4"/g).length, 11);
     assert.ok(!/data-fmt="usd"/.test(text), 'a range does not count up');
+    for (const slide of page.slides.split('<section ')) assert.ok(slide.split('class="foot').length <= 2, `${lang}: ${slide.slice(0, 80)}`);
   }
   const plain = runPage(renderHtml(other(SAMPLE), { locale: 'en' }).html).slides;
   assert.match(plain, /data-count="21160" data-fmt="usd"/);
   assert.match(plain, />21\.5B tokens</);
-  assert.match(plain, /Busiest month/);
-  assert.ok(!/since November|estimate: its logs|Faded months|Based on logs|opacity:\.4"/.test(plain));
+  assert.ok(!/since November/.test(plain));
   assert.ok((await runPage(renderHtml({ ...RANGED, value: { ...RANGED.value, topPct: null } }, { locale: 'en' }).html).card()).some(s => /^19B\s–\s25B$/.test(s)));
 });
 
@@ -114,11 +112,11 @@ test('what was not recognized is a line under the circles, not a circle, also wh
   d.useCases = [{ key: 'other', share: 0.7 }, { key: 'bugs', share: 0.3 }];
   const page = runPage(renderHtml(d, { locale: 'en' }).html);
   assert.equal(page.slides.match(/border-radius:50%;background:#161412/g).length, 1);
-  assert.match(page.slides, /Not recognized: 70%/);
+  assert.match(page.slides, /And 70% into everything else/);
   d.useCases = [{ key: 'other', share: 1 }];
   const alone = runPage(renderHtml(d, { locale: 'en' }).html);
   assert.ok(alone.ids.includes('usecases') && !/border-radius:50%;background:#161412|Infinity|NaN/.test(alone.slides));
-  assert.match(alone.slides, /Not recognized: 100%/);
+  assert.match(alone.slides, /And 100% into everything else/);
   d.useCases = [];
   assert.ok(!runPage(renderHtml(d, { locale: 'en' }).html).ids.includes('usecases'));
 });
@@ -320,13 +318,14 @@ test('the model slide names what its shares count: replies or tokens', () => {
   assert.match(line('tokens'), />41% of tokens</);
 });
 
-test('the busiest month counts the hours agents worked side by side once', () => {
-  const d = clone(SAMPLE), months = (...hours) => Array.from({ length: 12 }, (_, m) => hours[m] || 0);
+test('the biggest month is the one with the most prompts of all agents', () => {
+  const d = clone(SAMPLE), months = (...prompts) => Array.from({ length: 12 }, (_, m) => prompts[m] || 0);
   d.lineup = [{ ...d.lineup[0], monthly: months(60, 90) }, { ...d.lineup[1], monthly: months(60) }];
-  d.monthly = { '2026-01': { hours: 60 }, '2026-02': { hours: 90 } };
   const { slides } = runPage(renderHtml(d, { locale: 'en' }).html);
-  assert.match(slides, /Busiest month: <span[^>]*>February<\/span>, 90 hours/);
-  assert.match(slides, /height:66\.7%"><i style="flex:60;[^>]*><\/i><i style="flex:60;/);
+  assert.match(slides, /Your biggest month: <span[^>]*>January<\/span>/);
+  assert.match(slides, />120 prompts, more than in any other</);
+  assert.match(slides, /height:100\.0%"><i style="flex:60;[^>]*><\/i><i style="flex:60;/);
+  assert.match(slides, /height:75\.0%"><i style="flex:90;/);
 });
 
 test('the hours of the months add up to the total, days without prompts and replies included', () => {
@@ -362,7 +361,7 @@ test('commands on a right-to-left card keep the slash in front', async () => {
 
 test('dates are Gregorian in every language, like the counts behind them', () => {
   const { slides } = runPage(renderHtml(SAMPLE, { locale: { lang: 'fa', dict: EN, base: EN } }).html);
-  assert.match(slides, /Busiest month: <span[^>]*>مارس</);
+  assert.match(slides, /Your biggest month: <span[^>]*>اکتبر</);
 });
 
 test('text on slides and on the card has a contrast of at least 4.5:1', () => {
@@ -435,31 +434,26 @@ test('the example data is consistent', () => {
     assert.deepEqual([d.clock.peakHour, d.clock.labelKey], [built.clock.peakHour, built.clock.labelKey], `${name}: rhythm`);
     assert.equal(sum(d.tools.map(t => t.count)), d.totals.toolCalls, `${name}: tool calls`);
     assert.equal(d.tools.find(t => t.name === 'Agent').count, d.totals.subagents, `${name}: subagent calls`);
-    // "since then" shares: the launcher's hours over the clock hours from its first day, the month it starts in pro rata.
-    // Agents overlap only once launchers run them side by side, so the hours before the first launcher count in full
-    const agentHours = sum(d.lineup.map(a => a.hours));
+    // "since then" shares: the launcher's hours over the clock hours from its first day, the month it starts in pro rata
+    const clock = Array.from({ length: 12 }, (_, m) => d.monthly[`${d.year}-${String(m + 1).padStart(2, '0')}`].hours);
     const hoursFrom = date => { const [, month, day] = date.split('-').map(Number), inMonth = new Date(Date.UTC(d.year, month, 0)).getUTCDate();
-      return sum(d.lineup.map(a => sum(a.monthly.slice(month)) + a.monthly[month - 1] * (inMonth - day + 1) / inMonth)); };
-    const before = agentHours - hoursFrom(d.launchers.map(l => l.firstDay).sort()[0]);
-    const overlap = (d.totals.activeHours - before) / (agentHours - before);
+      return sum(clock.slice(month)) + clock[month - 1] * (inMonth - day + 1) / inMonth; };
     for (const l of d.launchers) {
-      assert.equal(Math.round(l.shareSince * 100), Math.round(l.hours / (hoursFrom(l.firstDay) * overlap) * 100), `${name}: ${l.id} share since`);
+      assert.equal(Math.round(l.shareSince * 100), Math.round(l.hours / hoursFrom(l.firstDay) * 100), `${name}: ${l.id} share since`);
       assert.equal(sum(l.agents.map(a => a.hours)), l.hours, `${name}: ${l.id} agents`);
     }
     assert.equal(sum(d.lineup.map(a => a.prompts)), d.totals.prompts, `${name}: agents' prompts`);
     assert.equal(sum(d.where.map(w => w.prompts)), d.totals.prompts, `${name}: where prompts`);
     assert.equal(sum(d.lineup.map(a => a.hours)), sum(d.where.map(w => w.hours)), `${name}: hours`);
-    const clock = Array.from({ length: 12 }, (_, m) => d.monthly[`${d.year}-${String(m + 1).padStart(2, '0')}`].hours);
     assert.equal(sum(clock), d.totals.activeHours, `${name}: clock hours by month`);
-    clock.forEach((h, m) => assert.ok(h <= sum(d.lineup.map(a => a.monthly[m])), `${name}: clock hours of month ${m + 1}`));
     for (const end of ['low', 'high']) {
       assert.equal(sum(d.lineup.map(a => a.usd[end])), d.value.usd[end], `${name}: value`);
       assert.equal(sum(d.lineup.map(a => a.tokens[end])), d.totals.tokens[end], `${name}: tokens`);
     }
     for (const a of d.lineup) {
-      assert.equal(sum(a.monthly), a.hours, `${name}: ${a.id} months`);
+      assert.equal(sum(a.monthly), a.prompts, `${name}: ${a.id} months`);
       assert.equal(sum(Object.values(a.via)), a.hours, `${name}: ${a.id} via`);
-      const used = a.monthly.map((h, m) => (h ? m + 1 : 0)).filter(Boolean);
+      const used = a.monthly.map((n, m) => (n ? m + 1 : 0)).filter(Boolean);
       assert.deepEqual([used[0], used.at(-1)], [+a.firstDay.slice(5, 7), +a.lastDay.slice(5, 7)], `${name}: ${a.id} first and last month`);
     }
     assert.equal(d.version, 3, name);

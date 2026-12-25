@@ -194,11 +194,11 @@ function makeDemo() {
   for (const [k, v] of Object.entries(heat)) { const [y, m, d] = k.split('-').map(Number); weekdays[new Date(y, m - 1, d).getDay()] += v; }
   const est = n => ({ low: n, high: n }); // no estimates in the demo
   const lineup = [
-    { id: 'claude', product: 'Claude Code', hours: 412, prompts: 5210, days: 176, tokens: est(12.8e9), usd: est(11240), topModel: 'Opus 5.5', persona: 'architect', firstDay: '2026-01-06', lastDay: '2026-12-12', monthly: [22, 28, 41, 36, 38, 30, 33, 35, 40, 47, 39, 23], via: { direct: 222, t3code: 88, bb: 72, orca: 30 } },
-    { id: 'codex', product: 'Codex', hours: 236, prompts: 2480, days: 118, tokens: est(6.1e9), usd: est(6020), topModel: 'GPT-6.2 Sol', persona: 'shipper', firstDay: '2026-02-11', lastDay: '2026-12-11', monthly: [0, 8, 14, 12, 18, 22, 26, 24, 30, 31, 28, 23], via: { direct: 96, t3code: 104, bb: 36 } },
-    { id: 'gemini', product: 'Gemini CLI', hours: 58, prompts: 690, days: 41, tokens: est(1.4e9), usd: est(1180), topModel: 'Gemini 3 Pro', persona: 'explorer', firstDay: '2026-03-02', lastDay: '2026-11-20', monthly: [0, 0, 9, 12, 8, 6, 5, 4, 6, 4, 4, 0], via: { direct: 58 } },
-    { id: 'cursor', product: 'Cursor', hours: 44, prompts: 520, days: 37, tokens: est(0.9e9), usd: est(2410), topModel: 'Composer 2', persona: 'speedrunner', firstDay: '2026-01-20', lastDay: '2026-07-30', monthly: [6, 9, 8, 7, 6, 5, 3, 0, 0, 0, 0, 0], via: { direct: 44 } },
-    { id: 'opencode', product: 'OpenCode', hours: 17, prompts: 240, days: 19, tokens: est(0.3e9), usd: est(310), topModel: 'GLM-5', persona: 'toolsmith', firstDay: '2026-06-08', lastDay: '2026-12-02', monthly: [0, 0, 0, 0, 0, 2, 3, 2, 3, 3, 2, 2], via: { direct: 9, orca: 8 } },
+    { id: 'claude', product: 'Claude Code', hours: 412, prompts: 5210, days: 176, tokens: est(12.8e9), usd: est(11240), topModel: 'Opus 5.5', persona: 'architect', firstDay: '2026-01-06', lastDay: '2026-12-12', monthly: [278, 354, 519, 455, 481, 379, 417, 443, 506, 594, 493, 291], via: { direct: 222, t3code: 88, bb: 72, orca: 30 } },
+    { id: 'codex', product: 'Codex', hours: 236, prompts: 2480, days: 118, tokens: est(6.1e9), usd: est(6020), topModel: 'GPT-6.2 Sol', persona: 'shipper', firstDay: '2026-02-11', lastDay: '2026-12-11', monthly: [0, 84, 147, 126, 189, 231, 273, 252, 316, 326, 294, 242], via: { direct: 96, t3code: 104, bb: 36 } },
+    { id: 'gemini', product: 'Gemini CLI', hours: 58, prompts: 690, days: 41, tokens: est(1.4e9), usd: est(1180), topModel: 'Gemini 3 Pro', persona: 'explorer', firstDay: '2026-03-02', lastDay: '2026-11-20', monthly: [0, 0, 107, 143, 95, 71, 59, 48, 71, 48, 48, 0], via: { direct: 58 } },
+    { id: 'cursor', product: 'Cursor', hours: 44, prompts: 520, days: 37, tokens: est(0.9e9), usd: est(2410), topModel: 'Composer 2', persona: 'speedrunner', firstDay: '2026-01-20', lastDay: '2026-07-30', monthly: [71, 106, 95, 83, 71, 59, 35, 0, 0, 0, 0, 0], via: { direct: 44 } },
+    { id: 'opencode', product: 'OpenCode', hours: 17, prompts: 240, days: 19, tokens: est(0.3e9), usd: est(310), topModel: 'GLM-5', persona: 'toolsmith', firstDay: '2026-06-08', lastDay: '2026-12-02', monthly: [0, 0, 0, 0, 0, 28, 43, 28, 43, 42, 28, 28], via: { direct: 9, orca: 8 } },
   ];
   const where = [{ via: 'direct', hours: 429, prompts: 5580, sessions: 690 }, { via: 't3code', label: 'T3 Code', hours: 192, prompts: 2010, sessions: 260 }, { via: 'bb', label: 'bb', hours: 108, prompts: 1240, sessions: 190 }, { via: 'orca', label: 'Orca', hours: 38, prompts: 310, sessions: 44 }];
   const whereSum = where.reduce((a, w) => a + w.hours, 0);
@@ -231,7 +231,7 @@ function makeDemo() {
     launchers: [
       { id: 't3code', label: 'T3 Code', firstDay: '2026-04-14', lastDay: '2026-12-11', hours: 192, prompts: 2010, sessions: 260, tokens: 4.9e9, usd: 4800, topModel: 'GPT-6.2 Sol', shareSince: 0.37,
         agents: [{ id: 'codex', product: 'Codex', hours: 104 }, { id: 'claude', product: 'Claude Code', hours: 88 }], stats: { threads: 248, projects: 9, worktrees: 61 } },
-      { id: 'bb', label: 'bb', firstDay: '2026-09-03', lastDay: '2026-12-12', hours: 108, prompts: 1240, sessions: 190, tokens: 2.6e9, usd: 2900, topModel: 'Opus 5.5', shareSince: 0.45,
+      { id: 'bb', label: 'bb', firstDay: '2026-09-03', lastDay: '2026-12-12', hours: 108, prompts: 1240, sessions: 190, tokens: 2.6e9, usd: 2900, topModel: 'Opus 5.5', shareSince: 0.44,
         agents: [{ id: 'claude', product: 'Claude Code', hours: 72 }, { id: 'codex', product: 'Codex', hours: 36 }], stats: { threads: 342, childThreads: 118, projects: 12, worktrees: 87, messages: 5400, interThreadMessages: 410 } },
       { id: 'orca', label: 'Orca', firstDay: '2026-06-20', lastDay: '2026-11-28', hours: 38, prompts: 310, sessions: 44, tokens: 0.5e9, usd: 600, topModel: 'Opus 5.5', shareSince: 0.1,
         agents: [{ id: 'claude', product: 'Claude Code', hours: 30 }, { id: 'opencode', product: 'OpenCode', hours: 8 }], stats: { worktrees: 29, projects: 4 } },
@@ -524,7 +524,7 @@ if (D.firstPrompt && D.firstPrompt.text) {
   add({ id: 'first', theme: 'ink', dur: 8000, html: () => `
     ${shapes([{k:'half',x:-8,y:68,w:64,c:'#E2653A',t:15}])}
     <div class="content">
-      <div class="h1 a" style="--d:.1s">${th(LOGS_SINCE ? 'first.titlePartial' : 'first.title', { date: dateLong(fp.date) })}</div>
+      <div class="h1 a" style="--d:.1s">${th('first.title', { date: dateLong(fp.date) })}</div>
       <div class="term a mt3" style="--d:.6s" dir="auto"><pre dir="auto"><span style="color:#E2653A">&gt; </span><span id="typed"></span><span class="cur"></span></pre></div>
     </div>`,
     enter(el) { const s = fp.text.length > 150 ? fp.text.slice(0, 147) + '...' : fp.text; const out = el.querySelector('#typed'); clearInterval(this._t); if (CALM) { out.textContent = s; return; } out.textContent = ''; let i = 0;
@@ -612,23 +612,19 @@ function addCrewSlides() {
       ${meters(crew.slice(0, 6).map((a, i) => ({ label: a.product, value: hShort(a.hours), part: (a.hours || 0) / maxH, color: i ? '#161412' : agentColor(a) })), 'rgba(22,20,18,.1)')}
     </div>` });
 
-  // the year by month: stacked columns of hours per agent
-  const months = Array.from({ length: 12 }, (_, m) => crew.map(a => ({ a, h: (a.monthly || [])[m] || 0 })));
-  // a column is the clock hours of the month, split in proportion to the agents: the hours they worked side by side
-  // count once, as in the total
-  const monthSum = months.map((ms, m) => D.monthly?.[`${YEAR}-${String(m + 1).padStart(2, '0')}`]?.hours || 0);
-  const maxM = Math.max(1, ...monthSum);
-  const faded = D.partialMonths || []; // months with days before an agent's logsFrom
-  const peakM = faded.some(Boolean) ? -1 : monthSum.indexOf(Math.max(...monthSum));
-  add({ id: 'timeline', theme: 'night', dur: 10000, html: () => `
+  // the year by month: stacked columns of prompts per agent (hours are unknown where logs are gone; Claude Code's prompt history outlives them)
+  const months = Array.from({ length: 12 }, (_, m) => crew.map(a => ({ a, n: (a.monthly || [])[m] || 0 })));
+  const monthSum = months.map(ms => ms.reduce((s, x) => s + x.n, 0));
+  const maxM = Math.max(...monthSum), peakM = monthSum.indexOf(maxM);
+  if (maxM > 0) add({ id: 'timeline', theme: 'night', dur: 10000, html: () => `
     <div class="content">
-      ${peakM < 0 ? `<div class="h2 a" style="--d:.1s">${th('timeline.partial')}</div>`
-        : `<div class="h1 a" style="--d:.1s">${th('timeline.busiest', { month: monthLong(peakM), hours: hTxt(monthSum[peakM]) }, { month: s => `<span style="color:#FF7AB8">${s}</span>` })}</div>`}
+      <div class="h1 a" style="--d:.1s">${th('timeline.title', { month: monthLong(peakM) }, { month: s => `<span style="color:#FF7AB8">${s}</span>` })}</div>
+      <div class="h3 a mt2" style="--d:.4s">${th('timeline.most', { prompts: t('count.prompt', { n: maxM }) })}</div>
       <div class="tlwrap mt3">
-        <div class="tl">${months.map((ms, m) => `<div class="col"${faded[m] ? ' style="opacity:.4"' : ''}><div class="stack grow" style="--d:${(.6 + m*.07).toFixed(2)}s;height:${(monthSum[m] / maxM * 100).toFixed(1)}%">${ms.filter(x => x.h > 0).map(x => `<i style="flex:${x.h};background:${agentColor(x.a)}"></i>`).join('')}</div></div>`).join('')}</div>
+        <div class="tl">${months.map((ms, m) => `<div class="col"><div class="stack grow" style="--d:${(.6 + m*.07).toFixed(2)}s;height:${(monthSum[m] / maxM * 100).toFixed(1)}%">${ms.filter(x => x.n > 0).map(x => `<i style="flex:${x.n};background:${agentColor(x.a)}"></i>`).join('')}</div></div>`).join('')}</div>
         <div class="tlm">${Array.from({ length: 12 }, (_, m) => `<span style="${m === peakM ? 'color:#FF7AB8' : ''}">${esc(monthTiny(m))}</span>`).join('')}</div>
       </div>
-      <div class="legend a mt3" style="--d:1.9s">${crew.filter(a => (a.hours || 0) >= 1).map(a => `<span><i style="background:${agentColor(a)}"></i>${esc(a.product)}</span>`).join('')}</div>
+      <div class="legend a mt3" style="--d:1.9s">${crew.filter(a => a.prompts > 0).map(a => `<span><i style="background:${agentColor(a)}"></i>${esc(a.product)}</span>`).join('')}</div>
     </div>` });
 
   // where you worked with agents: directly or through launchers
@@ -785,7 +781,7 @@ if (GENRES.length || OTHER?.share > 0) {
       <div class="spacer"></div>
       <div style="--u:min(1cqw,.62cqh);position:relative;width:calc(${W}*var(--u));height:calc(${(bottom - top0).toFixed(1)}*var(--u));flex:none;align-self:center" dir="ltr">${circles.map(c => `<div class="pop" style="--d:${.6 + c.i*.15}s;position:absolute;left:calc(${(c.x - c.r).toFixed(2)}*var(--u));top:calc(${(c.y - c.r - top0).toFixed(2)}*var(--u));width:calc(${(2*c.r).toFixed(2)}*var(--u));height:calc(${(2*c.r).toFixed(2)}*var(--u));border-radius:50%;background:${cols[c.i]};color:${fg[c.i]};display:grid;place-items:center;text-align:center;padding:1.2cqw"><div dir="auto"><div style="font-weight:800;font-size:${Math.max(5, c.r/3)}cqw;line-height:1">${esc(pct(c.u.share))}</div><div style="font-weight:700;font-size:${Math.max(3.1, c.r/6.4)}cqw;line-height:1.1;margin-top:.8cqw">${esc(genreName(c.u.key))}</div></div></div>`).join('')}</div>
       <div class="spacer"></div>
-      ${OTHER?.share > 0 ? `<div class="body a" style="--d:1.8s">${th('usecases.other', { share: pct(OTHER.share) })}</div>` : ''}
+      ${OTHER?.share > 0 ? `<div class="foot a" style="--d:1.8s">${th('usecases.other', { share: pct(OTHER.share) })}</div>` : ''}
     </div>` });
 }
 
@@ -851,7 +847,6 @@ if (D.biggestDay) {
 }
 
 // 16. Value
-const unpriced = D.unpriced;
 const tokensTxt = v => { const r = typeof v === 'number' ? { low: v, high: v } : v || {};
   return ranged(r) || r.low >= 10000 ? t('value.tokensCompact', { v: range(r, short) }) : t('count.token', { n: r.low || 0 }); };
 if (mid(D.value?.usd) > 0) {
@@ -861,9 +856,8 @@ if (mid(D.value?.usd) > 0) {
       <div class="h1 a" style="--d:.1s">${th('value.title')}</div>
       <div class="big a mt3" style="--d:.5s;color:#FFC53D;white-space:nowrap;font-size:${size}cqw"${ranged(v) ? '' : ` data-count="${v.low}" data-fmt="usd"`}>${esc(ranged(v) ? usdRange(v) : usd(0))}</div>
       <div class="h3 a mt3" style="--d:1.3s">${esc(tokensTxt(T.tokens))}</div>
-      ${ranged(v) ? `<div class="body a mt2" style="--d:1.5s">${th('value.estimate')}</div>` : ''}
       <div class="art mt3">${shapes([{k:'star',w:62,c:'#FFC53D',t:30,r:180,o:.9,dx:0,dy:0}])}</div>
-      <div class="foot a" style="--d:1.8s">${th('value.foot')}${unpriced?.tokens ? ' ' + th('value.unpriced', { tokens: tokensTxt(unpriced.tokens) }) : ''}</div>
+      <div class="foot a" style="--d:1.8s">${th('value.foot')}</div>
     </div>` });
 }
 
@@ -888,7 +882,7 @@ if (D.value?.topPct != null) {
       <div class="spacer"></div>
       <div class="dots a" style="--d:1s" aria-hidden="true">${Array.from({ length: 1000 }, (_, i) => `<i class="${i < lit ? 'me' : ''}"></i>`).reverse().join('')}</div>
       <div class="spacer"></div>
-      <div class="foot a" style="--d:1.6s">${th('toppct.foot')}${D.value.topFrom ? ' ' + th('toppct.from', { date: dateLong(D.value.topFrom) }) : ''}</div>
+      <div class="foot a" style="--d:1.6s">${th('toppct.foot')}</div>
     </div>` });
 }
 

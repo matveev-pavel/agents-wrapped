@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.1
+
+- Slide titles give the good news of the year, and a slide has one short footnote at most. Unpriced tokens and the date "Top N %" counts from are no longer on the slides; they are in the JSON.
+- The months slide counts prompts instead of hours: Claude Code keeps the prompt history after it deletes the logs, so the slide names your biggest month also then. No more faded months. In the JSON, `lineup[].monthly` is now prompts.
+
 ## 1.2.0
 
 The numbers were checked against real histories and several were wrong. They are counted anew, by five rules in the README ("How it counts").
