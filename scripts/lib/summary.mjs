@@ -10,12 +10,12 @@ export function writeIndex({ year, out, pages, where, lineup, locale }) {
   const lang = locale?.lang || 'en';
   const nf = new Intl.NumberFormat(lang);
   // tokens and value come as { low, high }: a range only when the ends differ
-  const range = (r, one, style) => r.high > r.low ? new Intl.NumberFormat(lang, { notation: 'compact', ...style }).formatRange(r.low, r.high) : one.format(r.low);
-  const usd = r => range(r, new Intl.NumberFormat(lang, { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }), { style: 'currency', currency: 'USD' });
-  const tok = r => range(r, new Intl.NumberFormat(lang, { notation: 'compact', maximumFractionDigits: 1 }));
+  const range = (r, f) => (r.high > r.low ? `${f.format(r.low)}–${f.format(r.high)}` : f.format(r.low));
+  const usd = new Intl.NumberFormat(lang, { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+  const tok = new Intl.NumberFormat(lang, { notation: 'compact', maximumFractionDigits: 1 });
   const pageOf = id => pages.find(p => p.slug === `${id}-${year}`);
   const rows = lineup.map(r => `<tr><td>${pageOf(r.id) ? `<a href="${esc(path.basename(pageOf(r.id).htmlPath))}">${esc(r.product)}</a>` : esc(r.product)}</td>`
-    + `<td>${nf.format(r.hours)}</td><td>${nf.format(r.prompts)}</td><td>${tok(r.tokens)}</td><td>${usd(r.usd)}</td>`
+    + `<td>${nf.format(r.hours)}</td><td>${nf.format(r.prompts)}</td><td>${range(r.tokens, tok)}</td><td>${range(r.usd, usd)}</td>`
     + `<td>${Object.entries(r.via).map(([v, h]) => `${esc(v === 'direct' ? t('index.direct', 'direct') : v)} ${nf.format(h)}`).join(' · ')}</td></tr>`).join('\n');
   const whereRows = where.map(w => `<li>${esc(w.label || t('index.direct', 'direct'))}: ${nf.format(w.hours)} h (${Math.round(w.share * 100)}%)</li>`).join('');
   const html = `<!doctype html><html lang="${esc(lang)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">

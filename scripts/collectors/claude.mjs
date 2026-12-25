@@ -4,16 +4,17 @@
 //      extensions and the Agent SDK write the same transcripts; `entrypoint` tells them apart.
 //   2. Claude Code deletes transcripts older than `cleanupPeriodDays` (default 30). Prompts of a deleted session come
 //      from history.jsonl (typed in the interactive CLI, matched by session id).
-//   3. A day has one source of tokens. It is complete when the transcripts hold at least the tool calls that
-//      stats-cache.json (the /stats cache) has for it; an incomplete day takes its tokens from stats-cache.json alone.
+//   3. A day of a profile (config root) has one source of tokens. It is complete when the transcripts hold at least the
+//      tool calls that stats-cache.json (the /stats cache) has for it; an incomplete day takes its tokens from
+//      stats-cache.json alone. Profiles add up; roots that hold copies of the same data are one profile.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { Worker } from 'node:worker_threads';
 import { fileURLToPath } from 'node:url';
-import { Builder, dataDays } from '../lib/agg.mjs';
-import { mergeAgg } from '../lib/build.mjs';
+import { Builder, dataDays, hasData } from '../lib/agg.mjs';
+import { dropRecorded, mergeAgg } from '../lib/build.mjs';
 import { PLACEHOLDER, dayKey, isControl } from '../lib/common.mjs';
 import { requestCost } from '../lib/prices.mjs';
 import { Split } from '../lib/via.mjs';
@@ -67,8 +68,8 @@ function headInfo(file) {
 }
 
 async function scan(files, year, log, service) {
-  if (!files.length) return { parts: {}, failed: 0, promptTimes: [] };
-  // Keep a project's files in one worker: resumed sessions repeat message ids across files of one project.
+  if (!files.length) return { done: [], failed: 0, promptTimes: [] };
+  // Keep a project's files in one worker: resumed and forked sessions repeat message ids across files of one project.
   const groups = {};
   for (const f of files) { const g = (groups[f.group] ||= { files: [], size: 0 }); g.files.push(f); try { g.size += fs.statSync(f.file).size; } catch {} }
   const gs = Object.values(groups).sort((a, b) => b.size - a.size);
@@ -82,20 +83,9 @@ async function scan(files, year, log, service) {
     w.on('message', m => { if (m.done) resolve(m); });
     w.on('error', reject);
   })));
-  const parts = {};
-  let failed = 0;
-  for (const r of results) {
-    failed += r.failed || 0;
-    for (const p of r.promptTimes || []) promptTimes.push(p);
-    for (const [v, p] of Object.entries(r.done)) {
-      const acc = (parts[v] ||= { A: {}, minuteMap: new Uint8Array(p.minuteMap.length), extra: {}, ids: [] });
-      mergeAgg(acc.A, p.A);
-      acc.ids.push(...(p.ids || []));
-      for (let i = 0; i < p.minuteMap.length; i++) acc.minuteMap[i] |= p.minuteMap[i];
-    }
-  }
   log(`${files.length} transcript files in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
-  return { parts, failed, promptTimes };
+  for (const r of results) for (const p of r.promptTimes || []) promptTimes.push(p);
+  return { done: results.flatMap(r => r.done), failed: results.reduce((n, r) => n + (r.failed || 0), 0), promptTimes };
 }
 
 // Prompts typed in the interactive CLI (history.jsonl), matched one by one against the human messages of the transcripts
@@ -137,28 +127,29 @@ function sameText(display, key) {
   if (cut != null) { const head = normText(cut).slice(0, 200); return !head || key.startsWith(head); }
   return promptKey(d) === key;
 }
-function historySessions(rootList, ctx, split, tr, notes) {
-  const lines = [], seen = new Set();
-  for (const root of rootList) {
-    const file = path.join(root, 'history.jsonl');
-    let text;
-    try { if (!fs.existsSync(file)) continue; text = fs.readFileSync(file, 'utf8'); }
-    catch (e) { notes.push('history.jsonl unreadable: ' + e.message); continue; }
-    for (const l of text.split('\n')) {
-      if (!l) continue;
-      let o; try { o = JSON.parse(l); } catch { continue; }
-      const ts = Number(o.timestamp);
-      if (!ts || new Date(ts).getFullYear() !== ctx.year) continue;
-      const t = String(o.display || '').trim();
-      if (!t || isControl(t)) continue;
-      const sid = o.sessionId ? String(o.sessionId) : null;
-      const key = sid || `${o.project}|${dayKey(new Date(ts))}`;
-      const line = `${key}\0${ts}\0${t}`;
-      if (seen.has(line)) continue;
-      seen.add(line);
-      lines.push({ ts, t, sid, key, project: o.project || null });
-    }
+// The lines of a root's history.jsonl that are requests of the year.
+function historyLines(root, year, notes) {
+  const file = path.join(root, 'history.jsonl');
+  let text = '';
+  try { if (fs.existsSync(file)) text = fs.readFileSync(file, 'utf8'); }
+  catch (e) { notes.push('history.jsonl unreadable: ' + e.message); }
+  const lines = [];
+  for (const l of text.split('\n')) {
+    if (!l) continue;
+    let o; try { o = JSON.parse(l); } catch { continue; }
+    const ts = Number(o.timestamp);
+    if (!ts || new Date(ts).getFullYear() !== year) continue;
+    const t = String(o.display || '').trim();
+    if (!t || isControl(t)) continue;
+    const sid = o.sessionId ? String(o.sessionId) : null;
+    const key = sid || `${o.project}|${dayKey(new Date(ts))}`;
+    lines.push({ ts, t, sid, key, project: o.project || null });
   }
+  return lines;
+}
+// The history of one profile: a line its roots share counts once.
+function historySessions(all, split, tr) {
+  const lines = [...new Map(all.map(h => [`${h.key}\0${h.ts}\0${h.t}`, h])).values()];
   lines.sort((a, b) => a.ts - b.ts);
   const sess = new Map();
   let added = 0;
@@ -256,17 +247,22 @@ export function statsDays(sc, year) {
   return Object.fromEntries(Object.entries(days).filter(([d]) => d.startsWith(String(year))));
 }
 
-// Snapshots of independent profiles add up; a copy of a profile (a launcher's per-account home made from ~/.claude)
-// repeats the same record of a day (same counts, same tokens by model), and such a record is counted once.
+// day → what a snapshot recorded for it (counts and tokens by model), as one string
+function dayRecords(sc) {
+  const records = {};
+  for (const a of sc.dailyActivity || []) (records[a.date] ||= [a.date]).push([a.messageCount || 0, a.sessionCount || 0, a.toolCallCount || 0]);
+  for (const r of sc.dailyModelTokens || []) (records[r.date] ||= [r.date]).push(Object.entries(r.tokensByModel || {}).sort(([x], [y]) => (x < y ? -1 : x > y ? 1 : 0)));
+  return Object.fromEntries(Object.entries(records).map(([d, r]) => [d, JSON.stringify(r)]));
+}
+
+// The snapshots of one profile: a copy repeats the same record of a day, and such a record is counted once.
 // → { days (see statsDays), mix: model → [input, output, cacheRead, cacheWrite] totals }
 function combineStats(caches, year) {
   const days = {}, mix = {}, seen = new Set();
   for (const sc of caches) {
-    const records = {};
-    for (const a of sc.dailyActivity || []) (records[a.date] ||= []).push([a.messageCount || 0, a.sessionCount || 0, a.toolCallCount || 0]);
-    for (const r of sc.dailyModelTokens || []) (records[r.date] ||= []).push(Object.entries(r.tokensByModel || {}).sort(([x], [y]) => (x < y ? -1 : x > y ? 1 : 0)));
+    const records = dayRecords(sc);
     for (const [d, day] of Object.entries(statsDays(sc, year))) {
-      const key = d + JSON.stringify(records[d]);
+      const key = records[d];
       if (seen.has(key)) continue;
       seen.add(key);
       mergeAgg(days[d] ||= {}, day);
@@ -314,6 +310,26 @@ function statsProblem(sc) {
   return null;
 }
 
+// Adds the aggregate r of a via label into { via → part }.
+function addPart(into, via, r) {
+  const acc = (into[via] ||= { A: {}, minuteMap: new Uint8Array(r.minuteMap.length), extra: {}, ids: [] });
+  mergeAgg(acc.A, r.A);
+  acc.ids.push(...(r.ids || []));
+  for (let i = 0; i < r.minuteMap.length; i++) acc.minuteMap[i] |= r.minuteMap[i];
+}
+
+// → the roots grouped so that two with a common mark are in one group.
+function groupCopies(roots) {
+  let groups = [];
+  for (const root of roots) {
+    const marks = new Set(root.marks);
+    const same = groups.filter(g => root.marks.some(m => g.marks.has(m)));
+    for (const g of same) for (const m of g.marks) marks.add(m);
+    groups = [...groups.filter(g => !same.includes(g)), { marks, roots: [...same.flatMap(g => g.roots), root] }];
+  }
+  return groups.map(g => g.roots);
+}
+
 export async function collect(ctx) {
   const { year, log } = ctx;
   const notes = [];
@@ -321,98 +337,107 @@ export async function collect(ctx) {
   const rootList = roots(ctx);
   if (!rootList.length) return { parts: {}, coverage: { firstDay: null, logsFrom: null }, notes: ['No Claude Code config directory found.'] };
 
+  // What each root holds. Roots with copies of the same data (a launcher's per-account home made from ~/.claude) are
+  // one profile: they share a session or a day record of the statistics.
+  const held = rootList.map(root => {
+    const projectsDir = path.join(root, 'projects');
+    const files = [...walk(projectsDir, n => n.endsWith('.jsonl'))].map(file => {
+      const rel = path.relative(projectsDir, file).split(path.sep);
+      const isSub = rel.length > 2; // <proj>/<sid>/subagents/<agent>.jsonl
+      return { file, projectsDir, proj: rel[0], isSub, sid: isSub ? rel[1] : rel[1].replace(/\.jsonl$/, '') };
+    });
+    const history = historyLines(root, year, notes);
+    const file = path.join(root, 'stats-cache.json');
+    let stats = fs.existsSync(file) ? readJson(file) : null;
+    const bad = !fs.existsSync(file) ? null : stats ? statsProblem(stats) : 'not JSON';
+    if (bad) { notes.push(`stats-cache.json skipped (${bad}): ${tilde(ctx.paths.home, file)}`); stats = null; }
+    const marks = [...files.map(f => f.sid), ...history.map(h => h.sid).filter(Boolean), ...(stats ? Object.values(dayRecords(stats)) : [])];
+    return { files, history, stats, marks };
+  });
+  const profiles = groupCopies(held);
+
   // ---- 1. transcripts ----
-  // The same session can sit in two roots (a launcher's per-account home and ~/.claude): keep the bigger copy.
+  // The same session can sit in two roots of a profile: keep the bigger copy.
   const byKey = new Map();
   const known = new Set(); // every session id that has a transcript in any root, whatever its date
   const scanned = new Map(); // session id → its label, for main transcripts read this year
   const yearStart = new Date(year, 0, 1).getTime();
-  for (const root of rootList) {
-    const projectsDir = path.join(root, 'projects');
-    const verdict = new Map(); // main session id → { via, child, entry, cwd }
-    for (const file of walk(projectsDir, n => n.endsWith('.jsonl'))) {
-      const rel = path.relative(projectsDir, file).split(path.sep);
-      const proj = rel[0];
-      const isSub = rel.length > 2; // <proj>/<sid>/subagents/<agent>.jsonl
-      const sid = isSub ? rel[1] : rel[1].replace(/\.jsonl$/, '');
-      if (!isSub) known.add(sid);
-      if (mtime(file) < yearStart) continue; // last written before the year: nothing to count
-      let v = verdict.get(sid);
-      if (!v) {
-        const main = path.join(projectsDir, proj, sid + '.jsonl');
-        const head = headInfo(fs.existsSync(main) ? main : file);
-        const entry = entryOf(head.entrypoint);
-        let c = split.classify({ id: sid, cwd: head.cwd, entry });
-        // /clear and forks start a new session id; a launcher may only know the original one
-        if (c.via === 'direct') for (const d of head.derived) { const cd = split.classify({ id: d }); if (cd.via !== 'direct') { c = cd; break; } }
-        v = { ...c, entry, cwd: head.cwd };
-        verdict.set(sid, v);
+  profiles.forEach((profile, i) => {
+    for (const { files } of profile) {
+      const verdict = new Map(); // main session id → { via, child, entry, cwd }
+      for (const { file, projectsDir, proj, isSub, sid } of files) {
+        if (!isSub) known.add(sid);
+        if (mtime(file) < yearStart) continue; // last written before the year: nothing to count
+        let v = verdict.get(sid);
+        if (!v) {
+          const main = path.join(projectsDir, proj, sid + '.jsonl');
+          const head = headInfo(fs.existsSync(main) ? main : file);
+          const entry = entryOf(head.entrypoint);
+          let c = split.classify({ id: sid, cwd: head.cwd, entry });
+          // /clear and forks start a new session id; a launcher may only know the original one
+          if (c.via === 'direct') for (const d of head.derived) { const cd = split.classify({ id: d }); if (cd.via !== 'direct') { c = cd; break; } }
+          v = { ...c, entry, cwd: head.cwd };
+          verdict.set(sid, v);
+        }
+        const key = isSub ? sid + '/' + path.basename(file) : sid;
+        const size = (() => { try { return fs.statSync(file).size; } catch { return 0; } })();
+        if (byKey.has(key) && byKey.get(key).size >= size) continue;
+        if (!isSub) scanned.set(sid, { via: v.via, child: !!v.child, entry: v.entry, cwd: v.cwd });
+        byKey.set(key, {
+          size, file, profile: i, group: proj, sid: isSub ? path.basename(file, '.jsonl') : sid, isSub: isSub || v.child,
+          via: v.via, cwd: v.cwd, entry: v.entry,
+        });
       }
-      const key = isSub ? sid + '/' + path.basename(file) : sid;
-      const size = (() => { try { return fs.statSync(file).size; } catch { return 0; } })();
-      if (byKey.has(key) && byKey.get(key).size >= size) continue;
-      if (!isSub) scanned.set(sid, { via: v.via, child: !!v.child, entry: v.entry, cwd: v.cwd });
-      byKey.set(key, {
-        size, file, group: root + '|' + proj, sid: isSub ? path.basename(file, '.jsonl') : sid, isSub: isSub || v.child,
-        via: v.via, cwd: v.cwd, entry: v.entry,
-      });
     }
-  }
+  });
   const files = [...byKey.values()];
   const service = Object.fromEntries(Object.entries(ctx.via?.service || {}).map(([v, rs]) => [v, rs.map(r => [r.source, r.flags])]));
-  const { parts, failed, promptTimes } = await scan(files, year, log, service);
+  const { done, failed, promptTimes } = await scan(files, year, log, service);
   if (failed) notes.push(`${failed} transcript files could not be read.`);
+  const byProfile = profiles.map(() => ({})); // profile → via → part
+  for (const r of done) addPart(byProfile[r.profile], r.via, r);
+  const writes = [0, 0]; // cache writes in the transcripts: all, kept for an hour
+  for (const mine of byProfile) for (const { A } of Object.values(mine)) (A.cacheWrites || []).forEach((n, i) => { writes[i] += n; });
 
-  // ---- 2. sessions and days without transcripts ----
+  // ---- 2. profile by profile: sessions without transcripts, then incomplete days from its stats-cache.json ----
   const unscanned = new Set([...known].filter(sid => !scanned.has(sid)));
   const tr = transcriptPrompts(promptTimes, scanned, unscanned);
-  const history = { prompts: 0, added: 0, missingDays: new Set() };
-  try { Object.assign(history, historySessions(rootList, ctx, split, tr, notes)); }
-  catch (e) { notes.push('history.jsonl unreadable: ' + e.message); }
-  for (const [v, r] of Object.entries(split.result())) {
-    const acc = (parts[v] ||= { A: {}, minuteMap: new Uint8Array(r.minuteMap.length), extra: {}, ids: [] });
-    mergeAgg(acc.A, r.A);
-    acc.ids = [...new Set([...(acc.ids || []), ...(r.ids || [])])];
-    for (let i = 0; i < r.minuteMap.length; i++) acc.minuteMap[i] |= r.minuteMap[i];
-  }
-
-  // ---- 3. incomplete days come from stats-cache.json ----
-  // It has no session ids or folders: its days go to the `direct` part. A snapshot of the wrong shape is skipped alone.
-  const caches = [];
-  for (const root of rootList) {
-    const file = path.join(root, 'stats-cache.json');
-    if (!fs.existsSync(file)) continue;
-    const sc = readJson(file);
-    const bad = sc ? statsProblem(sc) : 'not JSON';
-    if (bad) notes.push(`stats-cache.json skipped (${bad}): ${tilde(ctx.paths.home, file)}`);
-    else caches.push(sc);
-  }
-  const stats = combineStats(caches, year);
-  const logs = {}; // day → tool calls in the transcripts (a day without any message is absent)
-  const writes = [0, 0]; // cache writes in the transcripts: all, kept for an hour
-  for (const { A } of Object.values(parts)) {
-    mergeAgg(logs, A.logDays || {});
-    (A.cacheWrites || []).forEach((n, i) => { writes[i] += n; });
-    delete A.logDays; delete A.cacheWrites;
-  }
-  const fromStats = Object.keys(stats.days).filter(d => history.missingDays.has(d) || !(d in logs) || stats.days[d].toolCalls > logs[d]);
-  if (fromStats.length) {
-    const A = (parts.direct ||= { ...new Builder(year).result(), ids: [] }).A;
-    for (const d of fromStats) {
-      (A.days[d] ||= { prompts: 0, sessions: 0 }).stats = true; // nobody knows whether a person was there: an active day
-      record(A, d, stats.days[d].tokens, stats.mix, writes[0] ? writes[1] / writes[0] : 0);
+  const parts = {};
+  let prompts = 0, added = 0, statsUsed = 0;
+  const incomplete = []; // the incomplete days of all profiles
+  for (const [i, profile] of profiles.entries()) {
+    const mine = byProfile[i];
+    const history = new Split(ctx);
+    const h = historySessions(profile.flatMap(r => r.history), history, tr);
+    for (const [v, r] of Object.entries(history.result())) addPart(mine, v, r);
+    const stats = combineStats(profile.map(r => r.stats).filter(Boolean), year);
+    const logs = {}; // day → tool calls in the transcripts (a day without any message is absent)
+    for (const { A } of Object.values(mine)) mergeAgg(logs, A.logDays || {});
+    const fromStats = Object.keys(stats.days).filter(d => h.missingDays.has(d) || !(d in logs) || stats.days[d].toolCalls > logs[d]);
+    if (fromStats.length) {
+      // the statistics have no session ids or folders: their days go to the `direct` part
+      const A = (mine.direct ||= { ...new Builder(year).result(), ids: [] }).A;
+      for (const d of fromStats) {
+        (A.days[d] ||= { prompts: 0, sessions: 0 }).stats = true; // nobody knows whether a person was there: an active day
+        record(A, d, stats.days[d].tokens, stats.mix, writes[0] ? writes[1] / writes[0] : 0);
+      }
     }
+    dropRecorded(Object.values(mine));
+    for (const [v, r] of Object.entries(mine)) addPart(parts, v, r);
+    prompts += h.prompts; added += h.added; statsUsed += fromStats.length;
+    incomplete.push(...fromStats, ...h.missingDays);
   }
-  const lastIncomplete = [...fromStats, ...history.missingDays].sort().at(-1);
+  const lastIncomplete = incomplete.sort().at(-1);
   const logsFrom = lastIncomplete ? nextDay(lastIncomplete) : null;
-  if (history.added) notes.push(`${history.added} prompts found only in history.jsonl were added to sessions whose transcripts miss them.`);
-  if (logsFrom) notes.push(`Transcripts are complete from ${logsFrom}. ${fromStats.length} earlier day(s) take their tokens from stats-cache.json (as a range: Claude Code before 2.1.354 over-counted them), ${history.prompts} prompts come from history.jsonl.`);
+  if (added) notes.push(`${added} prompts found only in history.jsonl were added to sessions whose transcripts miss them.`);
+  if (logsFrom) notes.push(`Transcripts are complete from ${logsFrom}. ${statsUsed} earlier day(s) take their tokens from stats-cache.json (as a range: Claude Code before 2.1.354 over-counted them), ${prompts} prompts come from history.jsonl.`);
 
   // ---- tidy up ----
   for (const [v, p] of Object.entries(parts)) {
-    p.ids = [...new Set(p.ids || [])]; // session ids seen (transcripts and history), for launchers
+    delete p.A.logDays; delete p.A.cacheWrites;
+    p.ids = [...new Set(p.ids)]; // session ids seen (transcripts and history), for launchers
     p.extra.entrypoints = p.A.entrypoints;
-    if (!(p.A.prompts || p.A.assistantTurns || Object.keys(p.A.usage || {}).length || Object.keys(p.A.recorded || {}).length)) delete parts[v];
+    if (!hasData(p.A)) delete parts[v];
   }
 
   // retention: cleanupPeriodDays in settings.json (default 30 days)

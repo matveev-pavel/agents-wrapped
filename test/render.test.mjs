@@ -88,8 +88,8 @@ test('private mode: no project names, first prompt or chat titles in the page', 
 
 test('estimates show as ranges, and what comes from logs says since when they are kept', async () => {
   const want = {
-    en: ['$47–57K', '19B – 25B tokens', 'Part of the year is an estimate: its logs were deleted.', '$37–47K', 'Based on logs since November 27.', 'Claude Code: since November 27 · Cursor: since March 1', 'Faded months are incomplete: some logs are gone.', 'Not recognized: 12%', 'Longest run without a break: 4 hours, 35 minutes'],
-    ru: ['47–57 тыс. $', '19–25 млрд токенов', 'Часть года — оценка: журналы удалены.', '37–47 тыс. $', 'По журналам с 27 ноября.', 'Claude Code — с 27 ноября · Cursor — с 1 марта', 'Бледные месяцы неполные: часть журналов удалена.', 'Не распознано: 12 %', 'Дольше всего без перерыва — 4 часа 35 минут'],
+    en: ['$47K–$57K', '19B–25B tokens', 'Part of the year is an estimate: its logs were deleted.', '$37K–$47K', 'Based on logs since November 27.', 'Claude Code: since November 27 · Cursor: since March 1', 'Faded months are incomplete: some logs are gone.', 'Not recognized: 12%', 'Longest run without a break: 4 hours, 35 minutes'],
+    ru: ['47 тыс. $–57 тыс. $', '19 млрд–25 млрд токенов', 'Часть года — оценка: журналы удалены.', '37 тыс. $–47 тыс. $', 'По журналам с 27 ноября.', 'Claude Code — с 27 ноября · Cursor — с 1 марта', 'Бледные месяцы неполные: часть журналов удалена.', 'Не распознано: 12 %', 'Дольше всего без перерыва — 4 часа 35 минут'],
   };
   const other = d => ({ ...d, useCases: [...d.useCases, { key: 'other', share: 0.12 }] });
   for (const [lang, strings] of Object.entries(want)) {
@@ -106,7 +106,7 @@ test('estimates show as ranges, and what comes from logs says since when they ar
   assert.match(plain, />21\.5B tokens</);
   assert.match(plain, /Busiest month/);
   assert.ok(!/since November|estimate: its logs|Faded months|Based on logs|opacity:\.4"/.test(plain));
-  assert.ok((await runPage(renderHtml({ ...RANGED, value: { ...RANGED.value, topPct: null } }, { locale: 'en' }).html).card()).some(s => /^19B\s–\s25B$/.test(s)));
+  assert.ok((await runPage(renderHtml({ ...RANGED, value: { ...RANGED.value, topPct: null } }, { locale: 'en' }).html).card()).some(s => /^19B–25B$/.test(s)));
 });
 
 test('what was not recognized is a line under the circles, not a circle; without named genres there is no slide', () => {

@@ -578,6 +578,21 @@
       "checked": "2026-12-17"
     },
     {
+      "id": "gemini-4-neon-control",
+      "name": "Gemini 4 Neon (control)",
+      "family": "gemini"
+    },
+    {
+      "id": "gemini-4-neon-b",
+      "name": "Gemini 4 Neon (b)",
+      "family": "gemini"
+    },
+    {
+      "id": "gemini-4-helium",
+      "name": "Gemini 4 Helium",
+      "family": "gemini"
+    },
+    {
       "id": "glm-4.6",
       "name": "GLM-4.6",
       "family": "glm",

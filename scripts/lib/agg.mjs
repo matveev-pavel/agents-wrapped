@@ -3,7 +3,7 @@
 // Сборщик читает логи своего провайдера и вызывает методы сессии; на выходе { A, minuteMap } той же формы,
 // что у claude-wrapped, поэтому lib/build.mjs и шаблон работают одинаково для всех источников.
 import path from 'node:path';
-import { GAP_CAP_MS, PLACEHOLDER, categorize, commandName, dayKey, inc, isBuiltin, isControl, newAgg, scorePrompt, scoreReply } from './common.mjs';
+import { GAP_CAP_MS, PLACEHOLDER, categorize, commandName, dayKey, inc, isBuiltin, isControl, newAgg, own, scorePrompt, scoreReply } from './common.mjs';
 import { requestCost } from './prices.mjs';
 
 export const LANGS = {
@@ -43,6 +43,9 @@ export function projectName(cwd) {
 // Days of the year with anything in a part ({ A }): prompts, sessions or tokens.
 export const dataDays = parts => [...new Set(Object.values(parts).flatMap(p => [...Object.keys(p.A.days || {}), ...Object.keys(p.A.usage || {}), ...Object.keys(p.A.recorded || {})]))].sort();
 
+// A part ({ A }) is worth keeping: it has requests, replies, sessions, tokens or tool calls.
+export const hasData = A => !!(A.prompts || A.assistantTurns || A.sessions?.length || ['usage', 'recorded', 'tools'].some(k => Object.keys(A[k] || {}).length));
+
 export class Builder {
   constructor(year) {
     this.year = year;
@@ -60,7 +63,7 @@ export class Builder {
   // Строка журнала токенов: день и модель.
   entry(ts, model) {
     const day = (this.A.usage[dayKey(new Date(ts))] ||= {});
-    return (day[model || 'unknown'] ||= { msgs: 0, input: 0, output: 0, cacheRead: 0, cacheWrite: 0, usd: 0, unpriced: 0 });
+    return own(day, model || 'unknown', { msgs: 0, input: 0, output: 0, cacheRead: 0, cacheWrite: 0, usd: 0, unpriced: 0 });
   }
 
   // meta: { id, project?, cwd?, entry?, isSub? }
@@ -185,7 +188,7 @@ class Session {
         if (typeof fp !== 'string') continue;
         const base = path.basename(fp).toLowerCase();
         const ext = base === 'dockerfile' ? 'dockerfile' : base.includes('.') ? base.split('.').pop() : '';
-        const lang = LANGS[ext];
+        const lang = Object.hasOwn(LANGS, ext) && LANGS[ext];
         if (lang) inc(A.langs, lang, name === 'Read' ? 1 : 3);
       }
     }

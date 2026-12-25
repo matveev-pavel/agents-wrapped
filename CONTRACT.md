@@ -18,7 +18,8 @@ Every session is counted exactly once and carries a **via** label: `direct` or a
 2. **A day has one source.** Claude Code's day is complete when the transcripts hold at least the tool calls that
    `stats-cache.json` has for it (and no session of `history.jsonl` of that day lacks a transcript). An incomplete day
    takes its tokens from `stats-cache.json` alone, as `A.recorded[day][model] = { tokens: [low, high], usd: [low, high] }`;
-   whatever the journal and launchers hold for that day is dropped. Claude Code before 2.1.354 (2026-12-21) wrote totals
+   whatever that profile's journal and the launchers hold for that day is dropped. This is decided per profile (config
+   root; roots that hold copies of the same sessions or statistics are one profile), then the profiles add up. Claude Code before 2.1.354 (2026-12-21) wrote totals
    two to three times too high, so earlier days are `recorded / 3 … recorded / 2`
    ([changelog](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md)).
 3. **What a person started counts.** A session started by a script or an agent gives tokens and tools, not prompts,

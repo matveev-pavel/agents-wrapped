@@ -335,7 +335,7 @@
       },
       "shipper": {
         "name": "The Shipper",
-        "desc": "By the number of git commit commands per active day"
+        "desc": "By shell commands with git commit per active day"
       },
       "toolsmith": {
         "name": "The Toolsmith",

@@ -88,7 +88,10 @@ export function categorize(text) {
 
 export const pad = n => (n < 10 ? '0' + n : '' + n);
 export const dayKey = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-export const inc = (o, k, n = 1) => { o[k] = (o[k] || 0) + n; };
+// Dictionaries keyed by names from the logs (a skill or a model may be called "constructor"): → o[k], set to init first
+// if o has no key of its own.
+export const own = (o, k, init) => (Object.hasOwn(o, k) ? o[k] : (Object.defineProperty(o, k, { value: init, writable: true, enumerable: true, configurable: true }), init));
+export const inc = (o, k, n = 1) => { o[k] = own(o, k, 0) + n; };
 
 // ---------- time ----------
 // Active time is kept as stretches [first minute, last minute] of the year. → minutes covered by any of them:

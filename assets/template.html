@@ -302,13 +302,13 @@ const short = n => Math.abs(n || 0) >= 10000 ? new Intl.NumberFormat(LANG, { not
 const USD0 = new Intl.NumberFormat(LANG, { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
 const USD2 = new Intl.NumberFormat(LANG, { style: 'currency', currency: 'USD', maximumFractionDigits: 2 });
 const usd = n => USD0.format(Math.round(n || 0));
-// A total that may be an estimate comes as { low, high }: "$47–57K", and one number as before when the ends are equal.
+// A total that may be an estimate comes as { low, high }: "$47K–$57K", and one number as before when the ends are equal.
 const ranged = r => (r?.high || 0) > (r?.low || 0);
 const mid = r => ((r?.low || 0) + (r?.high || 0)) / 2;
 const range = (r, one, style) => {
   if (!ranged(r)) return one(r?.low || 0);
   const f = new Intl.NumberFormat(LANG, { notation: 'compact', ...style });
-  try { return f.formatRange(r.low, r.high); } catch { return `${f.format(r.low)}–${f.format(r.high)}`; }
+  return `${f.format(r.low)}–${f.format(r.high)}`;
 };
 const usdRange = r => range(r, usd, { style: 'currency', currency: 'USD' });
 const PF0 = new Intl.NumberFormat(LANG, { style: 'percent', maximumFractionDigits: 0 });

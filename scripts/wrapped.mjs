@@ -17,6 +17,7 @@ import { fileURLToPath } from 'node:url';
 import { makeContext, runCollector, collectorIds, summarizePart } from './lib/ctx.mjs';
 import { buildData, dropRecorded, mergeResults } from './lib/build.mjs';
 import { dataDays } from './lib/agg.mjs';
+import { own } from './lib/common.mjs';
 import { pricesMeta } from './lib/prices.mjs';
 import { render } from './lib/render.mjs';
 import { loadLocale, checkLocale } from './lib/i18n.mjs';
@@ -67,7 +68,9 @@ const agents = {};   // id → { id, label, parts: {via: part}, coverage, notes 
 const foundIds = new Set(); // every agent session id the collectors found
 const addParts = (id, label, res) => {
   for (const p of Object.values(res?.parts || {})) for (const sid of p.ids || []) foundIds.add(sid);
-  const a = (agents[id] ||= { id, label, parts: {}, coverage: null, notes: [] });
+  const a = own(agents, id, { id, label, parts: {}, coverage: null, notes: [] });
+  // a day the agent took from its statistics has no other source: what a launcher brings for it is not added
+  dropRecorded(Object.values(res?.parts || {}), Object.values(a.parts));
   for (const [v, p] of Object.entries(res?.parts || {})) a.parts[v] = a.parts[v] ? mergeResults([a.parts[v], p]) : p;
   if (res?.coverage && !a.coverage) a.coverage = res.coverage;
   a.notes.push(...(res?.notes || []));
@@ -146,7 +149,6 @@ const base = { year: YEAR, name: NAME, private: PRIVATE, lang: locale.lang };
 const homeRe = new RegExp(os.homedir().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g');
 const cleanRetention = r => r ? { howTo: r.howTo, ...(PRIVATE || !r.setting ? {} : { setting: String(r.setting).replace(homeRe, '~') }) } : null;
 for (const a of present) {
-  dropRecorded(Object.values(a.parts));
   // logsFrom: the first day from which the agent's logs are complete (null: the whole year)
   a.logsFrom = a.coverage?.logsFrom ?? null;
   a.covered = { id: a.id, product: a.label, logsFrom: a.logsFrom, retention: a.logsFrom ? cleanRetention(a.coverage.retention) : null };
@@ -202,7 +204,7 @@ const launcherInfo = launchers.filter(l => l.data || viaParts[l.id]).map(l => {
 const data = buildData(all, { ...base, brand: null, product: null, sourceId: 'all', origin: 'all', logsFrom });
 // "Top N %" is an estimate and exists only for Claude Code (the curve is built on Claude Code spend, see README); the slide says so.
 const claude = present.find(a => a.id === 'claude');
-if (claude?.data.value.topPct != null) Object.assign(data.value, { topPct: claude.data.value.topPct, topFrom: claude.data.value.topFrom, benchmark: claude.data.value.benchmark });
+if (claude?.data.value.topPct != null) Object.assign(data.value, { perActiveDay: claude.data.value.perActiveDay, topPct: claude.data.value.topPct, topFrom: claude.data.value.topFrom, benchmark: claude.data.value.benchmark });
 Object.assign(data, {
   lang: locale.lang, credit: flag('no-credit') ? null : CREDIT, private: PRIVATE,
   lineup, where, launchers: launcherInfo, chat,

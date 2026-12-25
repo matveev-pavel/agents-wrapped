@@ -1,6 +1,6 @@
 // Claude Code transcript scanner (worker thread). Read-only.
-// Input (workerData): { year, files: [{ file, via, isSub, sid, cwd, entry }], service: { [via]: [[regexSource, flags]] } }
-// Output: { done: { [via]: { A, minuteMap, ids } }, failed, promptTimes: [[ts, cwd, sids, key]…] } (ids: session ids seen) — one aggregate per via label, built with the shared
+// Input (workerData): { year, files: [{ file, profile, via, isSub, sid, cwd, entry }], service: { [via]: [[regexSource, flags]] } }
+// Output: { done: [{ profile, via, A, minuteMap, ids }…], failed, promptTimes: [[ts, cwd, sids, key]…] } (ids: session ids seen) — one aggregate per profile and via label, built with the shared
 // Builder (scripts/lib/agg.mjs) so the numbers mean the same as in every other collector.
 import { parentPort, workerData } from 'node:worker_threads';
 import fs from 'node:fs';
@@ -12,7 +12,7 @@ const { files, year, service = {} } = workerData;
 // Launcher-injected "user" messages (Via servicePrompts), passed as [source, flags] pairs
 const serviceRe = Object.fromEntries(Object.entries(service).map(([v, rs]) => [v, rs.map(([src, fl]) => new RegExp(src, fl))]));
 const builders = new Map();
-const builder = v => { let b = builders.get(v); if (!b) { b = new Builder(year); builders.set(v, b); } return b; };
+const builder = ({ profile, via }) => { const k = `${profile} ${via}`; let b = builders.get(k); if (!b) builders.set(k, b = Object.assign(new Builder(year), { profile, via })); return b; };
 // Resumed and forked sessions copy earlier messages into a new file with the same message ids: count each once.
 const seenMsgIds = new Set();
 // Human-typed messages of main sessions as [time, folder, session ids, promptKey(text)]: prompts of history.jsonl are
@@ -135,7 +135,7 @@ function handleLine(line, ctx) {
 }
 
 function processFile(f) {
-  const b = builder(f.via);
+  const b = builder(f);
   let size = 0;
   try { size = fs.statSync(f.file).size; } catch { return; }
   b.A.bytes += size;
@@ -169,6 +169,5 @@ let failed = 0;
 for (const f of files) {
   try { processFile(f); } catch { failed++; }
 }
-const done = {};
-for (const [v, b] of builders) { const r = b.result(); done[v] = { A: r.A, minuteMap: r.minuteMap, ids: r.ids || [] }; }
+const done = [...builders.values()].map(b => { const r = b.result(); return { profile: b.profile, via: b.via, A: r.A, minuteMap: r.minuteMap, ids: r.ids || [] }; });
 parentPort.postMessage({ done, failed, promptTimes });

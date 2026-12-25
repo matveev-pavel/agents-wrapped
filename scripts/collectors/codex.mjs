@@ -298,7 +298,6 @@ async function readRollout(file, meta, yearStart, yearEnd, carry) {
   let model = meta.model || 'unknown';
   let automation = meta.automation || meta.source === 'automation' || meta.threadSource === 'automation';
   const legacyUsage = [], recordedUsage = [];
-  let voice = null; // { id, action }: the request of the voice conversation going on
   let badLines = 0, records = 0, resets = 0, turn = 0, previousTotal = meta.pageBase > 0 ? carry : undefined; // a restart (no page base) keeps its own totals
 
   function addUsage(target, ts, delta, modelId, turnNumber, oneRequest) {
@@ -336,7 +335,7 @@ async function readRollout(file, meta, yearStart, yearEnd, carry) {
     addUsage(legacyUsage, ts, delta, model, turn, !!last && delta?.every((n, i) => n === last[i]));
   }
 
-  function message(ts, kind, text, fromEvent) {
+  function message(ts, kind, text, fromEvent, voice) {
     if (kind === 'prompt' && AUTOMATION.test(text)) {
       automation = true; // the automation's own instructions
       return;
@@ -350,8 +349,7 @@ async function readRollout(file, meta, yearStart, yearEnd, carry) {
       return;
     }
     pairedMessages.set(key, { fromEvent, ts, turn });
-    if (kind === 'prompt') voice = null; // an ordinary turn ends the voice conversation's request
-    actions.push({ ts, kind, text, model });
+    actions.push({ ts, kind, text, model, voice });
   }
 
   const ok = await visitLines(file, line => {
@@ -410,14 +408,7 @@ async function readRollout(file, meta, yearStart, yearEnd, carry) {
     } else if (p.type === 'message' && p.role === 'assistant') {
       message(ts, 'reply', textParts(p.content).join('\n'), false);
     } else if (record.type === 'realtime_item' && p.type === 'transcript_segment' && p.role === 'user' && !meta.isSub) {
-      // a voice conversation is one request, at the time of its first words
-      const said = p.text || p.transcript || '';
-      if (voice && voice.id === p.realtime_session_id) voice.action.text += ' ' + said.trim();
-      else {
-        const n = actions.length;
-        message(ts, 'prompt', said, false);
-        if (actions[n]) voice = { id: p.realtime_session_id, action: actions[n] };
-      }
+      message(ts, 'prompt', p.text || p.transcript || '', false, p.realtime_session_id || 'voice');
     } else if (CALL_TYPES.has(p.type)) {
       const callId = p.call_id || p.id;
       if ((!callId || !calls.has(callId)) && (p.type !== 'web_search_call' || !p.status || p.status === 'completed')) {
@@ -443,6 +434,17 @@ async function readRollout(file, meta, yearStart, yearEnd, carry) {
     carry: previousTotal ?? null }; // null: read, no total yet (the next page starts from 0)
 }
 
+// A voice conversation is one request, at the time of its first words, until an ordinary turn.
+function joinSpeech(actions) {
+  let first = null;
+  return actions.filter(a => {
+    if (a.kind !== 'prompt') return true;
+    if (a.voice && a.voice === first?.voice) { first.text += ' ' + a.text.trim(); return false; }
+    first = a.voice ? a : null;
+    return true;
+  });
+}
+
 function addBreakdown(map, key, session, isSub) {
   const row = map[key] ||= { sessions: 0, subagents: 0, prompts: 0, tokens: 0 };
   row.sessions += Number(!isSub);
@@ -457,7 +459,7 @@ function aggregate(split, meta, result, bytes) {
   builder.extra.byOriginator ||= Object.create(null); builder.extra.bySource ||= Object.create(null); builder.extra.byEntry ||= Object.create(null);
   builder.A.bytes += bytes;
   if (meta.version && !s.isSub) builder.A.versions[meta.version] = 1;
-  for (const a of result.actions.sort((x, y) => x.ts - y.ts)) {
+  for (const a of joinSpeech(result.actions.sort((x, y) => x.ts - y.ts))) {
     switch (a.kind) {
       case 'prompt': s.prompt(a.ts, a.text); break;
       case 'reply': s.reply(a.ts, a.model, a.text); break;

@@ -3,7 +3,7 @@
 // collectors (scripts/collectors/*.mjs) ask Via to label each session, and Split keeps one Builder per label,
 // so every session is counted exactly once and the carousel can show "where you worked with agents".
 import path from 'node:path';
-import { Builder } from './agg.mjs';
+import { Builder, hasData } from './agg.mjs';
 
 const norm = p => (p ? path.resolve(String(p)) : null);
 // Entries of a run started by a script or another program rather than a person (CONTRACT.md, "entry").
@@ -84,8 +84,7 @@ export class Split {
     const out = {};
     for (const [v, b] of this.builders) {
       const r = b.result();
-      const A = r.A;
-      if (A.prompts || A.assistantTurns || A.sessions.length || Object.keys(A.usage).length) out[v] = r;
+      if (hasData(r.A)) out[v] = r;
     }
     return out;
   }

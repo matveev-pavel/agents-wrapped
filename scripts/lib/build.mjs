@@ -1,17 +1,18 @@
 // Считает итоговый JSON Wrapped из агрегата { A, minuteMap } (перенесено из upstream/scripts/wrapped.mjs).
-import { dayKey, spanMinutes } from './common.mjs';
+import { dayKey, own, spanMinutes } from './common.mjs';
 import { dataDays } from './agg.mjs';
 import { modelInfo } from './prices.mjs';
 
 // Numbers add up, lists of numbers add up item by item, objects merge all the way down; flags stay set.
 export function mergeAgg(acc, p) {
   for (const [k, v] of Object.entries(p)) {
-    if (k === 'sessions' && Array.isArray(v)) acc[k] = (acc[k] || []).concat(v);
-    else if (k === 'firstPrompt' && typeof v !== 'number') { if (v && (!acc[k] || v.ts < acc[k].ts)) acc[k] = v; }
-    else if (k === 'longestPrompt' && typeof v !== 'number') { if (v && (!acc[k] || v.words > acc[k].words)) acc[k] = v; }
-    else if (typeof v === 'number') acc[k] = (acc[k] || 0) + v;
-    else if (Array.isArray(v)) acc[k] = v.map((x, i) => (acc[k]?.[i] || 0) + x);
-    else if (v && typeof v === 'object') acc[k] = mergeAgg(acc[k] || {}, v);
+    const old = own(acc, k);
+    if (k === 'sessions' && Array.isArray(v)) acc[k] = (old || []).concat(v);
+    else if (k === 'firstPrompt' && typeof v !== 'number') { if (v && (!old || v.ts < old.ts)) acc[k] = v; }
+    else if (k === 'longestPrompt' && typeof v !== 'number') { if (v && (!old || v.words > old.words)) acc[k] = v; }
+    else if (typeof v === 'number') acc[k] = (old || 0) + v;
+    else if (Array.isArray(v)) acc[k] = v.map((x, i) => (old?.[i] || 0) + x);
+    else if (v && typeof v === 'object') acc[k] = mergeAgg(old || {}, v);
     else acc[k] ||= v;
   }
   return acc;
@@ -29,10 +30,10 @@ export function mergeResults(results) {
   return { A, minuteMap, extra: {}, ids: [...ids] };
 }
 
-// A day has one source. A day taken from the agent's own statistics (A.recorded) drops whatever its logs and its
-// launchers hold for it from the journal. parts: every part of one agent.
-export function dropRecorded(parts) {
-  const days = parts.flatMap(p => Object.keys(p.A.recorded || {}));
+// A day has one source. A day taken from statistics (A.recorded in `from`) drops whatever `parts` hold for it in the
+// journal: the logs of that profile, or what a launcher brings later.
+export function dropRecorded(parts, from = parts) {
+  const days = from.flatMap(p => Object.keys(p.A.recorded || {}));
   for (const p of parts) for (const day of days) delete p.A.usage[day];
 }
 
@@ -81,10 +82,11 @@ export function buildData({ A: A0, minuteMap: wall, extra }, opts) {
   const add = (to, [low, high]) => { to.low += low; to.high += high; };
   const rounded = r => ({ low: Math.round(r.low), high: Math.round(r.high) });
   const months = {}, month = k => (months[k.slice(0, 7)] ||= { days: 0, prompts: 0, tokens: range(), hours: 0 });
-  const modelRows = {}, tokens = range(), usd = range(), unpriced = { tokens: 0, models: new Set() };
+  const modelRows = new Map(), tokens = range(), usd = range(), unpriced = { tokens: 0, models: new Set() };
   const count = (day, id, tok, cost, msgs, noPrice) => {
     const info = modelInfo(id);
-    const r = (modelRows[info.name] ||= { name: info.name, family: info.family, msgs: 0, tokens: 0, usd: 0, ids: new Set() });
+    let r = modelRows.get(info.name);
+    if (!r) modelRows.set(info.name, r = { name: info.name, family: info.family, msgs: 0, tokens: 0, usd: 0, ids: new Set() });
     r.msgs += msgs; r.tokens += (tok[0] + tok[1]) / 2; r.usd += (cost[0] + cost[1]) / 2; r.ids.add(id);
     add(tokens, tok); add(usd, cost); add(month(day).tokens, tok);
     if (noPrice) { unpriced.tokens += noPrice; unpriced.models.add(info.name); }
@@ -102,8 +104,8 @@ export function buildData({ A: A0, minuteMap: wall, extra }, opts) {
   }
   const byTokens = tokens.high > 0;
   const measure = r => (byTokens ? r.tokens : r.msgs);
-  const measured = Object.values(modelRows).reduce((a, r) => a + measure(r), 0) || 1;
-  const models = Object.values(modelRows).filter(r => r.msgs || r.tokens).sort((a, b) => measure(b) - measure(a))
+  const measured = [...modelRows.values()].reduce((a, r) => a + measure(r), 0) || 1;
+  const models = [...modelRows.values()].filter(r => r.msgs || r.tokens).sort((a, b) => measure(b) - measure(a))
     .map(r => ({ ...r, tokens: Math.round(r.tokens), usd: Math.round(r.usd), ids: [...r.ids], share: measure(r) / measured }));
 
   // дни, серии, время
@@ -125,14 +127,15 @@ export function buildData({ A: A0, minuteMap: wall, extra }, opts) {
   const medianSession = sortedLens.length ? sortedLens[Math.floor(sortedLens.length / 2)] : 0;
 
   // проекты, жанры, тулы
-  const projMap = {};
+  const projMap = new Map();
   for (const s of sessionsMain) {
     const name = s.project || '';
-    const p = (projMap[name] ||= { name, spans: [], sessions: 0, prompts: 0 });
+    let p = projMap.get(name);
+    if (!p) projMap.set(name, p = { name, spans: [], sessions: 0, prompts: 0 });
     p.spans.push(...(s.spans || [])); p.sessions++; p.prompts += s.prompts;
   }
   // hours of a project: the union of its sessions' stretches
-  const projects = Object.values(projMap).map(p => ({ ...p, minutes: spanMinutes(p.spans) })).sort((a, b) => b.minutes - a.minutes || b.prompts - a.prompts);
+  const projects = [...projMap.values()].map(p => ({ ...p, minutes: spanMinutes(p.spans) })).sort((a, b) => b.minutes - a.minutes || b.prompts - a.prompts);
   const caseMap = {};
   for (const s of sessionsMain) { const k = s.cat || 'other'; const c = (caseMap[k] ||= { key: k, sessions: 0, prompts: 0 }); c.sessions++; c.prompts += s.prompts; }
   const caseTotal = sessionsMain.reduce((a, s) => a + s.prompts, 0) || 1;
